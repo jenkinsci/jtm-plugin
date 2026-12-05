@@ -299,10 +299,20 @@ async function createCaseViaUi(page: Page, title: string, projectScope?: string)
   return match![1];
 }
 
-async function createRunViaUi(page: Page, name: string): Promise<string> {
-  await page.goto('/jtm/runs/newrun');
+async function createRunViaUi(
+  page: Page,
+  name: string,
+  options: { projectScope?: string; linkedCaseIds?: string[] } = {}
+): Promise<string> {
+  const target = options.projectScope
+    ? `/jtm/runs/newrun?project=${encodeURIComponent(options.projectScope)}`
+    : '/jtm/runs/newrun';
+  await page.goto(target);
   await expect(page.getByRole('heading', { name: 'New test run' }).first()).toBeVisible();
   await page.locator('#name:visible').first().fill(name);
+  for (const caseId of options.linkedCaseIds ?? []) {
+    await page.locator(`input[name="linkedTestCaseId"][value="${caseId}"]`).check();
+  }
   await submitForm(page, 'Create test run', '/jtm/saverun');
   await expect(page).toHaveURL(/\/jtm\/runs\/RUN-/);
   const match = page.url().match(/\/jtm\/runs\/(RUN-[^/]+)\//);
@@ -601,6 +611,66 @@ test.describe('JTM UI', () => {
     await expect(page).toHaveURL(/\/jtm\/runs\/RUN-/);
 
     await expect(page.locator('.jtm-linked-matrix tbody tr')).toHaveCount(1);
+  });
+
+  test('run detail: case results persist after reload', async ({ page }) => {
+    await jenkinsLogin(page);
+
+    const suffix = Date.now();
+    const project = `E2E-Result-${suffix}`;
+    await createProjectFromDashboard(page, project);
+    const failedCaseId = await createCaseViaUi(page, `E2E Result Fail ${suffix}`, project);
+    const passedCaseId = await createCaseViaUi(page, `E2E Result Pass ${suffix}`, project);
+    const runId = await createRunViaUi(page, `E2E Result Run ${suffix}`, {
+      projectScope: project,
+      linkedCaseIds: [failedCaseId, passedCaseId],
+    });
+
+    const runUrl = `/jtm/runs/${runId}/`;
+    await page.goto(runUrl, { waitUntil: 'load' });
+    await expect(page.locator('.jtm-linked-matrix tbody tr')).toHaveCount(2);
+
+    const caseRow = (caseId: string) => page.locator(`tr.jtm-case-row[data-case-id="${caseId}"]`);
+    const resultBadge = (caseId: string) => caseRow(caseId).locator('td').nth(1).locator('.jtm-badge');
+
+    // The result select autosaves via fetch; wait for that POST so the reload sees the saved state.
+    const setResult = async (caseId: string, status: string) => {
+      const [saveResp] = await Promise.all([
+        page.waitForResponse(
+          (r) =>
+            r.url().includes(`/jtm/runs/${runId}/addResult`) &&
+            r.request().method() === 'POST' &&
+            (r.request().postData() ?? '').includes(`testCaseId=${encodeURIComponent(caseId)}`),
+          { timeout: 60_000 }
+        ),
+        caseRow(caseId).locator('select[name="resultStatus"]').selectOption(status),
+      ]);
+      expect(saveResp.status(), `addResult ${caseId}=${status} HTTP ${saveResp.status()}`).toBeLessThan(400);
+      await expect(resultBadge(caseId)).toHaveText(status);
+    };
+    await setResult(failedCaseId, 'FAILED');
+    await setResult(passedCaseId, 'PASSED');
+
+    await page.reload({ waitUntil: 'load' });
+    // Badges show the stored status name (CSS renders it uppercase as well).
+    await expect(resultBadge(failedCaseId)).toHaveText('FAILED');
+    await expect(resultBadge(passedCaseId)).toHaveText('PASSED');
+    await expect(caseRow(failedCaseId).locator('select[name="resultStatus"]')).toHaveValue('FAILED');
+    await expect(caseRow(passedCaseId).locator('select[name="resultStatus"]')).toHaveValue('PASSED');
+
+    // Cleanup: run first, then the cases, then the (now empty) project.
+    await clickAndConfirm(page, () => page.getByRole('button', { name: 'Delete run' }).first().click());
+    await expect(page).toHaveURL(/\/jtm\/runs\/?(\?|$)/);
+
+    await page.goto(`/jtm/testcases/?project=${encodeURIComponent(project)}`);
+    await expect(page.locator('.jtm-tc-row-check')).toHaveCount(2);
+    await page.locator('#jtm-tc-select-all').check();
+    await clickAndConfirm(page, () => page.getByRole('button', { name: 'Delete selected' }).click());
+    await expect(page).toHaveURL(/bulkDeleted=2/);
+
+    await page.goto(`/jtm/?project=${encodeURIComponent(project)}`);
+    await clickAndConfirm(page, () => page.getByRole('button', { name: 'Delete project' }).first().click());
+    await expect(page).toHaveURL(new RegExp(`[?&]projectDeleteStatus=deleted(?:&|$)`));
   });
 
   test('import JSON seed populates many test cases', async ({ page }) => {
