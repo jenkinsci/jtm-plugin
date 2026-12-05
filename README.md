@@ -1,6 +1,6 @@
 # Jenkins Test Management (JTM)
 
-[![CI](https://github.com/0if0/JTM/actions/workflows/ci.yml/badge.svg)](https://github.com/0if0/JTM/actions/workflows/ci.yml)
+[![CI](https://github.com/jenkinsci/jtm-plugin/actions/workflows/ci.yml/badge.svg)](https://github.com/jenkinsci/jtm-plugin/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 **Your test plan, test results and release quality — right where your builds already live: in Jenkins.**
@@ -15,9 +15,10 @@ No extra tool, no extra login, no extra license. JTM turns Jenkins into a simple
 
 Most teams keep test cases in spreadsheets, wikis or an expensive separate tool — and the actual test results end up somewhere else entirely. JTM brings both together:
 
-- 📋 **Keep all test cases in one place** — write them, group them into suites, and find them again quickly.
-- ✅ **Run tests and tick off results** — manually in the browser, or automatically from your pipeline.
-- 📊 **See the quality at a glance** — a dashboard shows what passed, what failed, and how things are trending.
+- 📋 **Keep all test cases in one place** — write them with steps, tag them, group them by project, and find them again quickly.
+- ✅ **Run tests and tick off results** — manually in the browser, step by step, or automatically from your pipeline.
+- 🔁 **Reuse what you already have** — import test cases from CSV or JSON, and test results from JUnit XML.
+- 📊 **See the quality at a glance** — a dashboard shows what passed, what failed, how things are trending and which tests are flaky.
 - 🚦 **Stop bad releases automatically** — a quality gate fails the build if too many tests fail.
 - 📄 **Share reports in one click** — export clean HTML or PDF reports, optionally with your own logo.
 - 🔒 **Control who can do what** — view, execute, edit and admin rights per user or group.
@@ -29,7 +30,7 @@ Most teams keep test cases in spreadsheets, wikis or an expensive separate tool 
 | **A tester / QA engineer** | Manage test cases, execute test runs step by step, record results and comments. |
 | **A developer** | Push automated test results from your pipeline and see which test cases they cover. |
 | **A team lead / product owner** | Check release readiness on the dashboard and hand out a PDF report — without asking anyone. |
-| **A Jenkins admin** | Add test management with one plugin. Data stays on your own Jenkins server. |
+| **A Jenkins admin** | Add test management with one plugin from the Jenkins plugin manager. Data stays on your own Jenkins server. |
 
 ## What it looks like
 
@@ -41,71 +42,556 @@ Most teams keep test cases in spreadsheets, wikis or an expensive separate tool 
 
 ![JTM dashboard — status mix, trends, and runs](docs/images/dashboard-panels.png)
 
-**Run progress** — pick a run and instantly see how many tests passed, failed or are still open.
+**Manual execution** — testers set a status and a comment per step; the result of the test case follows automatically.
 
-![JTM run progress panel](docs/images/run-progress.png)
+![Executing the steps of a test case in a test run](docs/images/run-detail-steps.png)
+
+**Reports** — one click turns a test run into an HTML or PDF document for release sign-off.
+
+![Exported HTML test run report](docs/images/export-report.png)
 
 ## Get started in 3 steps
 
-1. **Install the plugin** — in Jenkins go to **Manage Jenkins → Plugins → Advanced → Deploy Plugin** and upload `jtm.hpi` (see [Build the plugin](#build-the-plugin) for how to get the file). Restart Jenkins if asked.
+1. **Install the plugin** — in Jenkins go to **Manage Jenkins → Plugins → Available plugins**, search for **Test Management (JTM)**, tick it and click **Install**. Restart Jenkins if asked. ([More install options](#installation))
 2. **Give your team access** — under **Manage Jenkins → Security**, grant the **JTM** permissions (View, Execute, Edit, Admin) to your users or groups.
-3. **Open JTM** — go to `https://<your-jenkins>/jtm/`, create a project, and add your first test cases (or import existing ones from CSV).
+3. **Open JTM** — click **JTM Testmanagement** in the Jenkins side panel (or go to `https://<your-jenkins>/jtm/`), create a project, and add your first test cases — or import existing ones from CSV.
 
 That's it — your team can start testing. Hooking up your pipeline is optional and can come later.
 
-> 💡 **Already have test cases in a spreadsheet?** Export them as CSV and import them. **Already running JUnit tests?** Add the JUnit import as a post-build step and results flow in automatically.
+> 💡 **Already have test cases in a spreadsheet?** Save them as CSV and [import them](#importing-test-cases). **Already running JUnit tests?** Add the [JUnit import](#import-junit-xml-results) as a post-build step and results flow in automatically.
 
 ## Is my data safe?
 
-Yes. JTM stores everything as plain files on your own Jenkins server under `$JENKINS_HOME/jtm/`. Nothing is sent to external services, and your normal Jenkins backup covers it. Changes are recorded in an audit log.
+Yes. JTM stores everything as plain JSON files on your own Jenkins controller under `$JENKINS_HOME/jtm/`. Nothing is sent to external services, and your normal Jenkins backup covers it. Changes are recorded in an audit log.
 
 ---
 
-# Technical documentation
+# User guide
 
-Everything below is for admins and developers who want to build, automate or extend JTM.
+This guide describes every feature of JTM in detail. Use the table of contents to jump to what you need.
 
-## Feature overview
+- [Core concepts](#core-concepts)
+- [Installation](#installation)
+- [Permissions](#permissions)
+- [Projects](#projects)
+- [Dashboard](#dashboard)
+- [Test cases](#test-cases)
+- [Importing test cases](#importing-test-cases) (CSV, JSON, XML)
+- [Test runs](#test-runs)
+- [Executing a test run manually](#executing-a-test-run-manually)
+- [Reports and exports](#reports-and-exports)
+- [Automation: getting results from Jenkins jobs](#automation-getting-results-from-jenkins-jobs)
+  - [Import JUnit XML results](#import-junit-xml-results)
+  - [Pipeline step `publishJTMResults`](#pipeline-step-publishjtmresults) (JSON results file)
+  - [Pipeline step `enforceQualityGate`](#pipeline-step-enforcequalitygate)
+  - [Pipeline step `updateTestCase`](#pipeline-step-updatetestcase)
+- [REST API](#rest-api)
+- [Data storage and backup](#data-storage-and-backup)
+- [FAQ and troubleshooting](#faq-and-troubleshooting)
 
-- **Web UI** at `/jtm/` — dashboard, test cases, suites, test runs, per-run detail and matrix
-- **Pipeline steps** — `publishJTMResults`, `enforceQualityGate`, `updateTestCase`
-- **Imports** — CSV / structured text, JUnit XML (post-build recorder, supports `${VAR}` expansion)
-- **Reports** — single-run and **multi-run flat export** (HTML + PDF) with optional branding
-- **Permissions** — `JTM/View`, `JTM/Execute`, `JTM/Edit`, `JTM/Admin` (matrix-friendly)
-- **REST-style API** for automation (see plugin UI and `JtmApiAction`)
+## Core concepts
 
-## Requirements
+| Term | Meaning |
+|------|---------|
+| **Project** | A label (for example `Webshop` or `Mobile App`) that groups test cases and test runs. All lists and the dashboard can be filtered by project. |
+| **Test case** | A single thing to verify: title, description, classification (type, priority, risk, lifecycle), tags and an optional list of **steps**. IDs look like `TC-0001`. |
+| **Test step** | One action inside a test case with its expected result, e.g. *"Click 'Add to cart'" → "Cart counter increases by one"*. |
+| **Test run** | One execution of a set of test cases — a manual test session or a pipeline build. IDs look like `RUN-0001`. |
+| **Linked test cases** | The test cases planned for a run (its scope). They start as `PENDING` until someone records a result. |
+| **Result** | The outcome of one test case in one run, with optional comment, assignee, duration, error message and per-step statuses. |
+| **Quality gate** | A set of rules (minimum pass rate, maximum failures, …) evaluated against a run; it can fail the Jenkins build. |
 
-- Jenkins **2.541.3** or compatible (see `pom.xml`)
-- **Java 17+** and Maven 3.8+ for building the plugin (or use `./mvnw`)
+### Result statuses
 
-## Build the plugin
+| Status | Meaning | Counts as passed? |
+|--------|---------|-------------------|
+| `PASSED` | Works as expected. | ✅ |
+| `FAILED` | Product defect found. | ❌ |
+| `BLOCKED` | Could not be tested (environment down, dependency missing). | ❌ (makes a run `FAILED`) |
+| `SKIPPED` | Deliberately not executed. | – |
+| `FALSE_POSITIVE` | The test reported a problem, but it was a test issue, not a product issue. | ✅ |
+| `PENDING` | Not executed yet. | – |
+
+Steps use `NOT_RUN`, `PASSED`, `FAILED`, `BLOCKED` and `FALSE_POSITIVE`.
+
+## Installation
+
+JTM is published in the official Jenkins plugin repository under the ID **`jtm`** ([plugins.jenkins.io/jtm](https://plugins.jenkins.io/jtm/)).
+
+**Requirements:** Jenkins **2.541.3** or newer.
+
+**Option A — Plugin manager (recommended)**
+
+1. **Manage Jenkins → Plugins → Available plugins**
+2. Search for **Test Management (JTM)** (or `jtm`), tick it, click **Install**.
+3. Restart Jenkins if the plugin manager asks for it.
+
+Updates appear under **Manage Jenkins → Plugins → Updates** like for any other plugin.
+
+**Option B — Configuration as code / Docker images**
 
 ```bash
-mvn clean verify
-# HPI: target/jtm.hpi
+jenkins-plugin-cli --plugins jtm
 ```
 
-### Run Jenkins locally with the plugin
+or add `jtm` to the `plugins.txt` of your Jenkins Docker image.
 
-```bash
-mvn hpi:run
-# Open http://localhost:8080/jtm/
+**Option C — Manual upload (air-gapped controllers, test builds)**
+
+Download the `.hpi` from the plugin site (or [build it yourself](#build-the-plugin)) and upload it under **Manage Jenkins → Plugins → Advanced settings → Deploy Plugin**.
+
+After installation, JTM appears as **JTM Testmanagement** in the Jenkins side panel and is reachable at `https://<your-jenkins>/jtm/`.
+
+## Permissions
+
+JTM adds a permission group **Test Management (JTM)** to Jenkins. Assign it under **Manage Jenkins → Security → Authorization** (for example with *Matrix-based security* or *Role-based strategy*). Each permission includes the ones below it.
+
+| Permission | Allows |
+|------------|--------|
+| **JTM/Admin** | Everything below, plus [export branding](#branding-your-reports) (company logo). |
+| **JTM/Edit** | Create, edit, import and delete test cases; create and delete projects; create test runs from the *New test run* page. |
+| **JTM/Execute** | Record results and step statuses, assign testers, link/unlink test cases to runs, delete runs, create runs via API. |
+| **JTM/View** | See the dashboard, test cases, test runs, and export reports. |
+
+Jenkins administrators (*Overall/Administer*) have all JTM permissions. Pipeline steps run with the permissions of the build (usually `SYSTEM`).
+
+## Projects
+
+Projects keep different products or teams apart. Every test case and test run can belong to one project (or to none).
+
+- **Create a project:** on the dashboard, under *Scope & projects*, click **New project**, enter a name, **Create**. (JTM/Edit)
+- **Switch project:** pick it in the *Project* dropdown on the dashboard, the test case list or the test run list. Choose **All projects** to see everything. JTM remembers your last choice per user.
+- **Delete a project:** select it and click **Delete project**. This is only possible when no test case and no test run uses the project anymore — JTM tells you how many still do.
+
+Test cases get their project in the create/edit form or via the `projectKey` column/field when importing. Test runs get it in the *New test run* form, via JUnit import or via the API.
+
+## Dashboard
+
+The dashboard (`/jtm/`) answers "how good is our release?" for the selected project.
+
+![Full JTM dashboard](docs/images/dashboard-quality-overview.png)
+
+| Widget | What it shows |
+|--------|---------------|
+| **Quality overview** | Number of test cases in the portfolio, overall pass rate, and the passed / failed / false positive / blocked / pending counts. The counts come from the **latest run of each Jenkins job** (manual runs count as their job name), so old runs do not distort the picture. |
+| **Flaky signals** | How many test cases are currently considered flaky (see [flaky score](#flaky-score)). |
+| **Status mix** | Donut chart of the same counts. |
+| **Failed tests over time** | Number of failed tests per run, oldest → newest, up to 80 runs. |
+| **Recent test runs** | The five newest runs with pass rate and status; *View all runs* opens the run list. |
+| **Run progress** | Pick any run and see its passed / failed / blocked / pending numbers and pass rate. |
+| **Duration (automated cases)** | Sum of the reported `durationMs` per run, counting only test cases of type `AUTOMATED`. |
+| **Flaky tests** | The most unstable test cases with their score. |
+| **Shortcuts** | Quick links to failed, blocked and manual test cases, and to the dashboard API. |
+
+![Run progress widget](docs/images/run-progress.png)
+
+## Test cases
+
+### Finding test cases
+
+**Test cases** in the side panel (`/jtm/testcases/`) lists the catalog of the selected project.
+
+![Test case list](docs/images/testcases-list.png)
+
+- **Search** matches ID, title and tags.
+- **Type** and **Project** filters narrow the list; click **Apply filters** (changing the project reloads immediately).
+- The **Flaky** column shows the [flaky score](#flaky-score); flaky cases also get a *FLAKY* badge next to the title.
+- Click a title to open the test case, **Edit** to change it.
+- Tick several rows (or the header checkbox to select all) and click **Delete selected** for bulk deletion. (JTM/Edit)
+
+### Creating a test case
+
+Click **New test case** (side panel or list header). Fill in at least a **title**; everything else is optional and can be refined later.
+
+![New test case form](docs/images/new-test-case.png)
+
+Add test steps with **+ Add** — each step has an *action* and an *expected result*. Empty step rows are ignored when saving. New test cases start with lifecycle `DRAFT` and get the next free ID (`TC-0001`, `TC-0002`, …).
+
+### Test case fields
+
+| Field | Values | Notes |
+|-------|--------|-------|
+| **Title** | text | Required. |
+| **Type** | `MANUAL`, `AUTOMATED`, `EXPLORATORY`, `PERFORMANCE`, `SECURITY` | Default `MANUAL`. Only `AUTOMATED` cases are counted in the duration chart. |
+| **Priority** | `CRITICAL`, `HIGH`, `MEDIUM`, `LOW` | Default `MEDIUM`. A failed `CRITICAL` case can fail the [quality gate](#pipeline-step-enforcequalitygate). |
+| **Risk** | `HIGH`, `MEDIUM`, `LOW` | Default `MEDIUM`. |
+| **Lifecycle** | `DRAFT`, `READY`, `BLOCKED`, `DEPRECATED` | Default `DRAFT`. Informational. |
+| **Description** | text | What the test verifies. |
+| **Preconditions** | text | What must be true before starting (edit form). |
+| **Overall expected result** | text | Expected outcome of the whole case (edit form). |
+| **Tags** | comma-separated | e.g. `login, smoke`. Searchable. |
+| **Project** | project name | See [Projects](#projects). |
+| **Requirement ID**, **Jira ticket** | text | For traceability (edit form). |
+| **Steps** | list of action → expected result | Executed one by one in a test run. |
+
+### Viewing and editing a test case
+
+The detail page shows description, steps, all classification fields, the last execution (status, build, user), the flaky score, tags and audit information (who created and last modified it). Every change increases the **version** number.
+
+![Test case detail](docs/images/testcase-detail.png)
+
+**Edit test case** (or **Manage steps**) opens the full form with all fields from the table above. Steps can be added and removed there; empty step rows are ignored on save.
+
+![Editing a test case](docs/images/testcase-edit.png)
+
+**Delete** removes the test case (JTM/Edit). Results already stored in test runs remain in those runs.
+
+### Flaky score
+
+Every test case has a flaky score from 0 to 100. Whenever its last status **changes** (e.g. `PASSED` → `FAILED`, but not from `PENDING`), the score increases — by 8 for updates from `publishJTMResults` and `updateTestCase`, and by 5 for results recorded in the UI, by the JUnit import or via the REST API. The score does not decrease automatically. From a score of **40** the case is considered **flaky**: it is listed on the dashboard, marked in the test case list, and reported as a warning by the quality gate.
+
+## Importing test cases
+
+Bring existing test cases into JTM in one go: open **Test cases**, expand **Import test cases**, choose a file and click **Import**. (JTM/Edit)
+
+![Import panel](docs/images/testcases-import.png)
+
+Afterwards JTM reports how many test cases were **created** and how many were **skipped**.
+
+General rules for all formats:
+
+- Files must be **UTF-8** (a byte-order mark is fine — so "CSV UTF-8" from Excel works).
+- Only **`title`** is required.
+- If **`id`** is given and a test case with this ID already exists, the row is **skipped** — imports never overwrite existing test cases. Without `id`, JTM assigns the next free `TC-NNNN` ID.
+- Enum values (`type`, `priority`, `risk`, `lifecycleStatus`) are case-insensitive. Unknown or empty values fall back to the defaults (`MANUAL`, `MEDIUM`, `MEDIUM`, `DRAFT`).
+- The format is chosen by file extension: `.csv` → CSV, `.json` → JSON, `.xml` → JUnit XML, `.txt` → detected from the content (`{` = JSON, `<` = XML, otherwise CSV).
+
+### CSV format
+
+The first line is the header. Column names are case-insensitive and may appear in any order; unknown columns are ignored.
+
+| Column | Required | Content |
+|--------|----------|---------|
+| `id` | no | Test case ID, e.g. `TC-001`. |
+| `title` | **yes** | Title. |
+| `description` | no | Description. |
+| `type` | no | `MANUAL`, `AUTOMATED`, `EXPLORATORY`, `PERFORMANCE`, `SECURITY` |
+| `priority` | no | `CRITICAL`, `HIGH`, `MEDIUM`, `LOW` |
+| `risk` | no | `HIGH`, `MEDIUM`, `LOW` |
+| `lifecycleStatus` | no | `DRAFT`, `READY`, `BLOCKED`, `DEPRECATED` |
+| `projectKey` | no | Project name, e.g. `Webshop`. |
+| `tags` | no | Tags separated by `;` (e.g. `login;smoke`). |
+| `steps` | no | Steps separated by `\|`; each step is `action=>expected result`. |
+
+Example (`webshop-testcases.csv`):
+
+```csv
+id,title,description,type,priority,risk,lifecycleStatus,projectKey,tags,steps
+TC-001,Customer can log in with e-mail and password,Valid credentials open the dashboard,AUTOMATED,CRITICAL,HIGH,READY,Webshop,login;smoke,Open the login page=>Login form is shown|Enter valid e-mail and password=>Customer dashboard opens
+TC-004,User can register a new account,Registration sends a confirmation e-mail,MANUAL,HIGH,MEDIUM,READY,Webshop,registration,Open the sign-up page=>Registration form is shown|Submit valid data=>Confirmation e-mail is sent|Click the link in the e-mail=>Account is activated
+TC-009,Explore the new wishlist,Free exploration of the wishlist,EXPLORATORY,MEDIUM,MEDIUM,DRAFT,Webshop,wishlist,
 ```
 
-More detail: **[BUILD.md](BUILD.md)** (permissions, pipeline example, data layout).
+CSV limitations to keep in mind:
 
-## Pipeline steps
+- Use **commas** as separators (not semicolons — if Excel saves with `;`, change the list separator or use JSON).
+- A value that contains a comma must be wrapped in double quotes: `"Enter name, e-mail and password"`. The quote characters themselves are removed and cannot be escaped, so avoid `"` inside texts.
+- Each test case must be on **one line** (no line breaks inside a value).
 
-All three steps are available from Jenkins' Pipeline Syntax / Snippet Generator. `publishJTMResults` reads a workspace-relative JSON file, stores a JTM test run, and returns its run ID.
+A larger example lives in [e2e/fixtures/jtm-demo.csv](e2e/fixtures/jtm-demo.csv).
 
-- `publishJTMResults`: required `resultsFile`; `updateTestCases` (default `true`), `failOnParseError` (default `false`), and `createMissingTestCases` (default `false`).
-- `enforceQualityGate`: optional `runId` (otherwise the build's published run or `JTM_RUN_ID`); `minPassRate` (default `95`), `maxFailures` (default `-1`, unlimited), `blockOnBlocked` (default `false`), `blockOnCritical` (default `true`), and `blockOnFailure` (default `true`).
-- `updateTestCase`: required `testCaseId` and `status` (`PENDING`, `PASSED`, `FAILED`, `BLOCKED`, `SKIPPED`, or `FALSE_POSITIVE`); optional `comment`, `durationMs` (default `-1`), and `failOnNotFound` (default `false`).
+### JSON format
 
-The results JSON contains `runName`, `release`, `branch`, `commitId`, `environment`, and a `results` array. Each result has `testCaseId`, `status`, `durationMs`, and optional `comment`, `errorMessage`, and `stackTrace`.
+JSON is the most robust format — use it for texts with commas, quotes or line breaks.
 
-### Example
+```json
+{
+  "version": 1,
+  "testCases": [
+    {
+      "id": "TC-101",
+      "title": "Pay with credit card",
+      "description": "Checkout with a test card creates an order.\nUses the payment sandbox.",
+      "type": "AUTOMATED",
+      "priority": "CRITICAL",
+      "risk": "HIGH",
+      "lifecycleStatus": "READY",
+      "projectKey": "Webshop",
+      "tags": ["checkout", "payment"],
+      "steps": [
+        { "action": "Proceed to checkout", "expectedResult": "Payment page is shown" },
+        { "action": "Enter test card and confirm", "expectedResult": "Order confirmation is shown" }
+      ]
+    }
+  ]
+}
+```
+
+All fields except `title` are optional. A complete example is [e2e/fixtures/jtm-seed-import.json](e2e/fixtures/jtm-seed-import.json).
+
+### XML (JUnit) format
+
+Uploading a JUnit XML report on the import page creates one `AUTOMATED` test case per `<testcase>` — handy to register an existing automated suite in the catalog. The ID and title are taken from the testcase `name` if it looks like a JTM ID (`TC-…`), otherwise an ID `AUTO-<classname>_<name>` is generated. No results are recorded by this import; to record results use the [JUnit post-build step](#import-junit-xml-results).
+
+## Test runs
+
+A test run collects the results of one execution. Runs are created in three ways:
+
+| Source | How |
+|--------|-----|
+| **Manual** | *New test run* page — for manual, exploratory or acceptance testing. |
+| **JUnit XML** | The [JUnit import post-build step](#import-junit-xml-results) creates a run per build. |
+| **Pipeline / API** | [`publishJTMResults`](#pipeline-step-publishjtmresults) or the [REST API](#rest-api). |
+
+### Test run list
+
+**Test runs** in the side panel (`/jtm/runs/`) shows the newest 20 runs of the selected project with job, build, branch, pass rate, passed/failed counts, run status and quality gate result.
+
+![Test run list](docs/images/testruns-list.png)
+
+Tick runs to **export** them together (HTML or PDF, see [multi-run export](#multi-run-export)) or to **delete** them.
+
+### Creating a test run manually
+
+Click **New test run** and fill in:
+
+| Field | Notes |
+|-------|-------|
+| **Display name** | e.g. *Manual acceptance — Release 2.4.0*. Defaults to `<job name> #<build>`. |
+| **Job name** / **Build #** | Free labels, e.g. `manual` / `24`. They group the run on the dashboard ("latest run per job"). |
+| **Branch / ref** | Optional, e.g. `release/2.4`. |
+| **Notes** | What was executed, environment, ticket links… |
+| **Project** | Project of the run. |
+| **Test cases in this run** | Tick the test cases to include. Filter by type and use *Select all visible* for large lists. |
+
+![New test run form](docs/images/new-test-run.png)
+
+The new run starts with status `PARTIAL`; all linked test cases are `PENDING`.
+
+### Run status and pass rate
+
+The **pass rate** is the share of `PASSED` + `FALSE_POSITIVE` results. If the run has linked test cases, it is calculated against **all linked cases** (so pending cases lower the pass rate); otherwise against all results.
+
+The **run status** of manual runs is recalculated after every change:
+
+| Status | When |
+|--------|------|
+| `FAILED` | At least one result is `FAILED` or `BLOCKED`. |
+| `PARTIAL` | No failures, but some linked test cases are still `PENDING` (or the run has no results yet). |
+| `PASSED` | All results are done and none failed or is blocked. |
+
+Runs published by a pipeline are `PASSED` when there is no `FAILED` result and at least one passed one, otherwise `FAILED`.
+
+## Executing a test run manually
+
+Open a run from the list or the dashboard. The header shows the status, job, branch and the KPIs (pass rate, passed, failed, false positive, blocked, pending).
+
+![Run header with KPIs](docs/images/run-detail-summary.png)
+
+Below, **Test cases in this run** lists every linked test case. For each one you can:
+
+- **Set the result** with the status dropdown — it is saved immediately, no save button needed.
+- **Assign** a Jenkins user who should execute it.
+- Expand **Steps** to execute step by step: set a status and an optional comment for each step.
+- Remove the test case from the run with **×**.
+
+![Step-by-step execution](docs/images/run-detail-steps.png)
+
+When you work with steps, the test case result follows them automatically:
+
+| Step statuses | Resulting test case status |
+|---------------|----------------------------|
+| any step `FAILED` | `FAILED` |
+| else any step `BLOCKED` | `BLOCKED` |
+| else any step `NOT_RUN` | `PENDING` |
+| else any step `FALSE_POSITIVE` | `FALSE_POSITIVE` |
+| all steps `PASSED` | `PASSED` |
+
+Test cases without steps get a **Case comment** field instead.
+
+Recording a result also updates the test case's *last status* (shown in the catalog) and its [flaky score](#flaky-score).
+
+**Add more test cases to this run** at the bottom links further test cases to the run later on. **Delete run** removes the run with all its results.
+
+## Reports and exports
+
+### Single run report
+
+On a run's page click **Export HTML** or **Export PDF**. The report contains the run metadata (ID, job/build, project, start time), the execution summary and one row per test case with result, assignee, and the step-by-step evidence including step comments. It is a self-contained file you can attach to a release ticket or archive.
+
+![Exported report](docs/images/export-report.png)
+
+### Multi-run export
+
+In the test run list, tick several runs, choose **HTML** or **PDF** and click **Export selected**. You get one flat table with all results of all selected runs, each row labelled with its run — useful for a release summary across several test sessions and pipeline builds.
+
+### Branding your reports
+
+JTM admins can add the company logo to all exports: **Branding…** on a run page, or `/jtm/exportBranding`. Upload a PNG, JPEG or GIF (max. 2 MB); SVG is supported in HTML exports only. The logo is stored in `$JENKINS_HOME/jtm/branding/` and can be removed again on the same page.
+
+![Export branding page](docs/images/export-branding.png)
+
+## Automation: getting results from Jenkins jobs
+
+There are two ways to bring automated results into JTM:
+
+| You have… | Use |
+|-----------|-----|
+| JUnit XML reports (Maven Surefire/Failsafe, Gradle, pytest `--junitxml`, Jest, Playwright, …) | [JUnit import post-build step](#import-junit-xml-results) |
+| Your own result format, or you want release/environment metadata | Generate a small JSON file and use [`publishJTMResults`](#pipeline-step-publishjtmresults) |
+
+Both can be followed by the [quality gate](#pipeline-step-enforcequalitygate).
+
+### Import JUnit XML results
+
+**Freestyle jobs:** *Configure → Post-build Actions → Add post-build action →* **JTM: Import JUnit results into test run**.
+
+![JUnit import post-build step](docs/images/postbuild-junit-import.png)
+
+| Field | Description |
+|-------|-------------|
+| **JUnit XML file** | Workspace-relative path, e.g. `target/surefire-reports/TEST-shop.xml`. Wildcards (`*`, `?`) are allowed; then the **first** matching file is used. |
+| **Target run ID** | Optional. Add the results to an existing run (e.g. `RUN-0042`) instead of creating a new one. |
+| **New run name** | Optional. Defaults to `JUnit Import — <job> #<build>`. |
+| **Project scope** | Optional project for the new run. A `name` attribute on `<testsuite>` takes precedence (see below). |
+| **Create missing test cases** | Create an `AUTOMATED` test case for each result that does not match an existing one. |
+
+All fields support build variables, e.g. `Regression ${BUILD_NUMBER}` or `reports/${BRANCH_NAME}/*.xml`.
+
+**Pipeline jobs** use the same step via `step`:
+
+```groovy
+post {
+  always {
+    junit 'target/surefire-reports/*.xml'   // optional: the regular Jenkins JUnit report
+    step([$class: 'JtmImportJUnitRecorder',
+          junitFile: 'target/surefire-reports/*.xml',
+          runId: '',
+          runName: "Regression ${env.BUILD_NUMBER}",
+          projectScope: 'Webshop',
+          createMissingTestCases: true])
+  }
+}
+```
+
+#### What the XML must look like
+
+Any standard JUnit XML works — a single `<testsuite>` or several inside `<testsuites>`:
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="Webshop" tests="4" failures="1" errors="0" skipped="1" time="4.2">
+  <!-- name is a JTM id: the result is recorded for TC-005 -->
+  <testcase classname="shop.CheckoutIT" name="TC-005" time="1.2">
+    <failure message="cart total">Expected cart total 59.90 but was 0.00</failure>
+  </testcase>
+  <testcase classname="shop.CheckoutIT" name="TC-006" time="0.9"/>
+  <!-- no JTM id: matched by title within the project, or created -->
+  <testcase classname="shop.SearchIT" name="Search suggests products while typing" time="1.6"/>
+  <testcase classname="shop.SearchIT" name="Search handles special characters" time="0.5">
+    <skipped/>
+  </testcase>
+</testsuite>
+```
+
+How JTM reads it:
+
+| XML | JTM |
+|-----|-----|
+| `<testcase>` with `<failure>` | `FAILED`, error message = text of `<failure>` |
+| `<testcase>` with `<error>` | `BLOCKED`, error message = text of `<error>` |
+| `<testcase>` with `<skipped/>` | `SKIPPED` |
+| `<testcase>` without any of these | `PASSED` |
+| `time` (seconds) | duration in ms |
+| `name` | test case title (when a test case is created) |
+| `name` of the enclosing `<testsuite>` | project of the created test cases and of the new run |
+
+**Matching results to test cases:**
+
+1. If the testcase `name` is a JTM ID (`TC-` followed by letters, digits, `.`, `_` or `-`, e.g. `TC-005`), the result belongs to exactly that test case. This is the most reliable way — make your test framework report the JTM ID as the test name (e.g. `@DisplayName("TC-005")` in JUnit 5).
+2. Otherwise JTM looks for an existing test case with the **same title** (= testcase `name`, case-insensitive) **in the same project** (= testsuite `name`) and reuses it. Re-running the same suite therefore does not create duplicates.
+3. Otherwise a new ID `TC-NNNN` is assigned. With *Create missing test cases* enabled, the test case is created; without it, the result is stored in the run only.
+
+The build console shows a summary, e.g. `[JTM] importJUnit Imported 4 results into run RUN-0013 (created cases: 2)`. If the file is missing or not valid XML, the build is marked **UNSTABLE**.
+
+### Pipeline step `publishJTMResults`
+
+Reads a JSON results file from the workspace, creates a test run and updates the last status of the referenced test cases. Returns the new run ID.
+
+```groovy
+env.JTM_RUN_ID = publishJTMResults(resultsFile: 'build/jtm-results.json')
+```
+
+| Parameter | Default | Description |
+|-----------|---------|-------------|
+| `resultsFile` | — (required) | Workspace-relative path to the JSON file. |
+| `updateTestCases` | `true` | Update *last status*, last build and flaky score of the test cases. |
+| `createMissingTestCases` | `false` | Create an `AUTOMATED` test case titled `Auto: <id>` for unknown IDs. |
+| `failOnParseError` | `false` | Fail the step if the file is missing or invalid (otherwise only a log message, returns `null`). |
+
+#### Results file format
+
+```json
+{
+  "runName": "Release candidate 2.4.0",
+  "release": "2.4.0",
+  "branch": "release/2.4",
+  "commitId": "9f3c2a1",
+  "environment": "staging",
+  "results": [
+    { "testCaseId": "TC-001", "status": "PASSED", "durationMs": 1840 },
+    { "testCaseId": "TC-005", "status": "FAILED", "durationMs": 3120,
+      "errorMessage": "Expected cart total 59.90 but was 0.00",
+      "stackTrace": "java.lang.AssertionError: ...\n\tat shop.CheckoutIT..." },
+    { "testCaseId": "TC-008", "status": "SKIPPED", "comment": "Not on staging" }
+  ]
+}
+```
+
+| Field | Required | Description |
+|-------|----------|-------------|
+| `runName` | no | Display name. Default: `<job> #<build>`. |
+| `release`, `environment`, `commitId` | no | Stored with the run. |
+| `branch` | no | Default `unknown`. |
+| `results[].testCaseId` | **yes** | JTM test case ID. Entries without it are ignored. |
+| `results[].status` | **yes** | `PASSED`, `FAILED`, `BLOCKED`, `SKIPPED`, `FALSE_POSITIVE`, `PENDING` (case-insensitive). Unknown values are recorded as `FAILED`. |
+| `results[].durationMs` | no | Duration in milliseconds. |
+| `results[].comment`, `errorMessage`, `stackTrace` | no | Shown in the run. |
+
+Job name and build number are taken from the Jenkins build. Results for IDs that do not exist as test cases are still stored in the run.
+
+> ℹ️ Runs published with `publishJTMResults` currently have **no project**. They appear when *All projects* is selected.
+
+The console output summarises what happened:
+
+![Pipeline console with publishJTMResults and enforceQualityGate](docs/images/pipeline-console.png)
+
+### Pipeline step `enforceQualityGate`
+
+Evaluates a run against your quality rules, stores the outcome on the run (column *Gate* in the run list) and — by default — fails the build if a rule is violated.
+
+```groovy
+enforceQualityGate(minPassRate: 95, maxFailures: 0, blockOnBlocked: true, blockOnCritical: true)
+```
+
+| Parameter | Default | Rule |
+|-----------|---------|------|
+| `runId` | see below | Run to evaluate. |
+| `minPassRate` | `95` | Pass rate (0–100) must be at least this value. |
+| `maxFailures` | `-1` | Maximum number of `FAILED` results; `-1` = unlimited. |
+| `blockOnBlocked` | `false` | Any `BLOCKED` result violates the gate (otherwise only a warning). |
+| `blockOnCritical` | `true` | A failed test case with priority `CRITICAL` violates the gate. |
+| `blockOnFailure` | `true` | On violation, set the build to `FAILURE` and stop. With `false` the step only returns `false`. |
+
+The run is chosen in this order: the `runId` parameter → the run published by `publishJTMResults` earlier in the same build → the environment variable `JTM_RUN_ID`. The step returns `true` (passed) or `false`. Flaky test cases in the run are reported as warnings.
+
+### Pipeline step `updateTestCase`
+
+Sets the last status of a single test case without creating a run — e.g. after a smoke test.
+
+```groovy
+updateTestCase(testCaseId: 'TC-001', status: 'PASSED', comment: 'Smoke test on staging')
+```
+
+| Parameter | Default | Description |
+|-----------|---------|-------------|
+| `testCaseId` | — (required) | Test case ID. |
+| `status` | — (required) | `PENDING`, `PASSED`, `FAILED`, `BLOCKED`, `SKIPPED`, `FALSE_POSITIVE` (upper case). |
+| `comment` | — | Written to the build log. |
+| `durationMs` | `-1` | Optional duration. |
+| `failOnNotFound` | `false` | Fail the step if the test case does not exist. |
+
+### Complete pipeline example
 
 ```groovy
 pipeline {
@@ -113,8 +599,8 @@ pipeline {
   stages {
     stage('Test') {
       steps {
-        sh 'mvn test'
-        // Generate jtm-results.json from your test runner
+        sh 'mvn verify'
+        // write build/jtm-results.json from your test runner
       }
       post {
         always {
@@ -133,29 +619,125 @@ pipeline {
 }
 ```
 
-```json
-{
-  "runName": "Nightly regression",
-  "release": "1.4.0",
-  "branch": "main",
-  "commitId": "a1b2c3d",
-  "environment": "staging",
+All steps are also available in the Jenkins *Pipeline Syntax* snippet generator.
+
+## REST API
+
+All endpoints live under `https://<your-jenkins>/jtm/api/` and exchange JSON. Authenticate with a Jenkins user and **API token** (HTTP basic auth); with an API token no CSRF crumb is needed.
+
+| Method | Endpoint | Permission | Description |
+|--------|----------|------------|-------------|
+| `GET` | `/jtm/api/testcases/` | View | List test cases. Query parameters: `page` (from 0), `pageSize` (default 50), `type`, `status`, `suite`, `q` (text). Returns `items`, `totalCount`, `page`, `totalPages`, `hasNext`, … |
+| `GET` | `/jtm/api/testcase/{id}/` | View | One test case. |
+| `POST` | `/jtm/api/testcases/create` | Edit | Create a test case (test case JSON, see below). Returns `201`. |
+| `POST` | `/jtm/api/testcase/{id}/update` | Edit | Update a test case. |
+| `POST` | `/jtm/api/testcase/{id}/delete` | Edit | Delete a test case. |
+| `POST` | `/jtm/api/testcase/{id}/status` | Execute | Set the last status: `{"id": "TC-001", "status": "PASSED", "buildNumber": 42}`. |
+| `POST` | `/jtm/api/testruns/create` | Execute | Create or update (same `id`) a test run (test run JSON, see below). |
+| `GET` | `/jtm/api/dashboard/summary` | View | Status counts, pass rate, number of test cases, flaky tests, recent runs. |
+
+Errors are returned as `{"error": true, "status": 404, "message": "…"}`.
+
+Examples:
+
+```bash
+JENKINS=https://jenkins.example.com
+AUTH="maria:<api-token>"
+
+# Search test cases
+curl -u "$AUTH" "$JENKINS/jtm/api/testcases/?q=login&type=AUTOMATED"
+
+# Create a test case with steps
+curl -u "$AUTH" -H 'Content-Type: application/json' -X POST "$JENKINS/jtm/api/testcases/create" -d '{
+  "title": "Coupon code reduces the order total",
+  "type": "MANUAL", "priority": "HIGH", "projectKey": "Webshop",
+  "tags": ["checkout", "coupon"],
+  "steps": [ { "orderIndex": 1, "action": "Apply coupon SAVE10", "expectedResult": "Total is reduced by 10 %" } ]
+}'
+
+# Create a test run with results
+curl -u "$AUTH" -H 'Content-Type: application/json' -X POST "$JENKINS/jtm/api/testruns/create" -d '{
+  "n": "Nightly regression #112",
+  "jobName": "webshop-nightly", "buildNumber": 112,
+  "branch": "main", "release": "2.4.0", "environment": "staging",
+  "projectKey": "Webshop",
+  "status": "FAILED",
+  "linkedTestCaseIds": ["TC-001", "TC-005"],
   "results": [
-    { "testCaseId": "TC-0001", "status": "PASSED", "durationMs": 1200 },
-    { "testCaseId": "TC-0002", "status": "FAILED", "durationMs": 800, "errorMessage": "Expected 200 but got 500" }
+    { "testCaseId": "TC-001", "status": "PASSED", "durationMs": 1840 },
+    { "testCaseId": "TC-005", "status": "FAILED", "durationMs": 3120, "errorMessage": "Cart total is 0.00" }
   ]
-}
+}'
 ```
 
-## Data layout
+Test run JSON fields: `id` (optional; new `RUN-NNNN` if omitted), `n` (display name), `jobName`, `buildNumber`, `branch`, `commitId`, `release`, `environment`, `projectKey`, `status` (`RUNNING`, `PASSED`, `FAILED`, `ABORTED`, `PARTIAL`), `startedAt`/`finishedAt` (ISO-8601), `notes`, `linkedTestCaseIds`, `results[]` (`testCaseId`, `status`, `durationMs`, `comment`, `errorMessage`, `stackTrace`, `assignedTo`, `stepStatuses`, `stepComments`).
+
+Test case JSON fields (`id` is always assigned by JTM on create): `title`, `description`, `preconditions`, `expectedResult`, `type`, `priority`, `risk`, `lifecycleStatus`, `tags`, `projectKey`, `requirementId`, `jiraTicket`, `linkedJob`, `steps[]` (`orderIndex`, `action`, `expectedResult`).
+
+## Data storage and backup
 
 ```
 $JENKINS_HOME/jtm/
-├── testcases/    TC-0001.json, ...
-├── suites/       SUITE-0001.json, ...
-├── runs/         RUN-0001.json, ...
-└── audit/        YYYY-MM/audit-YYYY-MM-DD.jsonl
+├── testcases/    TC-0001.json, …      one file per test case
+├── suites/       SUITE-0001.json, …
+├── runs/         RUN-0001.json, …     one file per test run incl. results
+├── branding/     export logo
+└── audit/        YYYY-MM/audit-YYYY-MM-DD.jsonl   who changed what, when
 ```
+
+Everything is plain JSON — back it up together with `$JENKINS_HOME`, and inspect it with any text editor if needed.
+
+## FAQ and troubleshooting
+
+**The import says "0 created, N skipped".**
+Test cases with these IDs already exist; imports never overwrite. Remove the `id` column/field to import them as new test cases, or edit the existing ones.
+
+**The import fails with "invalid JSON/CSV/TXT format".**
+Check the file extension (`.csv`, `.json`, `.xml`, `.txt`), UTF-8 encoding, comma separators and that each CSV row is on a single line. For complex texts use JSON.
+
+**JUnit import creates duplicate test cases.**
+Duplicates appear when the test name or the `<testsuite name>` (= project) changes between builds. Use JTM IDs (`TC-…`) as test names for a stable mapping.
+
+**My pipeline run doesn't show up in the run list.**
+Select *All projects* — runs from `publishJTMResults` have no project.
+
+**The quality gate fails with "No JTM run id found".**
+Call `publishJTMResults` earlier in the same build, set `JTM_RUN_ID`, or pass `runId:` explicitly.
+
+**`POST /jtm/api/testruns` returns 405.**
+Use `/jtm/api/testruns/create` (or add a trailing slash) — the URL without slash is redirected, and the redirect turns the POST into a GET.
+
+**I can't see the JTM link / get "access denied".**
+Ask your Jenkins admin for at least *JTM/View* (see [Permissions](#permissions)).
+
+---
+
+# Development
+
+Everything below is for contributors who want to build, test or extend JTM.
+
+## Requirements
+
+- **Java 17+** and Maven 3.8+ (or use `./mvnw`)
+- Jenkins **2.541.3** or compatible (see `pom.xml`)
+
+## Build the plugin
+
+```bash
+mvn clean verify
+# HPI: target/jtm.hpi
+```
+
+`mvn verify` runs SpotBugs from the Jenkins plugin parent and fails the build on findings (`spotbugs.failOnError=true`).
+
+### Run Jenkins locally with the plugin
+
+```bash
+mvn hpi:run
+# Open http://localhost:8080/jenkins/jtm/
+```
+
+More detail: **[BUILD.md](BUILD.md)**.
 
 ## Repository layout
 
@@ -193,9 +775,9 @@ npm run demo:cleanup   # removes the demo project, its test cases and runs
 ## Continuous integration
 
 - **GitHub Actions:** [.github/workflows/ci.yml](.github/workflows/ci.yml) — `mvn verify` on a JDK matrix (21/25), plus optional Playwright smoke if Jenkins secrets are configured
-- **GitLab CI:** [.gitlab-ci.yml](.gitlab-ci.yml) — build, optional deploy to Jenkins, optional Playwright (if you still use GitLab)
+- **GitLab CI:** [.gitlab-ci.yml](.gitlab-ci.yml) — build, optional deploy to Jenkins, optional Playwright, then open a PR from `main` to GitHub and enable auto-merge
 
-`mvn verify` runs SpotBugs from the Jenkins plugin parent and fails the build on findings (`spotbugs.failOnError=true`).
+To enable GitLab-to-GitHub publishing, add a masked/protected `GITHUB_TOKEN` CI/CD variable with `contents: write` and `pull_requests: write` access to `jenkinsci/jtm-plugin`. Enable GitHub auto-merge and require the desired CI checks on `main`; the PR will merge after those checks pass.
 
 ## Contributing
 
@@ -207,6 +789,6 @@ Ideas, bug reports and pull requests are welcome — see [CONTRIBUTING.md](CONTR
 
 ## Publishing metadata
 
-**Repository:** [github.com/0if0/JTM](https://github.com/0if0/JTM)
+**Repository:** [github.com/jenkinsci/jtm-plugin](https://github.com/jenkinsci/jtm-plugin)
 
 `pom.xml` lists this repository as **home** (`<url>` and `<scm>`). If you fork to another GitHub org or user, update those entries and the CI badge above to match.

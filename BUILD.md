@@ -31,6 +31,10 @@ mvn clean test
 
 ## Install in Production Jenkins
 
+Released versions are installed from the Jenkins update center: **Manage Jenkins → Plugins → Available plugins → Test Management (JTM)** (plugin ID `jtm`). See the [README](README.md#installation).
+
+To install a self-built snapshot instead:
+
 1. Build: `mvn clean package -DskipTests`
 2. Open Jenkins → Manage Jenkins → Plugins → Advanced → Deploy Plugin
 3. Upload: `target/jtm.hpi`

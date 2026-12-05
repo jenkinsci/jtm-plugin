@@ -136,6 +136,11 @@ public final class TestRun implements Serializable {
         return (double) ok / results.size() * 100.0;
     }
 
+    /** Pass rate with one decimal place for UI lists (e.g. {@code "66.7"}). */
+    public String getPassRateLabel() {
+        return String.format(Locale.ROOT, "%.1f", getPassRate());
+    }
+
     /** Results still {@link TestCaseResult.TestResultStatus#PENDING} among linked IDs. */
     public long getPendingLinkedCount() {
         if (linkedTestCaseIds == null || linkedTestCaseIds.isEmpty()) {

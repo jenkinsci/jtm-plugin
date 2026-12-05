@@ -216,7 +216,7 @@
                 <span class="jtm-status-stack__title">Status mix</span>
                 <span class="jtm-status-stack__badge">Latest run / job</span>
               </div>
-              <p class="jtm-status-stack__caption"><i:formatNumber value="${tot}" maxFractionDigits="0"/> results aggregated</p>
+              <p class="jtm-status-stack__caption">${tot} results aggregated</p>
               <j:set var="pw" value="${data.passed * 100.0 / tot}"/>
               <j:set var="fw" value="${data.failed * 100.0 / tot}"/>
               <j:set var="fpw" value="${data.falsePositive * 100.0 / tot}"/>
@@ -233,7 +233,7 @@
                   <div class="jtm-quality-pie-ring"
                        style="--q-e1: ${qe1}deg; --q-e2: ${qe2}deg; --q-e3: ${qe3}deg; --q-e4: ${qe4}deg; --q-e5: ${qe5}deg;">
                     <div class="jtm-quality-pie-hole">
-                      <span class="jtm-quality-pie-hole__value"><i:formatNumber value="${tot}" maxFractionDigits="0"/></span>
+                      <span class="jtm-quality-pie-hole__value">${tot}</span>
                       <span class="jtm-quality-pie-hole__label">results</span>
                     </div>
                   </div>
@@ -352,7 +352,7 @@
                                    style="width: ${run.passRate}%"></div>
                             </div>
                             <span class="jtm-pct">
-                              <i:formatNumber value="${run.passRate}" maxFractionDigits="1"/>%
+                              ${run.passRateLabel}%
                             </span>
                           </td>
                           <td>

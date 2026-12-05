@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Install curl, jq, bash for deploy-jenkins when missing (shell executor on Linux).
+# Install curl, jq, bash, and git for deploy/publish jobs when missing (shell executor on Linux).
 set -euo pipefail
 
-if command -v curl >/dev/null 2>&1 && command -v jq >/dev/null 2>&1 && command -v bash >/dev/null 2>&1; then
+if command -v curl >/dev/null 2>&1 && command -v jq >/dev/null 2>&1 \
+  && command -v bash >/dev/null 2>&1 && command -v git >/dev/null 2>&1; then
   exit 0
 fi
 
@@ -15,14 +16,14 @@ run_privileged() {
   else
     echo "ERROR: install curl, jq, bash on this runner (need root or passwordless sudo)." >&2
     if [[ -n "${CI:-}" ]] || [[ -n "${GITLAB_CI:-}" ]] || [[ -n "${GITHUB_ACTIONS:-}" ]]; then
-      echo "Hint: install in the job before this script, e.g. Alpine: apk add --no-cache curl jq bash" >&2
-      echo "  Debian/Ubuntu: apt-get update -qq && apt-get install -y curl jq bash" >&2
+      echo "Hint: install in the job before this script, e.g. Alpine: apk add --no-cache curl jq bash git" >&2
+      echo "  Debian/Ubuntu: apt-get update -qq && apt-get install -y curl jq bash git" >&2
     fi
     exit 1
   fi
 }
 
-PKGS=(curl jq bash)
+PKGS=(curl jq bash git)
 
 if command -v apk >/dev/null 2>&1; then
   run_privileged apk add --no-cache "${PKGS[@]}"

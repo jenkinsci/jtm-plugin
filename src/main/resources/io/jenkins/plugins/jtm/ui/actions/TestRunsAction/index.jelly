@@ -139,7 +139,7 @@
                         <div class="jtm-runs-bar" aria-hidden="true">
                           <div class="jtm-runs-bar__fill jtm-runs-bar__fill--${run.status}" style="width:${run.passRate}%"></div>
                         </div>
-                        <span class="jtm-runs-pct"><i:formatNumber value="${run.passRate}" maxFractionDigits="1"/>%</span>
+                        <span class="jtm-runs-pct">${run.passRateLabel}%</span>
                       </td>
                       <td class="jtm-runs-num jtm-runs-num--pass">${run.passedCount}</td>
                       <td class="jtm-runs-num jtm-runs-num--fail">${run.failedCount}</td>
