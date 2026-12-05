@@ -1,6 +1,6 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Dialog, type Page } from '@playwright/test';
 
 const user = process.env.JENKINS_USER || 'testtest';
 const password = process.env.JENKINS_PASSWORD || 'testtest';
@@ -16,10 +16,8 @@ function delay(ms: number): Promise<void> {
 
 /**
  * Clears saved JTM project scope: POST /jtm/clearprojectscope when the plugin supports it.
- * Uses {@link Page.request} with paths relative to Playwright {@code baseURL} so Jenkins context paths
- * (e.g. /jenkins) match {@code page.goto}. In-page {@code fetch(jenkinsBase()+...)} can miss the context path
- * when {@code JENKINS_BASE_URL} is unset but {@code baseURL} is not. Falls back to GET /jtm/testcases/?project=
- * for older plugin builds without {@code doClearprojectscope}.
+ * Uses same-origin browser fetch so Jenkins sees the browser session and context path. Falls back to
+ * the explicit all-projects query for older plugin builds or environments that reject the POST.
  */
 async function postClearProjectScope(page: Page): Promise<void> {
   await page.goto('/jtm/testcases/newcase', { waitUntil: 'load' });
@@ -28,22 +26,47 @@ async function postClearProjectScope(page: Page): Promise<void> {
   try {
     crumb = await crumbPair(page);
   } catch {
-    await page.goto('/jtm/testcases/?project=');
+    await page.goto('/jtm/testcases/?jtmAllProjects=1');
     await page.waitForLoadState('domcontentloaded');
     return;
   }
   const cname = Object.keys(crumb)[0];
   const cvalue = crumb[cname];
-  const form = { [cname]: cvalue };
+  const statuses: number[] = [];
   for (const path of ['/jtm/clearprojectscope', '/jtm/clearprojectscope/'] as const) {
-    const resp = await page.request.post(path, { form });
-    if (resp.ok()) return;
-    if (resp.status() !== 404) {
-      expect(resp.ok(), `clearprojectscope ${path} HTTP ${resp.status()}`).toBeTruthy();
-      return;
+    const status = await page.evaluate(
+      async ({ endpoint, crumbName, crumbValue }) => {
+        const body = new URLSearchParams({ [crumbName]: crumbValue });
+        const target = location.pathname.replace(/\/jtm\/testcases\/newcase\/?$/, endpoint);
+        const response = await fetch(target, {
+          method: 'POST',
+          body,
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        });
+        return response.status;
+      },
+      { endpoint: path, crumbName: cname, crumbValue: cvalue }
+    );
+    statuses.push(status);
+    if (status >= 200 && status < 300) return;
+    if (status !== 404 && status !== 403) {
+      expect(status, `clearprojectscope ${path} HTTP ${status}`).toBeLessThan(400);
     }
   }
-  await page.goto('/jtm/testcases/?project=');
+  const fallbackStatus = await page.evaluate(async () => {
+    const target = location.pathname.replace(
+      /\/jtm\/testcases\/newcase\/?$/,
+      '/jtm/testcases/?jtmAllProjects=1'
+    );
+    const response = await fetch(target, { credentials: 'same-origin' });
+    return response.status;
+  });
+  expect(
+    fallbackStatus,
+    `clearprojectscope POSTs returned HTTP ${statuses.join(', ')}; all-projects fallback HTTP ${fallbackStatus}`
+  ).toBeLessThan(400);
+  await page.goto('/jtm/testcases/?jtmAllProjects=1');
   await page.waitForLoadState('domcontentloaded');
 }
 
@@ -78,6 +101,11 @@ async function jenkinsLogin(page: Page) {
     await loginField.fill(user);
     await passwordField.fill(password);
     await submit.click();
+    // waitForLoadState() would resolve immediately on the still-loaded login page; wait for the
+    // redirect instead so the second check below does not race the navigation.
+    await page
+      .waitForURL((url) => !/\/login(?:\?|$)/.test(url.pathname + url.search), { timeout: 30_000 })
+      .catch(() => undefined);
     await page.waitForLoadState('domcontentloaded');
   };
 
@@ -177,8 +205,10 @@ async function importBundleViaFormPost(page: Page, content: string, fileName: st
   await page.goto('/jtm/testcases/');
   // Import UI lives inside a <details> so it is not always visible.
   // Expand it for the upload + submit flow used in this test helper.
-  const importSummary = page.getByText('Import test cases', { exact: true }).first();
-  await importSummary.click();
+  const importDetails = page.locator('details.jtm-tc-import').first();
+  if (!(await importDetails.evaluate((d) => (d as HTMLDetailsElement).open))) {
+    await importDetails.locator('summary').click();
+  }
   const fileInput = page.locator('#jtm-import-file').first();
   await fileInput.setInputFiles({
     name: fileName,
@@ -203,6 +233,38 @@ async function importBundleViaFormPost(page: Page, content: string, fileName: st
   return { status: resp.status(), loc: resp.headers()['location'] ?? '' };
 }
 
+/**
+ * Clicks a form's submit button and returns the response of the POST it sends to `postPath`.
+ *
+ * Jenkins pages keep shifting their layout for a moment after `load` (late adjunct CSS, behaviour
+ * scripts). If the button moves between mousedown and mouseup, the browser fires no `click`: the
+ * button keeps focus, but the form is never submitted and the URL stays on the "new" page. CI hit
+ * this on /jtm/testcases/newcase (Playwright logged "element is not stable" right before the
+ * click). When no POST went out, nothing was saved, so clicking again is safe and creates no
+ * duplicates.
+ */
+async function submitForm(page: Page, buttonName: string, postPath: string, attempts = 3) {
+  const button = page.getByRole('button', { name: buttonName }).first();
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const [request] = await Promise.all([
+        page.waitForRequest(
+          (req) => req.url().includes(postPath) && req.method() === 'POST',
+          { timeout: 5_000 }
+        ),
+        button.click(),
+      ]);
+      const response = await request.response();
+      expect(response, `No response for POST ${postPath}`).toBeTruthy();
+      return response!;
+    } catch (e) {
+      if (attempt >= attempts || !(e instanceof Error) || e.name !== 'TimeoutError') {
+        throw e;
+      }
+    }
+  }
+}
+
 async function createCaseViaUi(page: Page, title: string, projectScope?: string): Promise<string> {
   const target = projectScope
     ? `/jtm/testcases/newcase?project=${encodeURIComponent(projectScope)}`
@@ -224,7 +286,13 @@ async function createCaseViaUi(page: Page, title: string, projectScope?: string)
       await projectField.selectOption({ label: projectScope });
     }
   }
-  await page.getByRole('button', { name: 'Create test case' }).first().click();
+  const saveResponse = await submitForm(page, 'Create test case', '/jtm/savecase');
+  const saveStatus = saveResponse.status();
+  const saveBody = saveStatus >= 400 ? await saveResponse.text() : '';
+  expect(
+    saveStatus,
+    `Saving "${title}" failed (HTTP ${saveStatus})${saveBody ? `: ${saveBody}` : ''}`
+  ).toBeLessThan(400);
   await expect(page).toHaveURL(/\/jtm\/testcases\/TC-/);
   const match = page.url().match(/\/jtm\/testcases\/(TC-[^/]+)\//);
   expect(match, `Could not parse test case id from URL: ${page.url()}`).toBeTruthy();
@@ -235,30 +303,32 @@ async function createRunViaUi(page: Page, name: string): Promise<string> {
   await page.goto('/jtm/runs/newrun');
   await expect(page.getByRole('heading', { name: 'New test run' }).first()).toBeVisible();
   await page.locator('#name:visible').first().fill(name);
-  await page.getByRole('button', { name: 'Create test run' }).first().click();
+  await submitForm(page, 'Create test run', '/jtm/saverun');
   await expect(page).toHaveURL(/\/jtm\/runs\/RUN-/);
   const match = page.url().match(/\/jtm\/runs\/(RUN-[^/]+)\//);
   expect(match, `Could not parse run id from URL: ${page.url()}`).toBeTruthy();
   return match![1];
 }
 
-async function clickAndConfirm(page: Page, action: () => Promise<void>, okText = 'Delete') {
-  page.once('dialog', (d) => d.accept());
-  await action();
-  const modal = page.locator('[role="dialog"]:visible').last();
+/**
+ * Runs `action` and accepts the native window.confirm() it opens (all JTM delete actions use one).
+ * Fails with a clear message when no confirm appears, instead of silently continuing and failing
+ * later on an unrelated URL assertion.
+ */
+async function clickAndConfirm(page: Page, action: () => Promise<void>) {
+  let confirmed = false;
+  const onDialog = (dialog: Dialog) => {
+    confirmed = true;
+    void dialog.accept();
+  };
+  page.on('dialog', onDialog);
   try {
-    await modal.waitFor({ state: 'visible', timeout: 3_000 });
-    await modal.getByRole('button', { name: okText }).first().click();
-  } catch {
-    // Fallback for Jenkins dialogs rendered outside the role=dialog subtree,
-    // or native browser confirm already accepted through page.once('dialog').
-    const globalConfirm = page.getByRole('button', { name: okText }).locator(':visible').first();
-    try {
-      await globalConfirm.waitFor({ state: 'visible', timeout: 1_000 });
-      await globalConfirm.click();
-    } catch {
-      // No visible modal button found; native confirm path likely already handled it.
-    }
+    await action();
+    await expect
+      .poll(() => confirmed, { message: 'expected a confirm dialog after the click', timeout: 15_000 })
+      .toBe(true);
+  } finally {
+    page.off('dialog', onDialog);
   }
 }
 
@@ -306,7 +376,7 @@ test.describe('JTM UI', () => {
 
     await page.goto('/jtm/testcases/newcase');
     await page.locator('#title:visible').first().fill('E2E Alpha');
-    await page.getByRole('button', { name: 'Create Test Case' }).first().click();
+    await submitForm(page, 'Create test case', '/jtm/savecase');
     await expect(page).toHaveURL(/\/jtm\/testcases\/TC-/);
     const alphaUrl = page.url();
     const alphaIdMatch = alphaUrl.match(/\/jtm\/testcases\/(TC-[^/]+)\//);
@@ -315,7 +385,7 @@ test.describe('JTM UI', () => {
 
     await page.goto('/jtm/testcases/newcase');
     await page.locator('#title:visible').first().fill('E2E Beta');
-    await page.getByRole('button', { name: 'Create Test Case' }).first().click();
+    await submitForm(page, 'Create test case', '/jtm/savecase');
     await expect(page).toHaveURL(/\/jtm\/testcases\/TC-/);
     const betaUrl = page.url();
     const betaIdMatch = betaUrl.match(/\/jtm\/testcases\/(TC-[^/]+)\//);
@@ -343,7 +413,7 @@ test.describe('JTM UI', () => {
         `No linkedTestCaseId picker on /jtm/runs/newrun (count=${pickerCount}); linking cases after run creation.`
       );
     }
-    await page.getByRole('button', { name: 'Create test run' }).first().click();
+    await submitForm(page, 'Create test run', '/jtm/saverun');
 
     await expect(page).toHaveURL(/\/jtm\/runs\/RUN-/);
     const runUrl = page.url();
@@ -404,7 +474,7 @@ test.describe('JTM UI', () => {
     await page.goto('/jtm/testcases/newcase');
     await page.locator('#title:visible').first().fill('E2E Steps Save');
     await page.locator('input[name="stepAction"]').first().fill('Do the thing');
-    await page.getByRole('button', { name: 'Create Test Case' }).first().click();
+    await submitForm(page, 'Create test case', '/jtm/savecase');
     await expect(page).toHaveURL(/\/jtm\/testcases\/TC-/);
     const caseUrl = page.url();
     const caseIdMatch = caseUrl.match(/\/jtm\/testcases\/(TC-[^/]+)\//);
@@ -414,7 +484,7 @@ test.describe('JTM UI', () => {
     await page.goto('/jtm/runs/newrun');
     await page.locator('#name:visible').first().fill('E2E Step Run');
     await page.locator(`input[name="linkedTestCaseId"][value="${caseId}"]`).check();
-    await page.getByRole('button', { name: 'Create test run' }).first().click();
+    await submitForm(page, 'Create test run', '/jtm/saverun');
     await expect(page).toHaveURL(/\/jtm\/runs\/RUN-/);
 
     const caseRow = page.locator(`tr.jtm-case-row[data-case-id="${caseId}"]`);
@@ -481,13 +551,13 @@ test.describe('JTM UI', () => {
 
     await page.goto('/jtm/runs/newrun');
     await page.locator('#name:visible').first().fill('E2E Delete Me');
-    await page.getByRole('button', { name: 'Create test run' }).first().click();
+    await submitForm(page, 'Create test run', '/jtm/saverun');
     await expect(page).toHaveURL(/\/jtm\/runs\/RUN-/);
     const runUrl = page.url();
     const runName = 'E2E Delete Me';
 
     await page.goto(runUrl);
-    await clickAndConfirm(page, () => page.getByRole('button', { name: 'Delete run' }).first().click(), 'OK');
+    await clickAndConfirm(page, () => page.getByRole('button', { name: 'Delete run' }).first().click());
     await expect(page).toHaveURL(/\/jtm\/runs\/?/);
 
     await page.goto('/jtm/runs/');
@@ -504,7 +574,7 @@ test.describe('JTM UI', () => {
 
     await page.goto('/jtm/testcases/newcase');
     await page.locator('#title:visible').first().fill('E2E Unlink A');
-    await page.getByRole('button', { name: 'Create Test Case' }).first().click();
+    await submitForm(page, 'Create test case', '/jtm/savecase');
     await expect(page).toHaveURL(/\/jtm\/testcases\/TC-/);
     const aMatch = page.url().match(/\/jtm\/testcases\/(TC-[^/]+)\//);
     expect(aMatch).toBeTruthy();
@@ -512,7 +582,7 @@ test.describe('JTM UI', () => {
 
     await page.goto('/jtm/testcases/newcase');
     await page.locator('#title:visible').first().fill('E2E Unlink B');
-    await page.getByRole('button', { name: 'Create Test Case' }).first().click();
+    await submitForm(page, 'Create test case', '/jtm/savecase');
     await expect(page).toHaveURL(/\/jtm\/testcases\/TC-/);
     const bMatch = page.url().match(/\/jtm\/testcases\/(TC-[^/]+)\//);
     expect(bMatch).toBeTruthy();
@@ -522,12 +592,12 @@ test.describe('JTM UI', () => {
     await page.locator('#name:visible').first().fill('E2E Unlink Run');
     await page.locator(`input[name="linkedTestCaseId"][value="${idA}"]`).check();
     await page.locator(`input[name="linkedTestCaseId"][value="${idB}"]`).check();
-    await page.getByRole('button', { name: 'Create test run' }).first().click();
+    await submitForm(page, 'Create test run', '/jtm/saverun');
     await expect(page).toHaveURL(/\/jtm\/runs\/RUN-/);
 
     await expect(page.locator('.jtm-linked-matrix tbody tr')).toHaveCount(2);
 
-    await clickAndConfirm(page, () => page.getByRole('button', { name: 'Remove from run' }).first().click(), 'OK');
+    await clickAndConfirm(page, () => page.getByRole('button', { name: 'Remove from run' }).first().click());
     await expect(page).toHaveURL(/\/jtm\/runs\/RUN-/);
 
     await expect(page.locator('.jtm-linked-matrix tbody tr')).toHaveCount(1);
@@ -596,17 +666,17 @@ test.describe('JTM UI', () => {
     await createCaseViaUi(page, `Case for ${project}`, project);
 
     await page.goto(`/jtm/?project=${encodeURIComponent(project)}`);
-    await clickAndConfirm(page, () => page.getByRole('button', { name: 'Delete project' }).first().click(), 'Delete');
+    await clickAndConfirm(page, () => page.getByRole('button', { name: 'Delete project' }).first().click());
     await expect(page).toHaveURL(new RegExp(`[?&]projectDeleteStatus=blocked(?:&|$)`));
     await expect(page).toHaveURL(new RegExp(`[?&]projectDeleteKey=${encodeURIComponent(project)}(?:&|$)`));
 
     await page.goto(`/jtm/testcases/?project=${encodeURIComponent(project)}`);
     await page.locator('#jtm-tc-select-all').check();
-    await clickAndConfirm(page, () => page.getByRole('button', { name: 'Delete selected' }).click(), 'Delete');
+    await clickAndConfirm(page, () => page.getByRole('button', { name: 'Delete selected' }).click());
     await expect(page).toHaveURL(/bulkDeleted=1/);
 
     await page.goto(`/jtm/?project=${encodeURIComponent(project)}`);
-    await clickAndConfirm(page, () => page.getByRole('button', { name: 'Delete project' }).first().click(), 'Delete');
+    await clickAndConfirm(page, () => page.getByRole('button', { name: 'Delete project' }).first().click());
     await expect(page).toHaveURL(new RegExp(`[?&]projectDeleteStatus=deleted(?:&|$)`));
     await expect(page).toHaveURL(new RegExp(`[?&]projectDeleteKey=${encodeURIComponent(project)}(?:&|$)`));
   });
@@ -624,14 +694,14 @@ test.describe('JTM UI', () => {
     await page.goto('/jtm/runs/newrun');
     await page.locator('#name:visible').first().fill('E2E Pie Run A');
     await page.locator(`input[name="linkedTestCaseId"][value="${tcA}"]`).check();
-    await page.getByRole('button', { name: 'Create test run' }).first().click();
+    await submitForm(page, 'Create test run', '/jtm/saverun');
     await expect(page).toHaveURL(/\/jtm\/runs\/RUN-/);
 
     await page.goto('/jtm/runs/newrun');
     await page.locator('#name:visible').first().fill('E2E Pie Run B');
     await page.locator(`input[name="linkedTestCaseId"][value="${tcA}"]`).check();
     await page.locator(`input[name="linkedTestCaseId"][value="${tcB}"]`).check();
-    await page.getByRole('button', { name: 'Create test run' }).first().click();
+    await submitForm(page, 'Create test run', '/jtm/saverun');
     await expect(page).toHaveURL(/\/jtm\/runs\/RUN-/);
 
     await gotoJtmDashboardWhenReady(page);
@@ -649,13 +719,17 @@ test.describe('JTM UI', () => {
     const valueB = await select.locator('option', { hasText: 'E2E Pie Run B' }).first().getAttribute('value');
     expect(valueA).toBeTruthy();
     expect(valueB).toBeTruthy();
-    await select.selectOption(valueA!);
-    const subA = await page.locator('#jtm-run-pie-sub').textContent();
-    const linkedA = await page.locator('#jtm-run-pie-linked').textContent();
-
-    await select.selectOption(valueB!);
-    await expect(page.locator('#jtm-run-pie-sub')).not.toHaveText(subA ?? '');
-    await expect(page.locator('#jtm-run-pie-linked')).not.toHaveText(linkedA ?? '');
+    const linked = page.locator('#jtm-run-pie-linked');
+    // Run A links one case, run B two. Re-select inside toPass() in case dashboard.js attached its
+    // change listener only after the first selectOption().
+    await expect(async () => {
+      await select.selectOption(valueA!);
+      await expect(linked).toHaveText('Linked: 1', { timeout: 2_000 });
+    }).toPass({ timeout: 20_000 });
+    await expect(async () => {
+      await select.selectOption(valueB!);
+      await expect(linked).toHaveText('Linked: 2', { timeout: 2_000 });
+    }).toPass({ timeout: 20_000 });
   });
 
   test('runs: project filter reloads list on selection', async ({ page }) => {
@@ -670,7 +744,7 @@ test.describe('JTM UI', () => {
 
     await page.goto(`/jtm/runs/newrun?project=${encodeURIComponent(project)}`);
     await page.locator('#name:visible').first().fill('E2E Runs Filter Scoped');
-    await page.getByRole('button', { name: 'Create test run' }).first().click();
+    await submitForm(page, 'Create test run', '/jtm/saverun');
     await expect(page).toHaveURL(/\/jtm\/runs\/RUN-/);
 
     await postClearProjectScope(page);
@@ -728,7 +802,7 @@ test.describe('JTM UI', () => {
     const download = await downloadPromise;
     expect(download.suggestedFilename()).toContain('jtm-multi-run-');
 
-    await clickAndConfirm(page, () => page.getByRole('button', { name: 'Delete selected' }).first().click(), 'Delete');
+    await clickAndConfirm(page, () => page.getByRole('button', { name: 'Delete selected' }).first().click());
     await expect(page).toHaveURL(/bulkDeleted=2/);
   });
 

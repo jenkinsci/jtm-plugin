@@ -28,7 +28,7 @@ The POM uses Jenkins **incrementals** versioning: `${revision}.${changelist}` (s
 
 ## Project metadata
 
-The canonical repo is [0if0/JTM](https://github.com/0if0/JTM). Forks should update `pom.xml` (`<url>`, `<scm>`) and the CI badge in [README.md](README.md).
+The canonical repo is [jenkinsci/jtm-plugin](https://github.com/jenkinsci/jtm-plugin). Forks should update `pom.xml` (`<url>`, `<scm>`) and the CI badge in [README.md](README.md).
 
 ## Security
 

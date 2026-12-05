@@ -90,6 +90,14 @@ if [[ "$HTTP_UPLOAD" != "200" && "$HTTP_UPLOAD" != "302" && "$HTTP_UPLOAD" != "3
 fi
 echo "Upload OK (HTTP $HTTP_UPLOAD)."
 
+# X-Jenkins-Session changes on every Jenkins start; used below to detect that the restart happened.
+jenkins_session() {
+  curl -sS -m 10 -o /dev/null -D - "${JENKINS_URL}/login" 2>/dev/null \
+    | tr -d '\r' | awk -F': ' 'tolower($1) == "x-jenkins-session" { print $2 }'
+}
+SESSION_BEFORE="$(jenkins_session || true)"
+echo "Jenkins session before restart: ${SESSION_BEFORE:-<unknown>}"
+
 echo "Triggering safe restart..."
 # Jenkins may close the connection while restarting; do not fail the job on curl errors here
 set +e
@@ -98,5 +106,50 @@ curl -sS -X POST "${AUTH[@]}" "${CRUMB_HEADERS[@]}" \
 RC=$?
 set -e
 echo "safeRestart request finished (curl exit $RC). Jenkins will restart when idle."
+
+# Wait until Jenkins is back with the new plugin loaded. Without this, the following e2e job
+# races the restart (old plugin still active, 503 while restarting, plugin still initialising),
+# which shows up as tests that fail once and pass on a re-run.
+WAIT_TIMEOUT="${JENKINS_RESTART_TIMEOUT:-900}"
+WAIT_INTERVAL=5
+deadline=$(( SECONDS + WAIT_TIMEOUT ))
+
+echo "Waiting for Jenkins restart (timeout ${WAIT_TIMEOUT}s)..."
+while :; do
+  if (( SECONDS >= deadline )); then
+    echo "ERROR: Jenkins did not restart within ${WAIT_TIMEOUT}s (safeRestart waits for running builds)." >&2
+    exit 1
+  fi
+  current="$(jenkins_session || true)"
+  if [[ -n "$current" && -n "$SESSION_BEFORE" && "$current" != "$SESSION_BEFORE" ]]; then
+    echo "Jenkins restarted (session ${SESSION_BEFORE} -> ${current})."
+    break
+  fi
+  if [[ -z "$SESSION_BEFORE" && -n "$current" && ${restart_seen_down:-0} -eq 1 ]]; then
+    echo "Jenkins is reachable again after restart."
+    break
+  fi
+  [[ -z "$current" ]] && restart_seen_down=1
+  sleep "$WAIT_INTERVAL"
+done
+
+echo "Waiting for plugin ${PLUGIN_ID} to be active and /jtm/ to respond..."
+while :; do
+  if (( SECONDS >= deadline )); then
+    echo "ERROR: plugin ${PLUGIN_ID} not active / /jtm/ not reachable within ${WAIT_TIMEOUT}s." >&2
+    curl -sS "${AUTH[@]}" "${JENKINS_URL}/pluginManager/api/json?depth=1&tree=plugins%5BshortName,active,enabled,version%5D" \
+      | jq -c --arg id "$PLUGIN_ID" '.plugins[] | select(.shortName == $id)' >&2 || true
+    exit 1
+  fi
+  ACTIVE="$(curl -sS -m 15 "${AUTH[@]}" \
+    "${JENKINS_URL}/pluginManager/api/json?depth=1&tree=plugins%5BshortName,active,enabled,version%5D" 2>/dev/null \
+    | jq -r --arg id "$PLUGIN_ID" '.plugins[]? | select(.shortName == $id and .active and .enabled) | .version' 2>/dev/null || true)"
+  JTM_CODE="$(curl -sS -m 15 -o /dev/null -w '%{http_code}' "${AUTH[@]}" "${JENKINS_URL}/jtm/" 2>/dev/null || echo 000)"
+  if [[ -n "$ACTIVE" && "$JTM_CODE" == "200" ]]; then
+    echo "Plugin ${PLUGIN_ID} ${ACTIVE} active, /jtm/ HTTP 200. Jenkins is ready."
+    break
+  fi
+  sleep "$WAIT_INTERVAL"
+done
 
 exit 0

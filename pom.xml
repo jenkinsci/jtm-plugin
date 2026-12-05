@@ -37,7 +37,7 @@
   <properties>
     <revision>1</revision>
     <changelist>999999-SNAPSHOT</changelist>
-    <gitHubRepo>0if0/JTM</gitHubRepo>
+    <gitHubRepo>jenkinsci/jtm-plugin</gitHubRepo>
     <jenkins.baseline>2.541</jenkins.baseline>
     <jenkins.version>${jenkins.baseline}.3</jenkins.version>
     <hpi.strictBundledArtifacts>true</hpi.strictBundledArtifacts>

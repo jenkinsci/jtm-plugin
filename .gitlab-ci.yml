@@ -8,12 +8,23 @@
 # Without JENKINS_E2E_URL the e2e job is skipped.
 # Pipeline order: build → deploy-jenkins → e2e-playwright (e2e needs deploy-jenkins so the
 # fresh HPI is on the server first). If deploy-jenkins is not in the pipeline (missing
-# JENKINS_URL / token vars), e2e is omitted too.
+# JENKINS_URL / token vars), e2e is omitted too. After the test stage, main is published
+# to GitHub through a pull request and GitHub auto-merge.
 
 stages:
   - build
   - deploy
   - test
+  - publish
+
+# Branch pipelines only. Merge requests reuse the pipeline of their source branch commit;
+# a separate merge-request pipeline would lack build-job (no rules -> branches/tags only)
+# and be rejected as invalid, which blocks merging (pipeline #222).
+workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: never
+    - when: always
 
 variables:
   MAVEN_OPTS: "-Dmaven.repo.local=$CI_PROJECT_DIR/.m2/repository"
@@ -35,14 +46,20 @@ build-job:
   artifacts:
     name: "jtm-$CI_COMMIT_SHORT_SHA"
     expire_in: 30 days
+    when: always
     paths:
       - target/*.hpi
+    reports:
+      junit:
+        - target/surefire-reports/TEST-*.xml
+        - target/failsafe-reports/TEST-*.xml
 
 # Deploy to test Jenkins (http://192.168.188.146:8080/ or your JENKINS_URL).
 # GitLab CI/CD variables (masked): JENKINS_URL, JENKINS_USER, JENKINS_TOKEN
 # Optional: JENKINS_PLUGIN_ID (default jtm)
 #
-# Runner must reach Jenkins (same LAN/VPN). On main: automatic when vars set;
+# Runner must reach Jenkins (same LAN/VPN). On main/master and ai/issue-* branches:
+# automatic when vars set (all required jobs must run unattended there);
 # other branches: manual job in pipeline.
 
 deploy-jenkins:
@@ -52,12 +69,17 @@ deploy-jenkins:
   # - Shell executor: install curl, jq, bash on the host once, or configure passwordless sudo for the runner user.
   #   (Bare `sudo` fails in CI — the script uses `sudo -n` only.)
   image: debian:bookworm-slim
+  # Shares the test Jenkins with e2e-playwright: never restart it while another pipeline's
+  # deploy or e2e run is in progress. The script waits until Jenkins is back with the plugin
+  # active (JENKINS_RESTART_TIMEOUT, default 900 s) so e2e does not race the restart.
+  resource_group: test-jenkins
+  timeout: 30m
   needs:
     - build-job
   before_script:
     - bash scripts/ci-ensure-deploy-deps.sh
   rules:
-    - if: '$JENKINS_URL && $JENKINS_USER && $JENKINS_TOKEN && ($CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH == "master")'
+    - if: '$JENKINS_URL && $JENKINS_USER && $JENKINS_TOKEN && ($CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH == "master" || $CI_COMMIT_BRANCH =~ /^ai\/issue-/)'
       when: on_success
     - if: '$JENKINS_URL && $JENKINS_USER && $JENKINS_TOKEN'
       when: manual
@@ -73,6 +95,9 @@ e2e-playwright:
   # With Docker/Kubernetes executor, this image includes browsers. Shell executors ignore
   # `image:` — then the script must run `playwright install` (see below).
   image: mcr.microsoft.com/playwright:v1.49.1-jammy
+  # Every test resets JTM data on the shared test Jenkins; parallel pipelines would wipe each
+  # other's data mid-test.
+  resource_group: test-jenkins
   variables:
     JENKINS_BASE_URL: $JENKINS_E2E_URL
     JENKINS_USER: $JENKINS_E2E_USER
@@ -83,3 +108,27 @@ e2e-playwright:
     - when: never
   script:
     - cd e2e && npm ci && npx playwright install chromium && npx playwright test
+  artifacts:
+    when: always
+    expire_in: 14 days
+    paths:
+      - e2e/playwright-report/
+      - e2e/test-results/
+    reports:
+      junit: e2e/test-results/junit.xml
+
+# After every prior stage succeeds, push GitLab main to a temporary GitHub branch,
+# open a PR against GitHub main, and enable auto-merge (which waits for required checks).
+# Configure GITHUB_TOKEN as a masked/protected GitLab CI/CD variable with contents:write
+# and pull_requests:write access to jenkinsci/jtm-plugin.
+publish-github-pr:
+  stage: publish
+  image: debian:bookworm-slim
+  variables:
+    GIT_DEPTH: "0"
+  before_script:
+    - bash scripts/ci-ensure-deploy-deps.sh
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+  script:
+    - bash scripts/publish-github-pr.sh
