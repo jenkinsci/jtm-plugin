@@ -96,6 +96,44 @@ public class JtmImportJUnitRecorderTest {
     }
 
     @Test
+    public void postBuild_configuredProjectScope_winsOverTestsuiteName(JenkinsRule j) throws Exception {
+        String xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+            + "<testsuite name=\"shop.SuiteIT\" tests=\"1\">\n"
+            + "  <testcase classname=\"shop.SuiteIT\" name=\"Configured project scope applies\" time=\"0.1\"/>\n"
+            + "</testsuite>\n";
+
+        FreeStyleProject p = j.createFreeStyleProject("jtm-import-project-scope");
+        p.getBuildersList().add(writeSampleJUnitFile(xml));
+        p.getPublishersList().add(new JtmImportJUnitRecorder(
+            "target/surefire-reports/TEST-sample.xml",
+            "",
+            "",
+            "Webshop",
+            true));
+
+        j.assertBuildStatusSuccess(p.scheduleBuild2(0));
+
+        TestRun run = store.findRecentRuns(20).stream()
+            .filter(r -> "jtm-import-project-scope".equals(r.getJobName()))
+            .findFirst()
+            .orElseThrow();
+        assertThat(run.getProjectScope()).isEqualTo("Webshop");
+
+        TestCase created = service.findAll().stream()
+            .filter(tc -> "Configured project scope applies".equals(tc.getTitle()))
+            .findFirst()
+            .orElseThrow();
+        assertThat(created.getProjectScope()).isEqualTo("Webshop");
+        assertThat(run.getResultFor(created.getId())).isPresent();
+
+        // A second import reuses the test case by title within the configured project.
+        j.assertBuildStatusSuccess(p.scheduleBuild2(0));
+        assertThat(service.findAll().stream()
+            .filter(tc -> "Configured project scope applies".equals(tc.getTitle())))
+            .hasSize(1);
+    }
+
+    @Test
     public void postBuild_missingFile_marksUnstable(JenkinsRule j) throws Exception {
         FreeStyleProject p = j.createFreeStyleProject("jtm-import-missing");
         p.getPublishersList().add(new JtmImportJUnitRecorder(

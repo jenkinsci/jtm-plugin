@@ -443,7 +443,7 @@ Both can be followed by the [quality gate](#pipeline-step-enforcequalitygate).
 | **JUnit XML file** | Workspace-relative path, e.g. `target/surefire-reports/TEST-shop.xml`. Wildcards (`*`, `?`) are allowed; then the **first** matching file is used. |
 | **Target run ID** | Optional. Add the results to an existing run (e.g. `RUN-0042`) instead of creating a new one. |
 | **New run name** | Optional. Defaults to `JUnit Import — <job> #<build>`. |
-| **Project scope** | Optional project for the new run. A `name` attribute on `<testsuite>` takes precedence (see below). |
+| **Project scope** | Optional project for the import: used for the new run, for created test cases and for matching test cases by title. If empty, the `name` attribute of `<testsuite>` is used instead (see below). |
 | **Create missing test cases** | Create an `AUTOMATED` test case for each result that does not match an existing one. |
 
 All fields support build variables, e.g. `Regression ${BUILD_NUMBER}` or `reports/${BRANCH_NAME}/*.xml`.
@@ -494,12 +494,12 @@ How JTM reads it:
 | `<testcase>` without any of these | `PASSED` |
 | `time` (seconds) | duration in ms |
 | `name` | test case title (when a test case is created) |
-| `name` of the enclosing `<testsuite>` | project of the created test cases and of the new run |
+| `name` of the enclosing `<testsuite>` | project of the created test cases and of the new run, **only if *Project scope* is empty** |
 
 **Matching results to test cases:**
 
 1. If the testcase `name` is a JTM ID (`TC-` followed by letters, digits, `.`, `_` or `-`, e.g. `TC-005`), the result belongs to exactly that test case. This is the most reliable way — make your test framework report the JTM ID as the test name (e.g. `@DisplayName("TC-005")` in JUnit 5).
-2. Otherwise JTM looks for an existing test case with the **same title** (= testcase `name`, case-insensitive) **in the same project** (= testsuite `name`) and reuses it. Re-running the same suite therefore does not create duplicates.
+2. Otherwise JTM looks for an existing test case with the **same title** (= testcase `name`, case-insensitive) **in the same project** (= *Project scope*, or testsuite `name` if empty) and reuses it. Re-running the same suite therefore does not create duplicates.
 3. Otherwise a new ID `TC-NNNN` is assigned. With *Create missing test cases* enabled, the test case is created; without it, the result is stored in the run only.
 
 The build console shows a summary, e.g. `[JTM] importJUnit Imported 4 results into run RUN-0013 (created cases: 2)`. If the file is missing or not valid XML, the build is marked **UNSTABLE**.
@@ -696,7 +696,7 @@ Test cases with these IDs already exist; imports never overwrite. Remove the `id
 Check the file extension (`.csv`, `.json`, `.xml`, `.txt`), UTF-8 encoding, comma separators and that each CSV row is on a single line. For complex texts use JSON.
 
 **JUnit import creates duplicate test cases.**
-Duplicates appear when the test name or the `<testsuite name>` (= project) changes between builds. Use JTM IDs (`TC-…`) as test names for a stable mapping.
+Duplicates appear when the test name or the project (*Project scope*, or `<testsuite name>` if that is empty) changes between builds. Set *Project scope* and use JTM IDs (`TC-…`) as test names for a stable mapping.
 
 **My pipeline run doesn't show up in the run list.**
 Select *All projects* — runs from `publishJTMResults` have no project.

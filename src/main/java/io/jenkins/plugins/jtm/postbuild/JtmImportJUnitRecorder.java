@@ -150,7 +150,8 @@ public final class JtmImportJUnitRecorder extends Notifier implements SimpleBuil
             if (c.isExplicitIdProvided()) {
                 continue;
             }
-            String titleComposite = compositeTitleKey(c.getDisplayTitle(), c.getProjectScope());
+            String titleComposite = compositeTitleKey(
+                c.getDisplayTitle(), effectiveProjectScope(resolvedProjectScope, c.getProjectScope()));
             String existingId = existingByTitleAndProject.get(titleComposite);
             if (StringUtils.isNotBlank(existingId)) {
                 c.getResult().setTestCaseId(existingId);
@@ -164,6 +165,7 @@ public final class JtmImportJUnitRecorder extends Notifier implements SimpleBuil
 
         for (JUnitXmlImportParser.ImportedCase c : parsed.getCases()) {
             TestCaseResult r = c.getResult();
+            String caseProjectScope = effectiveProjectScope(resolvedProjectScope, c.getProjectScope());
             Optional<TestCase> existing = testCaseService.findById(r.getTestCaseId());
             if (existing.isEmpty() && createMissingTestCases) {
                 try {
@@ -173,9 +175,9 @@ public final class JtmImportJUnitRecorder extends Notifier implements SimpleBuil
                         TestCase.TestCaseType.AUTOMATED,
                         TestCase.Priority.MEDIUM,
                         "postbuild",
-                        c.getProjectScope()
+                        caseProjectScope
                     );
-                    existingByTitleAndProject.put(compositeTitleKey(c.getDisplayTitle(), c.getProjectScope()), r.getTestCaseId());
+                    existingByTitleAndProject.put(compositeTitleKey(c.getDisplayTitle(), caseProjectScope), r.getTestCaseId());
                     createdCases++;
                 } catch (Exception e) {
                     listener.getLogger().println(
@@ -251,6 +253,16 @@ public final class JtmImportJUnitRecorder extends Notifier implements SimpleBuil
         return normalizedProject + "::" + normalizedTitle;
     }
 
+    /**
+     * The configured project scope wins; {@code <testsuite name="...">} is only a fallback when it is blank.
+     */
+    private static String effectiveProjectScope(String configuredProjectScope, String testsuiteProjectScope) {
+        if (StringUtils.isNotBlank(configuredProjectScope)) {
+            return configuredProjectScope.trim();
+        }
+        return StringUtils.trimToEmpty(testsuiteProjectScope);
+    }
+
     private TestRun resolveRun(Run<?, ?> build, JUnitXmlImportParser.ParseResult parsed,
                                String resolvedRunId, String resolvedRunName,
                                String resolvedProjectScope, String resolvedJunitFile) {
@@ -262,11 +274,7 @@ public final class JtmImportJUnitRecorder extends Notifier implements SimpleBuil
         String branch = "";
         String notes = "Imported from JUnit file: " + resolvedJunitFile;
         String display = StringUtils.isNotBlank(resolvedRunName) ? resolvedRunName : ("JUnit Import — " + jobName + " #" + buildNum);
-        // Use <testsuite name="..."> as project scope for the imported run.
-        String projectScopeForRun = parsed.getProjectScope();
-        if (StringUtils.isBlank(projectScopeForRun)) {
-            projectScopeForRun = resolvedProjectScope;
-        }
+        String projectScopeForRun = effectiveProjectScope(resolvedProjectScope, parsed.getProjectScope());
         TestRun run = TestRunService.get().createAdHocRun(
             display, jobName, buildNum, branch, notes,
             new ArrayList<>(parsed.getLinkedCaseIds()), "postbuild", projectScopeForRun
