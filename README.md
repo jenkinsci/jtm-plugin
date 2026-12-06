@@ -750,7 +750,16 @@ More detail: **[BUILD.md](BUILD.md)**.
 
 ## End-to-end tests (`e2e/`)
 
-Optional. Requires a reachable Jenkins with JTM installed and credentials.
+Optional. The tests reset JTM data, so never point them at a Jenkins whose data you need.
+
+With Docker, run them against a throw-away Jenkins that is created for the run and removed afterwards (this is what GitLab CI does):
+
+```bash
+mvn package
+bash scripts/e2e-docker.sh   # report in e2e/playwright-report/, Jenkins log in e2e/jenkins.log
+```
+
+Against a running Jenkins with JTM installed:
 
 ```bash
 cd e2e
@@ -775,7 +784,7 @@ npm run demo:cleanup   # removes the demo project, its test cases and runs
 ## Continuous integration
 
 - **GitHub Actions:** [.github/workflows/ci.yml](.github/workflows/ci.yml) — `mvn verify` on a JDK matrix (21/25), plus optional Playwright smoke if Jenkins secrets are configured
-- **GitLab CI:** [.gitlab-ci.yml](.gitlab-ci.yml) — build, optional deploy to Jenkins, optional Playwright, then open a PR from `main` to GitHub and enable auto-merge
+- **GitLab CI:** [.gitlab-ci.yml](.gitlab-ci.yml) — build, Playwright against a throw-away Jenkins in Docker, deploy of the tested build to a manual test Jenkins, then open a PR from `main` to GitHub and enable auto-merge
 
 To enable GitLab-to-GitHub publishing, add a masked/protected `GITHUB_TOKEN` CI/CD variable with `contents: write` and `pull_requests: write` access to `jenkinsci/jtm-plugin`. Enable GitHub auto-merge and require the desired CI checks on `main`; the PR will merge after those checks pass.
 
