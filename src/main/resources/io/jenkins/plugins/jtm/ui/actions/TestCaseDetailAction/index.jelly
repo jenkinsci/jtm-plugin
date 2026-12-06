@@ -151,9 +151,9 @@
             <dl class="jtm-dl">
               <dt>Status</dt>
               <dd>
-                <span class="jtm-muted-small">—</span>
+                <span class="jtm-badge">${tc.lastStatus.name()}</span>
               </dd>
-              <j:if test="${tc.lastBuildNumber != null}">
+              <j:if test="${tc.lastBuildNumber != null and tc.lastBuildNumber > 0}">
                 <dt>Build</dt><dd>#${tc.lastBuildNumber}</dd>
               </j:if>
               <j:if test="${tc.lastRunBy != null and tc.lastRunBy != ''}">
