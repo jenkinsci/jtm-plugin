@@ -1,0 +1,8 @@
+# Runtime dependencies of the jtm plugin (pom.xml, non-test scope). jenkins-plugin-cli adds
+# their transitive dependencies in versions compatible with the image's Jenkins core.
+commons-lang3-api
+ionicons-api
+jackson2-api
+workflow-cps
+workflow-job
+workflow-step-api

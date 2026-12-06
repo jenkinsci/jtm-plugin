@@ -8,7 +8,7 @@ export default defineConfig({
   expect: { timeout: 30_000 },
   fullyParallel: false,
   workers: 1,
-  // One retry in CI absorbs remaining infrastructure hiccups (shared test Jenkins); Playwright
+  // One retry in CI absorbs remaining infrastructure hiccups (Jenkins container); Playwright
   // still reports such tests as "flaky" in the HTML/JUnit output, so they stay visible.
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI

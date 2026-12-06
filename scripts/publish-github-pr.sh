@@ -4,8 +4,16 @@
 # GitLab main carries history that must stay private (old commits, private
 # e-mail addresses). Instead of pushing that history, this script creates ONE
 # new commit on top of GitHub main whose content (tree) is exactly the GitLab
-# commit, authored with a GitHub noreply address. The commit message lists
-# the GitLab commits it contains and ends with "GitLab-Commit: <sha>".
+# commit, authored with a GitHub noreply address.
+#
+# Readable history on GitHub: the commit headline (and PR title) describes the
+# change, e.g. "Accept updateTestCase status regardless of locale", not the
+# sync itself. The body lists every GitLab commit with its description, without
+# GitLab-only references ("Refs simon/jtm2#12" would point to a wrong place on
+# GitHub), and ends with the trailers "GitLab-Commit: <sha>" and the commits'
+# Co-authored-by lines. The pull request is squash-merged with exactly this
+# message, so GitHub main gets one commit per sync and no "Merge pull request
+# ... from gitlab-sync/<sha>" commits.
 #
 # Safety: the snapshot replaces the content of GitHub main. It is only created
 # if GitHub main has no changes that GitLab main lacks, i.e. if
@@ -22,7 +30,9 @@
 # CI/CD variables: GITHUB_TOKEN (classic token, scope public_repo; add
 # "workflow" if .github/workflows changes are published). Optional:
 # GITHUB_SYNC_AUTHOR_NAME, GITHUB_SYNC_AUTHOR_EMAIL (default: the noreply
-# address of the maintainer account).
+# address of the maintainer account), GITHUB_MERGE_METHOD (SQUASH, default, or
+# MERGE if the repository does not allow squash merging; the merge commit then
+# also gets the readable headline).
 set -euo pipefail
 
 readonly GITHUB_REPOSITORY="jenkinsci/jtm-plugin"
@@ -32,9 +42,15 @@ readonly GITHUB_REF="refs/remotes/github/main"
 readonly AUTHOR_NAME="${GITHUB_SYNC_AUTHOR_NAME:-Simon}"
 readonly AUTHOR_EMAIL="${GITHUB_SYNC_AUTHOR_EMAIL:-13385403+0if0@users.noreply.github.com}"
 readonly MAX_LISTED_COMMITS=50
+readonly MAX_HEADLINE=72
+readonly MERGE_METHOD="${GITHUB_MERGE_METHOD:-SQUASH}"
 
 if [[ -z "${GITHUB_TOKEN:-}" ]]; then
   echo "ERROR: Set GITHUB_TOKEN as a masked/protected GitLab CI/CD variable." >&2
+  exit 1
+fi
+if [[ "$MERGE_METHOD" != "SQUASH" && "$MERGE_METHOD" != "MERGE" ]]; then
+  echo "ERROR: GITHUB_MERGE_METHOD must be SQUASH or MERGE." >&2
   exit 1
 fi
 if [[ "${CI_COMMIT_BRANCH:-}" != "main" || -z "${CI_COMMIT_SHA:-}" ]]; then
@@ -124,18 +140,85 @@ fi
 
 # --- 3. Snapshot commit (deterministic: same input, same commit) -------------------
 
-short_sha="$(git rev-parse --short=12 "$source_sha")"
-mapfile -t subjects < <(git log --no-merges --ancestry-path --format='- %s' "${list_from}..${source_sha}")
-message="Sync GitLab main ${short_sha} to GitHub main"$'\n\n'
-if ((${#subjects[@]} > 0)); then
-  message+="Contains:"$'\n'
-  message+="$(printf '%s\n' "${subjects[@]:0:MAX_LISTED_COMMITS}")"$'\n'
-  if ((${#subjects[@]} > MAX_LISTED_COMMITS)); then
-    message+="- ... and $((${#subjects[@]} - MAX_LISTED_COMMITS)) more"$'\n'
+# What a GitHub reader should see for one change on GitLab main's first-parent
+# line: for a merged merge request the subject of its only commit, or the MR
+# title (from GitLab's merge commit message, without the 'Resolve "..."'
+# wrapper) when it has several; for a commit pushed directly, its subject.
+change_label() {
+  local sha="$1" title count
+  if ! git rev-parse --verify --quiet "${sha}^2" >/dev/null; then
+    git log -1 --format=%s "$sha"
+    return
   fi
-  message+=$'\n'
+  count="$(git rev-list --no-merges --count "${sha}^1..${sha}")"
+  if [[ "$count" == "1" ]]; then
+    git log --no-merges -1 --format=%s "${sha}^1..${sha}"
+    return
+  fi
+  title="$(git log -1 --format=%b "$sha")"
+  title="$(sed -n '/[^[:space:]]/p' <<<"$title")"
+  title="${title%%$'\n'*}"
+  if [[ -z "$title" || "$title" == "See merge request "* ]]; then
+    git log -1 --format=%s "$sha"
+    return
+  fi
+  if [[ "$title" =~ ^Resolve\ \"(.*)\"$ ]]; then
+    title="${BASH_REMATCH[1]}"
+  fi
+  printf '%s\n' "${title^}"
+}
+
+# Commit description without GitLab-only references and trailers that are
+# collected separately; indented so it reads as part of its list entry.
+commit_details() {
+  git log -1 --format=%b "$1" \
+    | { grep -Eiv '^(refs|closes|fixes|resolves|see merge request)[: ].*(#|!)[0-9]+[[:space:]]*$|^co-authored-by:' || true; } \
+    | sed -e 's/[[:space:]]*$//' | cat -s | sed -e '/./,$!d' -e 's/^./  &/'
+}
+
+mapfile -t changes < <(git rev-list --first-parent --reverse "${list_from}..${source_sha}")
+mapfile -t commits < <(git rev-list --no-merges --reverse --ancestry-path "${list_from}..${source_sha}")
+labels=()
+for sha in "${changes[@]}"; do
+  labels+=("$(change_label "$sha")")
+done
+
+short_sha="$(git rev-parse --short=12 "$source_sha")"
+if ((${#labels[@]} == 0)); then
+  headline="Sync GitLab main ${short_sha}"
+elif ((${#labels[@]} == 1)); then
+  headline="${labels[0]}"
+else
+  headline="$(printf '%s; ' "${labels[@]}")"
+  headline="${headline%; }"
+  if ((${#headline} > MAX_HEADLINE)); then
+    headline="${labels[0]} (+$((${#labels[@]} - 1)) more)"
+  fi
 fi
-message+="GitLab-Commit: ${source_sha}"
+
+details=""
+for sha in "${commits[@]:0:MAX_LISTED_COMMITS}"; do
+  details+="* $(git log -1 --format=%s "$sha")"$'\n'
+  body="$(commit_details "$sha")"
+  if [[ -n "$body" ]]; then
+    details+=$'\n'"${body}"$'\n'
+  fi
+  details+=$'\n'
+done
+if ((${#commits[@]} > MAX_LISTED_COMMITS)); then
+  details+="* ... and $((${#commits[@]} - MAX_LISTED_COMMITS)) more commits"$'\n\n'
+fi
+
+trailers="GitLab-Commit: ${source_sha}"
+if ((${#commits[@]} > 0)); then
+  while IFS= read -r coauthor; do
+    trailers+=$'\n'"Co-authored-by: ${coauthor}"
+  done < <(git log --no-walk=unsorted --format='%(trailers:key=Co-authored-by,valueonly)' "${commits[@]}" \
+    | sed -e 's/[[:space:]]*$//' -e '/^$/d' | awk '!seen[tolower($0)]++')
+fi
+
+message_body="${details}${trailers}"
+message="${headline}"$'\n\n'"${message_body}"
 
 source_date="$(git log -1 --format=%cI "$source_sha")"
 snapshot="$(printf '%s\n' "$message" \
@@ -176,11 +259,10 @@ if [[ -z "$pull_number" ]]; then
   # Never forced: an existing branch with other content makes the push fail.
   github_git push --quiet "$GITHUB_REMOTE" "${snapshot}:refs/heads/${branch}"
 
-  title="Sync GitLab main ${short_sha} to GitHub main"
-  body="$(printf 'Automated snapshot sync after the GitLab pipeline succeeded.\n\n- Source commit: `%s`\n- GitLab pipeline: %s\n\n%s\n' \
-    "$source_sha" "${CI_PIPELINE_URL:-not available}" "$(printf '%s\n' "${subjects[@]:0:MAX_LISTED_COMMITS}")")"
+  body="$(printf 'Automated snapshot sync of GitLab main `%s` after its pipeline succeeded.\n\n```text\n%s\n```\n' \
+    "$short_sha" "$message_body")"
   payload="$(jq -n \
-    --arg title "$title" \
+    --arg title "$headline" \
     --arg head "$branch" \
     --arg base "main" \
     --arg body "$body" \
@@ -194,10 +276,15 @@ if [[ -z "$pull_number" ]]; then
   pull_node_id="$(jq -er '.node_id' <<<"$pull")"
 fi
 
+# The final commit on GitHub main gets the readable headline plus the PR number,
+# and the full description with the "GitLab-Commit:" trailer the next run needs.
 merge_payload="$(jq -n \
-  --arg query 'mutation($pullRequestId: ID!, $mergeMethod: PullRequestMergeMethod!) { enablePullRequestAutoMerge(input: {pullRequestId: $pullRequestId, mergeMethod: $mergeMethod}) { pullRequest { id } } }' \
+  --arg query 'mutation($pullRequestId: ID!, $mergeMethod: PullRequestMergeMethod!, $headline: String!, $body: String!) { enablePullRequestAutoMerge(input: {pullRequestId: $pullRequestId, mergeMethod: $mergeMethod, commitHeadline: $headline, commitBody: $body}) { pullRequest { id } } }' \
   --arg pull_request_id "$pull_node_id" \
-  '{query: $query, variables: {pullRequestId: $pull_request_id, mergeMethod: "MERGE"}}')"
+  --arg merge_method "$MERGE_METHOD" \
+  --arg headline "${headline} (#${pull_number})" \
+  --arg body "$message_body" \
+  '{query: $query, variables: {pullRequestId: $pull_request_id, mergeMethod: $merge_method, headline: $headline, body: $body}}')"
 merge_result="$(github_api \
   -X POST \
   -H "Content-Type: application/json" \
@@ -206,7 +293,8 @@ merge_result="$(github_api \
 
 if jq -e '(.errors // []) | length > 0' >/dev/null <<<"$merge_result"; then
   jq -r '.errors[].message' <<<"$merge_result" >&2
-  echo "ERROR: Could not enable GitHub auto-merge for PR #${pull_number}." >&2
+  echo "ERROR: Could not enable GitHub auto-merge (${MERGE_METHOD}) for PR #${pull_number}." >&2
+  echo "If the repository does not allow squash merging, set GITHUB_MERGE_METHOD=MERGE." >&2
   exit 1
 fi
 if ! jq -e '.data.enablePullRequestAutoMerge.pullRequest.id != null' >/dev/null <<<"$merge_result"; then
