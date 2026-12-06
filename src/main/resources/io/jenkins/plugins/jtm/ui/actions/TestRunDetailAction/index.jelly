@@ -130,10 +130,11 @@
                     </j:if>
                   </td>
                   <td>
+                    <div class="jtm-case-controls">
                     <form method="POST" action="${rootURL}/jtm/runs/${run.id}/addResult" class="jtm-inline-result-form jtm-autosave-form" data-form-kind="result" data-case-id="${row.testCaseId}">
                       <input type="hidden" name="${h.getCrumbRequestField()}" value="${h.getCrumb(request)}"/>
                       <input type="hidden" name="testCaseId" value="${row.testCaseId}"/>
-                      <div class="jenkins-select">
+                      <div class="jenkins-select jtm-result-select-wrap">
                       <select name="resultStatus" class="jenkins-select__input jtm-result-select" required="required">
                         <j:forEach var="opt" items="${it.overallResultOptions}">
                           <j:choose>
@@ -148,7 +149,7 @@
                       </select>
                       </div>
                       <label class="jtm-muted" for="jtm-assignee-${row.testCaseId}">Assign to</label>
-                      <div class="jenkins-select" style="min-width:12rem;max-width:18rem">
+                      <div class="jenkins-select jtm-assignee-select-wrap">
                       <select id="jtm-assignee-${row.testCaseId}" name="assignedTo" class="jenkins-select__input">
                         <option value="">— Unassigned —</option>
                         <j:forEach var="u" items="${it.jenkinsUserChoices}">
@@ -176,6 +177,7 @@
                       <input type="hidden" name="testCaseId" value="${row.testCaseId}"/>
                       <button type="submit" class="jenkins-button jtm-remove-x" title="Remove from run" aria-label="Remove from run">×</button>
                     </form>
+                    </div>
                     <details class="jtm-step-details">
                       <summary>Steps</summary>
                       <j:choose>
