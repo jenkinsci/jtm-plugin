@@ -555,6 +555,20 @@ public class JtmIntegrationTest {
     }
 
     @Test
+    public void pipelineStep_updateTestCase_lowercaseStatus(JenkinsRule j) throws Exception {
+        TestCase tc = service.createTestCase(
+            "Pipeline Lowercase", TestCase.TestCaseType.AUTOMATED, TestCase.Priority.HIGH, "user");
+
+        WorkflowJob job = j.createProject(WorkflowJob.class, "jtm-update-lowercase");
+        job.setDefinition(new CpsFlowDefinition(
+            "node { updateTestCase testCaseId: '" + tc.getId() + "', status: 'failed' }", true));
+
+        j.assertBuildStatusSuccess(job.scheduleBuild2(0));
+        assertThat(service.getByIdOrThrow(tc.getId()).getLastStatus())
+            .isEqualTo(TestCase.TestCaseStatus.FAILED);
+    }
+
+    @Test
     public void pipelineStep_invalidStatus_fails(JenkinsRule j) throws Exception {
         TestCase tc = service.createTestCase(
             "Bad Status", TestCase.TestCaseType.AUTOMATED, TestCase.Priority.HIGH, "user");

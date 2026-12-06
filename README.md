@@ -586,7 +586,7 @@ updateTestCase(testCaseId: 'TC-001', status: 'PASSED', comment: 'Smoke test on s
 | Parameter | Default | Description |
 |-----------|---------|-------------|
 | `testCaseId` | — (required) | Test case ID. |
-| `status` | — (required) | `PENDING`, `PASSED`, `FAILED`, `BLOCKED`, `SKIPPED`, `FALSE_POSITIVE` (upper case). |
+| `status` | — (required) | `PENDING`, `PASSED`, `FAILED`, `BLOCKED`, `SKIPPED`, `FALSE_POSITIVE` (case-insensitive). |
 | `comment` | — | Written to the build log. |
 | `durationMs` | `-1` | Optional duration. |
 | `failOnNotFound` | `false` | Fail the step if the test case does not exist. |
