@@ -200,8 +200,8 @@
                                 <td>${sr.step.action}</td>
                                 <td class="jtm-muted">${sr.step.expectedResult}</td>
                                 <td>
-                                  <div class="jenkins-select">
-                                  <select name="stepStatus" class="jenkins-select__input" data-step-index="${sr.listIndex}">
+                                  <div class="jenkins-select jtm-step-status-wrap">
+                                  <select name="stepStatus" class="jenkins-select__input jtm-step-status-select" data-step-index="${sr.listIndex}">
                                     <j:forEach var="opt" items="${it.stepStatusOptions}">
                                       <j:choose>
                                         <j:when test="${sr.stepStatusSelectValue == opt}">
