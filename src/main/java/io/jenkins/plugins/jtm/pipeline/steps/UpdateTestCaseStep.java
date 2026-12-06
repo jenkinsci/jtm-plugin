@@ -13,6 +13,7 @@ import org.kohsuke.stapler.DataBoundConstructor;
 import org.kohsuke.stapler.DataBoundSetter;
 
 import java.io.Serializable;
+import java.util.Locale;
 import java.util.Set;
 
 /**
@@ -68,7 +69,7 @@ public final class UpdateTestCaseStep extends Step implements Serializable {
             throw new IllegalArgumentException("status is required");
         }
         this.testCaseId = testCaseId.trim();
-        this.status = status.trim().toUpperCase();
+        this.status = status.trim().toUpperCase(Locale.ROOT);
     }
 
     // ── DataBound Setters ─────────────────────────────────────────────────────
