@@ -92,8 +92,6 @@ public final class TestCaseDetailAction implements Action {
         return testCase.getSteps() != null && !testCase.getSteps().isEmpty();
     }
 
-    // Status intentionally not exposed on test case pages; it is run-scoped and only shown in test run detail UIs.
-
     /**
      * Row indices for edit.jelly: one row ({@code 0}) when there are no steps, else {@code 0..n-1}.
      */
