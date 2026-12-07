@@ -157,6 +157,11 @@ public final class JtmImportJUnitRecorder extends Notifier implements SimpleBuil
                 c.getResult().setTestCaseId(existingId);
                 continue;
             }
+            if (!createMissingTestCases) {
+                // Keep the parser's stable AUTO-… id: allocating a TC id for a case that is never
+                // created would leave results pointing at an id a later test case may receive.
+                continue;
+            }
             String newId = sequentialIdsByCaseIdentifier.computeIfAbsent(
                 c.getCaseIdentifier(), k -> JtmStore.get().generateTestCaseId()
             );
