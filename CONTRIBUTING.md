@@ -26,6 +26,12 @@ The POM uses Jenkins **incrementals** versioning: `${revision}.${changelist}` (s
 - Ensure `mvn clean verify` passes (unit tests, integration tests, and SpotBugs).  
   SpotBugs is configured with `spotbugs.failOnError=true`, so new findings fail the build.
 
+## Release notes and releases
+
+Releases are published by the [CD workflow](.github/workflows/cd.yaml) and only when a maintainer starts one; merging a pull request does not release. The release notes are drafted from the titles of the merged pull requests, grouped by their labels: `breaking`, `removed`, `deprecated`, `enhancement`, `bug`, `localization`, `developer`, `documentation`, `dependencies`, `test`, `chore`, or `skip-changelog` to leave a change out. Use a pull request title that tells users what changed.
+
+Changes developed in the GitLab mirror reach GitHub through `scripts/publish-github-pr.sh`. There the category comes from the trailer `Changelog: <category>` at the end of the merge commit message, and the first line of the merge commit's description becomes the title. Before a release, `scripts/e2e-upgrade-docker.sh` checks that data written by the previous release survives the update.
+
 ## Project metadata
 
 The canonical repo is [jenkinsci/jtm-plugin](https://github.com/jenkinsci/jtm-plugin). Forks should update `pom.xml` (`<url>`, `<scm>`) and the CI badge in [README.md](README.md).
