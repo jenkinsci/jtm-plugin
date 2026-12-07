@@ -25,6 +25,12 @@ public final class TestSuiteService {
 
     private final JtmStore store;
 
+    /**
+     * Serializes all read-modify-write operations on suites. Mutations often touch two suites
+     * (child and parent), so a single monitor avoids lost updates without lock-ordering issues.
+     */
+    private final Object mutationLock = new Object();
+
     private TestSuiteService() {
         this.store = JtmStore.get();
     }
@@ -42,14 +48,16 @@ public final class TestSuiteService {
         suite.setCreatedAt(Instant.now());
         suite.setUpdatedAt(Instant.now());
 
-        store.saveSuite(suite);
+        synchronized (mutationLock) {
+            store.saveSuite(suite);
 
-        // If parent specified, add this as child
-        if (parentId != null) {
-            store.findSuiteById(parentId).ifPresent(parent -> {
-                parent.addChildSuite(id);
-                store.saveSuite(parent);
-            });
+            // If parent specified, add this as child
+            if (parentId != null) {
+                store.findSuiteById(parentId).ifPresent(parent -> {
+                    parent.addChildSuite(id);
+                    store.saveSuite(parent);
+                });
+            }
         }
 
         audit(AuditEntry.Action.TEST_SUITE_CREATED, id, user, "Created: " + name);
@@ -113,14 +121,16 @@ public final class TestSuiteService {
 
     public TestSuite updateSuite(String id, String newName, String user) {
         JtmPermissions.checkPermission(JtmPermissions.TEST_EDIT);
-        TestSuite suite = store.findSuiteById(id)
-            .orElseThrow(() -> new NoSuchElementException("Suite not found: " + id));
-        if (StringUtils.isBlank(newName))
-            throw new IllegalArgumentException("Suite name must not be blank");
-        suite.setName(newName.trim());
-        suite.setUpdatedAt(Instant.now());
-        store.saveSuite(suite);
-        return suite;
+        synchronized (mutationLock) {
+            TestSuite suite = store.findSuiteById(id)
+                .orElseThrow(() -> new NoSuchElementException("Suite not found: " + id));
+            if (StringUtils.isBlank(newName))
+                throw new IllegalArgumentException("Suite name must not be blank");
+            suite.setName(newName.trim());
+            suite.setUpdatedAt(Instant.now());
+            store.saveSuite(suite);
+            return suite;
+        }
     }
 
     /**
@@ -128,30 +138,35 @@ public final class TestSuiteService {
      */
     public void assignTestCase(String suiteId, String testCaseId, String user) {
         JtmPermissions.checkPermission(JtmPermissions.TEST_EDIT);
-        TestSuite suite = store.findSuiteById(suiteId)
-            .orElseThrow(() -> new NoSuchElementException("Suite not found: " + suiteId));
-        suite.addTestCase(testCaseId);
-        store.saveSuite(suite);
+        synchronized (mutationLock) {
+            TestSuite suite = store.findSuiteById(suiteId)
+                .orElseThrow(() -> new NoSuchElementException("Suite not found: " + suiteId));
+            suite.addTestCase(testCaseId);
+            store.saveSuite(suite);
+        }
     }
 
     // ── Delete ────────────────────────────────────────────────────────────────
 
     public void deleteSuite(String id, String user) {
         JtmPermissions.checkPermission(JtmPermissions.TEST_ADMIN);
-        TestSuite suite = store.findSuiteById(id)
-            .orElseThrow(() -> new NoSuchElementException("Suite not found: " + id));
+        TestSuite suite;
+        synchronized (mutationLock) {
+            suite = store.findSuiteById(id)
+                .orElseThrow(() -> new NoSuchElementException("Suite not found: " + id));
 
-        // Remove from parent's children list
-        if (suite.getParentId() != null) {
-            store.findSuiteById(suite.getParentId()).ifPresent(parent -> {
-                List<String> children = new ArrayList<>(parent.getChildSuiteIds());
-                children.remove(id);
-                parent.setChildSuiteIds(children);
-                store.saveSuite(parent);
-            });
+            // Remove from parent's children list
+            if (suite.getParentId() != null) {
+                store.findSuiteById(suite.getParentId()).ifPresent(parent -> {
+                    List<String> children = new ArrayList<>(parent.getChildSuiteIds());
+                    children.remove(id);
+                    parent.setChildSuiteIds(children);
+                    store.saveSuite(parent);
+                });
+            }
+
+            store.deleteSuite(id);
         }
-
-        store.deleteSuite(id);
         audit(AuditEntry.Action.TEST_SUITE_DELETED, id, user, "Deleted: " + suite.getName());
     }
 
