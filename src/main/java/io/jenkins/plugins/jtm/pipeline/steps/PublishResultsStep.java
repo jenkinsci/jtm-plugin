@@ -203,18 +203,25 @@ public final class PublishResultsStep extends Step implements Serializable {
                             updated++;
                         } else if (step.createMissingTestCases) {
                             try {
-                                service.createTestCaseWithFixedId(
+                                // A parallel pipeline may create the same id in the meantime;
+                                // in that case still apply this pipeline's status update.
+                                boolean createdNow = service.createTestCaseWithFixedIdIfAbsent(
                                     entry.testCaseId,
                                     "Auto: " + entry.testCaseId,
                                     TestCase.TestCaseType.AUTOMATED,
                                     TestCase.Priority.MEDIUM,
-                                    "pipeline"
+                                    "pipeline",
+                                    ""
                                 );
                                 TestCase.TestCaseStatus tcStatus = mapToTcStatus(status);
                                 service.updateStatus(entry.testCaseId, tcStatus,
                                     "pipeline:" + build.getParent().getName(),
                                     build.getNumber(), 8);
-                                created++;
+                                if (createdNow) {
+                                    created++;
+                                } else {
+                                    updated++;
+                                }
                             } catch (IllegalArgumentException ex) {
                                 listener.getLogger().println(
                                     logPrefix + " ⚠ " + ex.getMessage());
