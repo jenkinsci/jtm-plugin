@@ -91,6 +91,8 @@ public final class JtmStore {
 
     /** User-registered project scopes (also merged into {@link #findDistinctProjectScopes()}). */
     private final NavigableSet<String> registeredProjectScopes = new ConcurrentSkipListSet<>();
+    /** Guards modifications of {@link #registeredProjectScopes} together with writing its file. */
+    private final Object registryLock = new Object();
 
     private static final int MAX_PROJECT_SCOPE_LEN = 120;
 
@@ -189,18 +191,14 @@ public final class JtmStore {
         }
     }
 
+    /**
+     * Must be called while holding {@link #registryLock}, so that concurrent updates neither
+     * interleave on the file nor overwrite a newer snapshot with an older one. The file is
+     * replaced atomically via a temporary file, so readers never see partially written JSON.
+     */
     private void saveRegisteredProjectScopes() {
         File f = getProjectRegistryFile();
-        File parent = f.getParentFile();
-        if (parent != null && !parent.exists() && !parent.mkdirs()) {
-            LOG.log(Level.WARNING, "[JTM] Failed to create project registry directory: {0}", parent.getAbsolutePath());
-            return;
-        }
-        try {
-            objectMapper.writeValue(f, new ArrayList<>(registeredProjectScopes));
-        } catch (IOException e) {
-            LOG.log(Level.WARNING, "[JTM] Failed to persist project registry", e);
-        }
+        writeSync(f.getParentFile(), f.getName(), new ArrayList<>(registeredProjectScopes));
     }
 
     /**
@@ -224,8 +222,10 @@ public final class JtmStore {
         if (key.indexOf('\n') >= 0 || key.indexOf('\r') >= 0) {
             return;
         }
-        if (registeredProjectScopes.add(key)) {
-            saveRegisteredProjectScopes();
+        synchronized (registryLock) {
+            if (registeredProjectScopes.add(key)) {
+                saveRegisteredProjectScopes();
+            }
         }
     }
 
@@ -235,11 +235,13 @@ public final class JtmStore {
         if (key == null) {
             return false;
         }
-        boolean removed = registeredProjectScopes.remove(key);
-        if (removed) {
-            saveRegisteredProjectScopes();
+        synchronized (registryLock) {
+            boolean removed = registeredProjectScopes.remove(key);
+            if (removed) {
+                saveRegisteredProjectScopes();
+            }
+            return removed;
         }
-        return removed;
     }
 
     /** Number of test cases currently assigned to this project scope. */
@@ -1083,10 +1085,12 @@ public final class JtmStore {
         } finally {
             runLock.writeLock().unlock();
         }
-        registeredProjectScopes.clear();
-        File reg = getProjectRegistryFile();
-        if (reg.exists() && !reg.delete()) {
-            LOG.log(Level.WARNING, "[JTM] Could not delete project registry file");
+        synchronized (registryLock) {
+            registeredProjectScopes.clear();
+            File reg = getProjectRegistryFile();
+            if (reg.exists() && !reg.delete()) {
+                LOG.log(Level.WARNING, "[JTM] Could not delete project registry file");
+            }
         }
         synchronized (this) {
             counters.clear();
