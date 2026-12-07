@@ -36,6 +36,8 @@ public class JtmPermissionsTest {
 
     /** Authenticated, but no permissions at all. */
     private static final String NOBODY = "nobody";
+    /** Only Overall/Read, like anonymous users on instances with anonymous read access. */
+    private static final String READER = "reader";
     private static final String EDITOR = "editor";
     private static final String JTM_ADMIN = "jtmadmin";
 
@@ -51,6 +53,7 @@ public class JtmPermissionsTest {
         // JtmPermissions is already loaded (createTestCase checks it), which matters because
         // MockAuthorizationStrategy expands implied permissions when a grant is built.
         j.jenkins.setAuthorizationStrategy(new MockAuthorizationStrategy()
+            .grant(Jenkins.READ).everywhere().to(READER)
             .grant(Jenkins.READ, JtmPermissions.TEST_EDIT).everywhere().to(EDITOR)
             .grant(Jenkins.READ, JtmPermissions.TEST_ADMIN).everywhere().to(JTM_ADMIN));
     }
@@ -81,6 +84,37 @@ public class JtmPermissionsTest {
             assertThat(JtmPermissions.hasPermission(JtmPermissions.TEST_EDIT)).isTrue();
             assertThat(JtmPermissions.canEditTestCase(existing)).isTrue();
             JtmPermissions.checkDeleteTestCase(existing);
+        }
+    }
+
+    @Test
+    public void editor_hasNoAdmin() {
+        try (ACLContext ignored = as(EDITOR)) {
+            assertThat(JtmPermissions.hasPermission(JtmPermissions.TEST_ADMIN)).isFalse();
+            assertThatThrownBy(() -> JtmPermissions.checkPermission(JtmPermissions.TEST_ADMIN))
+                .isInstanceOf(AccessDeniedException.class);
+        }
+    }
+
+    @Test
+    public void overallRead_grantsNoJtmPermission() {
+        try (ACLContext ignored = as(READER)) {
+            assertThat(JtmPermissions.hasPermission(Jenkins.READ)).isTrue();
+            assertThat(JtmPermissions.hasPermission(JtmPermissions.TEST_VIEW)).isFalse();
+            assertThat(JtmPermissions.hasPermission(JtmPermissions.TEST_EXECUTE)).isFalse();
+            assertThat(JtmPermissions.hasPermission(JtmPermissions.TEST_EDIT)).isFalse();
+            assertThat(JtmPermissions.hasPermission(JtmPermissions.TEST_ADMIN)).isFalse();
+        }
+    }
+
+    @Test
+    public void jtmAdmin_hasAllJtmPermissionsButNotAdminister() {
+        try (ACLContext ignored = as(JTM_ADMIN)) {
+            assertThat(JtmPermissions.hasPermission(JtmPermissions.TEST_VIEW)).isTrue();
+            assertThat(JtmPermissions.hasPermission(JtmPermissions.TEST_EXECUTE)).isTrue();
+            assertThat(JtmPermissions.hasPermission(JtmPermissions.TEST_EDIT)).isTrue();
+            assertThat(JtmPermissions.hasPermission(JtmPermissions.TEST_ADMIN)).isTrue();
+            assertThat(JtmPermissions.hasPermission(Jenkins.ADMINISTER)).isFalse();
         }
     }
 
@@ -203,6 +237,20 @@ public class JtmPermissionsTest {
         assertThat(get(j, NOBODY, "jtm/exportBranding")).isEqualTo(403);
         assertThat(post(j, NOBODY, "jtm/exportBrandingClear", List.of())).isEqualTo(403);
         assertThat(get(j, JTM_ADMIN, "jtm/exportBranding")).isEqualTo(200);
+    }
+
+    @Test
+    public void exportBranding_deniedForEditor(JenkinsRule j) throws Exception {
+        assertThat(get(j, EDITOR, "jtm/exportBranding")).isEqualTo(403);
+        assertThat(post(j, EDITOR, "jtm/exportBrandingClear", List.of())).isEqualTo(403);
+    }
+
+    @Test
+    public void overallRead_cannotViewOrDelete(JenkinsRule j) throws Exception {
+        assertThat(get(j, READER, "jtm/testcases/")).isEqualTo(403);
+        assertThat(post(j, READER, "jtm/deletetestcase",
+            List.of(new NameValuePair("jtmCaseId", existing.getId())))).isEqualTo(403);
+        assertThat(exists(existing.getId())).isTrue();
     }
 
     @Test
