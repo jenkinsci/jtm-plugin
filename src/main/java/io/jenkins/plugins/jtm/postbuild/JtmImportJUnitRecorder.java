@@ -169,7 +169,7 @@ public final class JtmImportJUnitRecorder extends Notifier implements SimpleBuil
             Optional<TestCase> existing = testCaseService.findById(r.getTestCaseId());
             if (existing.isEmpty() && createMissingTestCases) {
                 try {
-                    testCaseService.createTestCaseWithFixedId(
+                    boolean createdNow = testCaseService.createTestCaseWithFixedIdIfAbsent(
                         r.getTestCaseId(),
                         c.getDisplayTitle(),
                         TestCase.TestCaseType.AUTOMATED,
@@ -178,7 +178,9 @@ public final class JtmImportJUnitRecorder extends Notifier implements SimpleBuil
                         caseProjectScope
                     );
                     existingByTitleAndProject.put(compositeTitleKey(c.getDisplayTitle(), caseProjectScope), r.getTestCaseId());
-                    createdCases++;
+                    if (createdNow) {
+                        createdCases++;
+                    }
                 } catch (Exception e) {
                     listener.getLogger().println(
                         logPrefix + " Could not auto-create testcase " + r.getTestCaseId() + ": " + e.getMessage());

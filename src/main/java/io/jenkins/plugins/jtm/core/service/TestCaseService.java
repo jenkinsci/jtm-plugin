@@ -3,6 +3,7 @@ package io.jenkins.plugins.jtm.core.service;
 import io.jenkins.plugins.jtm.core.domain.*;
 import io.jenkins.plugins.jtm.importer.JtmTestCaseImportParser;
 import io.jenkins.plugins.jtm.persistence.JtmStore;
+import io.jenkins.plugins.jtm.persistence.TestCaseLocks;
 import io.jenkins.plugins.jtm.security.AuditEntry;
 import io.jenkins.plugins.jtm.security.JtmPermissions;
 import org.apache.commons.lang3.StringUtils;
@@ -122,32 +123,65 @@ public final class TestCaseService {
                                               TestCase.Priority priority,
                                               String createdByUser,
                                               String projectScope) {
+        return createWithFixedId(id, title, type, priority, createdByUser, projectScope, true);
+    }
+
+    /**
+     * Atomically creates a test case with an explicit id unless one with that id already exists.
+     * Lets parallel pipelines auto-create the same missing id without one of them failing.
+     *
+     * @return {@code true} if this call created the test case, {@code false} if it already existed
+     */
+    public boolean createTestCaseWithFixedIdIfAbsent(String id,
+                                                     String title,
+                                                     TestCase.TestCaseType type,
+                                                     TestCase.Priority priority,
+                                                     String createdByUser,
+                                                     String projectScope) {
+        return createWithFixedId(id, title, type, priority, createdByUser, projectScope, false) != null;
+    }
+
+    /** @return the created test case, or {@code null} if it already existed and {@code failIfExists} is false */
+    private TestCase createWithFixedId(String id,
+                                       String title,
+                                       TestCase.TestCaseType type,
+                                       TestCase.Priority priority,
+                                       String createdByUser,
+                                       String projectScope,
+                                       boolean failIfExists) {
         JtmPermissions.checkPermission(JtmPermissions.TEST_EDIT);
         validateTitle(title);
         if (StringUtils.isBlank(id)) {
             throw new IllegalArgumentException("TestCase id must not be blank");
         }
         id = id.trim();
-        if (store.findTestCaseById(id).isPresent()) {
-            throw new IllegalArgumentException("TestCase already exists: " + id);
+
+        TestCase tc;
+        synchronized (TestCaseLocks.lockFor(id)) {
+            if (store.findTestCaseById(id).isPresent()) {
+                if (failIfExists) {
+                    throw new IllegalArgumentException("TestCase already exists: " + id);
+                }
+                return null;
+            }
+
+            tc = TestCase.builder()
+                .id(id)
+                .title(title.trim())
+                .type(type != null ? type : TestCase.TestCaseType.MANUAL)
+                .priority(priority != null ? priority : TestCase.Priority.MEDIUM)
+                .risk(TestCase.Risk.MEDIUM)
+                .lifecycleStatus(TestCase.LifecycleStatus.DRAFT)
+                .lastStatus(TestCase.TestCaseStatus.PENDING)
+                .projectScope(StringUtils.trimToEmpty(projectScope))
+                .createdAt(Instant.now())
+                .updatedAt(Instant.now())
+                .createdBy(createdByUser)
+                .updatedBy(createdByUser)
+                .build();
+
+            store.saveTestCase(tc);
         }
-
-        TestCase tc = TestCase.builder()
-            .id(id)
-            .title(title.trim())
-            .type(type != null ? type : TestCase.TestCaseType.MANUAL)
-            .priority(priority != null ? priority : TestCase.Priority.MEDIUM)
-            .risk(TestCase.Risk.MEDIUM)
-            .lifecycleStatus(TestCase.LifecycleStatus.DRAFT)
-            .lastStatus(TestCase.TestCaseStatus.PENDING)
-            .projectScope(StringUtils.trimToEmpty(projectScope))
-            .createdAt(Instant.now())
-            .updatedAt(Instant.now())
-            .createdBy(createdByUser)
-            .updatedBy(createdByUser)
-            .build();
-
-        store.saveTestCase(tc);
         audit(AuditEntry.Action.TEST_CASE_CREATED, "TestCase", id, createdByUser,
             null, null, "Created with fixed id: " + title);
 
@@ -220,31 +254,35 @@ public final class TestCaseService {
 
     public TestCase updateTestCase(String id, TestCase updated, String updatedByUser) {
         validateTitle(updated.getTitle());
-        TestCase existing = getByIdOrThrow(id);
-        JtmPermissions.checkEditTestCase(existing);
+        TestCase existing;
+        TestCase newVersion;
+        synchronized (TestCaseLocks.lockFor(id)) {
+            existing = getByIdOrThrow(id);
+            JtmPermissions.checkEditTestCase(existing);
 
-        TestCase newVersion = existing.toBuilder()
-            .title(updated.getTitle().trim())
-            .description(updated.getDescription())
-            .preconditions(updated.getPreconditions())
-            .expectedResult(updated.getExpectedResult())
-            .steps(updated.getSteps())
-            .type(updated.getType())
-            .priority(updated.getPriority())
-            .risk(updated.getRisk())
-            .tags(updated.getTags())
-            .lifecycleStatus(updated.getLifecycleStatus())
-            .linkedJob(updated.getLinkedJob())
-            .requirementId(updated.getRequirementId())
-            .jiraTicket(updated.getJiraTicket())
-            .projectScope(updated.getProjectScope())
-            .parentSuiteId(updated.getParentSuiteId())
-            .version(existing.getVersion() + 1)
-            .updatedAt(Instant.now())
-            .updatedBy(updatedByUser)
-            .build();
+            newVersion = existing.toBuilder()
+                .title(updated.getTitle().trim())
+                .description(updated.getDescription())
+                .preconditions(updated.getPreconditions())
+                .expectedResult(updated.getExpectedResult())
+                .steps(updated.getSteps())
+                .type(updated.getType())
+                .priority(updated.getPriority())
+                .risk(updated.getRisk())
+                .tags(updated.getTags())
+                .lifecycleStatus(updated.getLifecycleStatus())
+                .linkedJob(updated.getLinkedJob())
+                .requirementId(updated.getRequirementId())
+                .jiraTicket(updated.getJiraTicket())
+                .projectScope(updated.getProjectScope())
+                .parentSuiteId(updated.getParentSuiteId())
+                .version(existing.getVersion() + 1)
+                .updatedAt(Instant.now())
+                .updatedBy(updatedByUser)
+                .build();
 
-        store.saveTestCase(newVersion);
+            store.saveTestCase(newVersion);
+        }
         audit(AuditEntry.Action.TEST_CASE_UPDATED, "TestCase", id, updatedByUser,
             existing.getTitle(), newVersion.getTitle(), "Updated by " + updatedByUser);
         return newVersion;
@@ -282,40 +320,44 @@ public final class TestCaseService {
                                           String updatedByUser,
                                           String createdByOverride) {
         validateTitle(title);
-        TestCase existing = getByIdOrThrow(id);
-        JtmPermissions.checkEditTestCase(existing);
-
         List<TestStep> normalized = normalizeSteps(steps);
 
         String req = StringUtils.trimToNull(requirementId);
         String jira = StringUtils.trimToNull(jiraTicket);
 
-        TestCase.Builder b = existing.toBuilder()
-            .title(title.trim())
-            .description(StringUtils.defaultString(description))
-            .preconditions(StringUtils.defaultString(preconditions))
-            .expectedResult(StringUtils.defaultString(expectedResult))
-            .steps(normalized)
-            .type(type != null ? type : existing.getType())
-            .priority(priority != null ? priority : existing.getPriority())
-            .risk(risk != null ? risk : existing.getRisk())
-            .lifecycleStatus(lifecycle != null ? lifecycle : existing.getLifecycleStatus())
-            .tags(tags != null ? tags : Collections.emptyList())
-            .requirementId(req)
-            .jiraTicket(jira)
-            .projectScope(StringUtils.trimToEmpty(projectScope))
-            .version(existing.getVersion() + 1)
-            .updatedAt(Instant.now())
-            .updatedBy(updatedByUser);
-        if (createdByOverride != null && JtmPermissions.hasPermission(JtmPermissions.TEST_ADMIN)) {
-            String cb = StringUtils.trimToNull(createdByOverride);
-            if (cb != null) {
-                b.createdBy(cb);
-            }
-        }
-        TestCase newVersion = b.build();
+        TestCase existing;
+        TestCase newVersion;
+        synchronized (TestCaseLocks.lockFor(id)) {
+            existing = getByIdOrThrow(id);
+            JtmPermissions.checkEditTestCase(existing);
 
-        store.saveTestCase(newVersion);
+            TestCase.Builder b = existing.toBuilder()
+                .title(title.trim())
+                .description(StringUtils.defaultString(description))
+                .preconditions(StringUtils.defaultString(preconditions))
+                .expectedResult(StringUtils.defaultString(expectedResult))
+                .steps(normalized)
+                .type(type != null ? type : existing.getType())
+                .priority(priority != null ? priority : existing.getPriority())
+                .risk(risk != null ? risk : existing.getRisk())
+                .lifecycleStatus(lifecycle != null ? lifecycle : existing.getLifecycleStatus())
+                .tags(tags != null ? tags : Collections.emptyList())
+                .requirementId(req)
+                .jiraTicket(jira)
+                .projectScope(StringUtils.trimToEmpty(projectScope))
+                .version(existing.getVersion() + 1)
+                .updatedAt(Instant.now())
+                .updatedBy(updatedByUser);
+            if (createdByOverride != null && JtmPermissions.hasPermission(JtmPermissions.TEST_ADMIN)) {
+                String cb = StringUtils.trimToNull(createdByOverride);
+                if (cb != null) {
+                    b.createdBy(cb);
+                }
+            }
+            newVersion = b.build();
+
+            store.saveTestCase(newVersion);
+        }
         audit(AuditEntry.Action.TEST_CASE_UPDATED, "TestCase", id, updatedByUser,
             existing.getTitle(), newVersion.getTitle(), "Content updated (incl. steps)");
         return newVersion;
@@ -338,10 +380,6 @@ public final class TestCaseService {
                 continue;
             }
             String wantId = StringUtils.trimToNull(dto.id);
-            if (wantId != null && store.findTestCaseById(wantId).isPresent()) {
-                skipped++;
-                continue;
-            }
             String id = wantId != null ? wantId : store.generateTestCaseId();
             List<TestStep> steps = importSteps(dto);
             TestCase tc = TestCase.builder()
@@ -362,7 +400,13 @@ public final class TestCaseService {
                 .createdBy(user)
                 .updatedBy(user)
                 .build();
-            store.saveTestCase(tc);
+            synchronized (TestCaseLocks.lockFor(id)) {
+                if (wantId != null && store.findTestCaseById(wantId).isPresent()) {
+                    skipped++;
+                    continue;
+                }
+                store.saveTestCase(tc);
+            }
             audit(AuditEntry.Action.TEST_CASE_CREATED, "TestCase", id, user,
                 null, null, "Imported: " + tc.getTitle());
             created++;
@@ -453,16 +497,20 @@ public final class TestCaseService {
                                   String updatedByUser, int buildNumber,
                                   int flakyIncrease) {
         JtmPermissions.checkPermission(JtmPermissions.TEST_EXECUTE);
-        TestCase existing = getByIdOrThrow(id);
+        TestCase existing;
+        TestCase updated;
+        synchronized (TestCaseLocks.lockFor(id)) {
+            existing = getByIdOrThrow(id);
 
-        boolean statusChanged = existing.getLastStatus() != newStatus;
-        boolean countsAsFlakyFlip = statusChanged
-            && existing.getLastStatus() != TestCase.TestCaseStatus.PENDING;
-        int newFlakyScore = Math.min(100,
-            existing.getFlakyScore() + (countsAsFlakyFlip ? flakyIncrease : 0));
+            boolean statusChanged = existing.getLastStatus() != newStatus;
+            boolean countsAsFlakyFlip = statusChanged
+                && existing.getLastStatus() != TestCase.TestCaseStatus.PENDING;
+            int newFlakyScore = Math.min(100,
+                existing.getFlakyScore() + (countsAsFlakyFlip ? flakyIncrease : 0));
 
-        TestCase updated = existing.withStatus(newStatus, updatedByUser, buildNumber, newFlakyScore);
-        store.saveTestCase(updated);
+            updated = existing.withStatus(newStatus, updatedByUser, buildNumber, newFlakyScore);
+            store.saveTestCase(updated);
+        }
 
         audit(AuditEntry.Action.TEST_CASE_STATUS_CHANGED, "TestCase", id, updatedByUser,
             existing.getLastStatus().name(), newStatus.name(),
@@ -475,10 +523,13 @@ public final class TestCaseService {
     // ── Delete ─────────────────────────────────────────────────────────────────
 
     public void deleteTestCase(String id, String deletedByUser) {
-        TestCase existing = getByIdOrThrow(id);
-        JtmPermissions.checkDeleteTestCase(existing);
+        TestCase existing;
+        synchronized (TestCaseLocks.lockFor(id)) {
+            existing = getByIdOrThrow(id);
+            JtmPermissions.checkDeleteTestCase(existing);
 
-        store.deleteTestCase(id);
+            store.deleteTestCase(id);
+        }
         audit(AuditEntry.Action.TEST_CASE_DELETED, "TestCase", id, deletedByUser,
             existing.getTitle(), null, "Deleted by " + deletedByUser);
         LOG.info("[JTM] Deleted test case " + id);
