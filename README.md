@@ -370,7 +370,7 @@ The **run status** of manual runs is recalculated after every change:
 | `PARTIAL` | No failures, but some linked test cases are still `PENDING` (or the run has no results yet). |
 | `PASSED` | All results are done and none failed or is blocked. |
 
-Runs published by a pipeline are `PASSED` when there is no `FAILED` result and at least one passed one, otherwise `FAILED`.
+Runs published by a pipeline are `PASSED` when there is no `FAILED` or `BLOCKED` result and at least one passed one, otherwise `FAILED`.
 
 ## Executing a test run manually
 
