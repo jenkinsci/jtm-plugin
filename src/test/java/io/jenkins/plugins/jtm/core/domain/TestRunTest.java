@@ -69,6 +69,15 @@ public class TestRunTest {
     }
 
     @Test
+    public void finish_anyBlocked_isFailed() {
+        TestRun r = run();
+        r.addResult(result("A", TestResultStatus.PASSED));
+        r.addResult(result("B", TestResultStatus.BLOCKED));
+        r.finish();
+        assertThat(r.getStatus()).isEqualTo(TestRun.RunStatus.FAILED);
+    }
+
+    @Test
     public void finish_noPassedResults_isFailed() {
         TestRun r = run();
         r.finish();

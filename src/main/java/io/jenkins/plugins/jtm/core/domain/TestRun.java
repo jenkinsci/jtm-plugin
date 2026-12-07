@@ -109,7 +109,9 @@ public final class TestRun implements Serializable {
 
     public void finish() {
         this.finishedAt = Instant.now();
-        long failed = countByStatus(TestCaseResult.TestResultStatus.FAILED);
+        // BLOCKED counts as a failure, consistent with TestRunService.recalculateRunStatus()
+        long failed = countByStatus(TestCaseResult.TestResultStatus.FAILED)
+            + countByStatus(TestCaseResult.TestResultStatus.BLOCKED);
         long passed = countByStatus(TestCaseResult.TestResultStatus.PASSED);
         long falsePositive = countByStatus(TestCaseResult.TestResultStatus.FALSE_POSITIVE);
         this.status = (failed == 0 && (passed > 0 || falsePositive > 0)) ? RunStatus.PASSED : RunStatus.FAILED;
