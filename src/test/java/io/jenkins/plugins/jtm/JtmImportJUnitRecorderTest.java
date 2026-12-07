@@ -134,6 +134,40 @@ public class JtmImportJUnitRecorderTest {
     }
 
     @Test
+    public void postBuild_withoutCreateMissing_doesNotAllocateTestCaseIds(JenkinsRule j) throws Exception {
+        String xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+            + "<testsuite name=\"shop.NoCreateIT\" tests=\"1\">\n"
+            + "  <testcase classname=\"shop.NoCreateIT\" name=\"Unknown case without id\" time=\"0.1\"/>\n"
+            + "</testsuite>\n";
+
+        FreeStyleProject p = j.createFreeStyleProject("jtm-import-no-create");
+        p.getBuildersList().add(writeSampleJUnitFile(xml));
+        p.getPublishersList().add(new JtmImportJUnitRecorder(
+            "target/surefire-reports/TEST-sample.xml",
+            "",
+            "",
+            "",
+            false));
+
+        String before = store.generateTestCaseId();
+        j.assertBuildStatusSuccess(p.scheduleBuild2(0));
+        String after = store.generateTestCaseId();
+
+        // No TC id was consumed by the import: only our own two calls advanced the counter.
+        assertThat(Long.parseLong(after.substring(3))).isEqualTo(Long.parseLong(before.substring(3)) + 1);
+
+        TestRun run = store.findRecentRuns(20).stream()
+            .filter(r -> "jtm-import-no-create".equals(r.getJobName()))
+            .findFirst()
+            .orElseThrow();
+        assertThat(run.getResults())
+            .extracting(TestCaseResult::getTestCaseId)
+            .containsExactly("AUTO-shop.NoCreateIT_Unknown_case_without_id");
+        assertThat(service.findAll())
+            .noneMatch(tc -> "Unknown case without id".equals(tc.getTitle()));
+    }
+
+    @Test
     public void postBuild_missingFile_marksUnstable(JenkinsRule j) throws Exception {
         FreeStyleProject p = j.createFreeStyleProject("jtm-import-missing");
         p.getPublishersList().add(new JtmImportJUnitRecorder(

@@ -98,6 +98,7 @@ public final class JtmStore {
     private volatile ExecutorService writeExecutor;
 
     // ── ID Counters ───────────────────────────────────────────────────────────
+    private static final String ID_COUNTERS_FILE = "id-counters.json";
     private final ConcurrentMap<String, Long> counters = new ConcurrentHashMap<>();
 
     private JtmStore() {
@@ -150,6 +151,7 @@ public final class JtmStore {
 
     private void loadAll() {
         loadRegisteredProjectScopes();
+        loadCounters();
         loadDirectory(getTestCasesDir(), TestCase.class, testCaseIndex);
         loadDirectory(getSuitesDir(), TestSuite.class, suiteIndex);
         loadDirectory(getRunsDir(), TestRun.class, runIndex);
@@ -299,53 +301,60 @@ public final class JtmStore {
 
     // ── ID Generation ──────────────────────────────────────────────────────────
 
-    public synchronized String generateTestCaseId() {
-        long next = counters.merge("TC", 1L, Long::sum);
-        // Find the actual max to avoid collisions after restart
-        long max = testCaseIndex.keySet().stream()
-            .filter(k -> k.startsWith("TC-"))
-            .mapToLong(k -> {
-                try { return Long.parseLong(k.substring(3)); }
-                catch (NumberFormatException e) { return 0L; }
-            })
-            .max().orElse(0L);
-        next = Math.max(next, max + 1);
-        counters.put("TC", next);
-        return String.format("TC-%04d", next);
+    /*
+     * Ids are never handed out twice: the last issued number per prefix is persisted
+     * (id-counters.json) before the id is returned, so deleting the newest entity and
+     * restarting Jenkins does not recycle its id for an unrelated new entity.
+     */
+
+    public String generateTestCaseId() {
+        return nextId("TC", testCaseIndex);
     }
 
-    public synchronized String generateSuiteId() {
-        long next = counters.merge("SUITE", 1L, Long::sum);
-        long max = suiteIndex.keySet().stream()
-            .filter(k -> k.startsWith("SUITE-"))
+    public String generateSuiteId() {
+        return nextId("SUITE", suiteIndex);
+    }
+
+    public String generateRunId() {
+        return nextId("RUN", runIndex);
+    }
+
+    private synchronized String nextId(String prefix, Map<String, ?> index) {
+        String idPrefix = prefix + "-";
+        // Existing ids still count, e.g. for data written before counters were persisted.
+        long max = index.keySet().stream()
+            .filter(k -> k.startsWith(idPrefix))
             .mapToLong(k -> {
                 try {
-                    return Long.parseLong(k.substring("SUITE-".length()));
+                    return Long.parseLong(k.substring(idPrefix.length()));
                 } catch (NumberFormatException e) {
                     return 0L;
                 }
             })
             .max().orElse(0L);
-        next = Math.max(next, max + 1);
-        counters.put("SUITE", next);
-        return String.format("SUITE-%04d", next);
+        long next = Math.max(counters.getOrDefault(prefix, 0L), max) + 1;
+        counters.put(prefix, next);
+        writeSync(getJtmDir(), ID_COUNTERS_FILE, new TreeMap<>(counters));
+        return String.format("%s%04d", idPrefix, next);
     }
 
-    public synchronized String generateRunId() {
-        long next = counters.merge("RUN", 1L, Long::sum);
-        long max = runIndex.keySet().stream()
-            .filter(k -> k.startsWith("RUN-"))
-            .mapToLong(k -> {
-                try {
-                    return Long.parseLong(k.substring("RUN-".length()));
-                } catch (NumberFormatException e) {
-                    return 0L;
-                }
-            })
-            .max().orElse(0L);
-        next = Math.max(next, max + 1);
-        counters.put("RUN", next);
-        return String.format("RUN-%04d", next);
+    private void loadCounters() {
+        File f = new File(getJtmDir(), ID_COUNTERS_FILE);
+        if (!f.exists()) {
+            return;
+        }
+        try {
+            Map<String, Long> stored = objectMapper.readValue(f, new TypeReference<Map<String, Long>>() {});
+            if (stored != null) {
+                stored.forEach((k, v) -> {
+                    if (k != null && v != null) {
+                        counters.put(k, v);
+                    }
+                });
+            }
+        } catch (IOException e) {
+            LOG.log(Level.WARNING, "[JTM] Failed to load id counters", e);
+        }
     }
 
     // ── TestCase CRUD ─────────────────────────────────────────────────────────
@@ -1079,8 +1088,37 @@ public final class JtmStore {
         if (reg.exists() && !reg.delete()) {
             LOG.log(Level.WARNING, "[JTM] Could not delete project registry file");
         }
-        counters.clear();
+        synchronized (this) {
+            counters.clear();
+            File countersFile = new File(getJtmDir(), ID_COUNTERS_FILE);
+            if (countersFile.exists() && !countersFile.delete()) {
+                LOG.log(Level.WARNING, "[JTM] Could not delete id counters file");
+            }
+        }
         LOG.warning("[JTM] All test management data was reset (empty store).");
+    }
+
+    /**
+     * Flushes pending writes and rebuilds all in-memory state from disk, as after a Jenkins restart.
+     * Visible for testing.
+     */
+    void reloadFromDisk() {
+        shutdown();
+        testCaseLock.writeLock().lock();
+        suiteLock.writeLock().lock();
+        runLock.writeLock().lock();
+        try {
+            testCaseIndex.clear();
+            suiteIndex.clear();
+            runIndex.clear();
+            registeredProjectScopes.clear();
+            counters.clear();
+            loadAll();
+        } finally {
+            runLock.writeLock().unlock();
+            suiteLock.writeLock().unlock();
+            testCaseLock.writeLock().unlock();
+        }
     }
 
     private void deleteAllJsonFilesSync(File dir) {
