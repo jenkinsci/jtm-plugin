@@ -117,11 +117,11 @@
             <tbody>
               <j:forEach var="row" items="${it.linkedCaseRows}">
                 <tr class="jtm-case-row" data-case-id="${row.testCaseId}">
-                  <td>
+                  <td data-label="Test case">
                     <a href="${rootURL}/jtm/testcases/${row.testCaseId}/" class="jtm-mono">${row.testCaseId}</a>
                     <span class="jtm-muted"> — ${row.title}</span>
                   </td>
-                  <td>
+                  <td data-label="Current">
                     <j:if test="${row.pending}">
                       <span class="jtm-badge jtm-res--PENDING">PENDING</span>
                     </j:if>
@@ -129,7 +129,7 @@
                       <span class="jtm-badge jtm-res--${row.result.status}">${row.result.status}</span>
                     </j:if>
                   </td>
-                  <td>
+                  <td data-label="Set result / assignee">
                     <div class="jtm-case-controls">
                     <form method="POST" action="${rootURL}/jtm/runs/${run.id}/addResult" class="jtm-inline-result-form jtm-autosave-form" data-form-kind="result" data-case-id="${row.testCaseId}">
                       <input type="hidden" name="${h.getCrumbRequestField()}" value="${h.getCrumb(request)}"/>
@@ -196,10 +196,10 @@
                           <tbody>
                             <j:forEach var="sr" items="${row.stepRows}">
                               <tr>
-                                <td class="jtm-mono">${sr.listIndex + 1}</td>
-                                <td>${sr.step.action}</td>
-                                <td class="jtm-muted">${sr.step.expectedResult}</td>
-                                <td>
+                                <td class="jtm-mono" data-label="#">${sr.listIndex + 1}</td>
+                                <td data-label="Action">${sr.step.action}</td>
+                                <td class="jtm-muted" data-label="Expected">${sr.step.expectedResult}</td>
+                                <td data-label="Status">
                                   <div class="jenkins-select jtm-step-status-wrap">
                                   <select name="stepStatus" class="jenkins-select__input jtm-step-status-select" data-step-index="${sr.listIndex}">
                                     <j:forEach var="opt" items="${it.stepStatusOptions}">
@@ -215,7 +215,7 @@
                                   </select>
                                   </div>
                                 </td>
-                                <td class="jtm-step-comment-cell">
+                                <td class="jtm-step-comment-cell" data-label="Comment">
                                   <textarea name="stepComment_${sr.listIndex}" class="jenkins-input jtm-step-comment" rows="2" data-step-index="${sr.listIndex}" placeholder="Notes for this step">${sr.stepCommentValue}</textarea>
                                 </td>
                               </tr>

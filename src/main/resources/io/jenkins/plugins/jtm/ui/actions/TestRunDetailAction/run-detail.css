@@ -149,6 +149,46 @@
           padding: 0;
           text-align: center;
         }
+        .jtm-run-cases-table .jtm-badge { max-width: 100%; overflow-wrap: anywhere; }
+        /* Narrow screens: the fixed-layout percentage columns became too narrow for their content,
+           so the result badge, controls and step table spilled over neighbouring cells. Stack the
+           cells of each case row (and of each step row) vertically with their column label instead. */
+        @media (max-width: 900px) {
+          .jenkins-table.jtm-run-cases-table,
+          .jenkins-table.jtm-run-cases-table > tbody,
+          .jenkins-table.jtm-run-cases-table > tbody > tr,
+          .jenkins-table.jtm-run-cases-table > tbody > tr > td,
+          .jenkins-table.jtm-step-table,
+          .jenkins-table.jtm-step-table > tbody,
+          .jenkins-table.jtm-step-table > tbody > tr,
+          .jenkins-table.jtm-step-table > tbody > tr > td {
+            display: block;
+            width: auto;
+            min-width: 0;
+            height: auto;
+            box-sizing: border-box;
+          }
+          .jenkins-table.jtm-run-cases-table > thead,
+          .jenkins-table.jtm-step-table > thead { display: none; }
+          .jenkins-table.jtm-run-cases-table > tbody > tr { border-bottom: 1px solid var(--medium-grey); padding: 6px 0; }
+          .jenkins-table.jtm-step-table > tbody > tr {
+            margin-bottom: 8px; padding: 4px 0; border: 1px solid var(--medium-grey); border-radius: 8px;
+          }
+          .jenkins-table.jtm-run-cases-table > tbody > tr > td,
+          .jenkins-table.jtm-step-table > tbody > tr > td { padding: 4px 10px; border: none; }
+          .jenkins-table.jtm-run-cases-table > tbody > tr > td[data-label]::before,
+          .jenkins-table.jtm-step-table > tbody > tr > td[data-label]::before {
+            content: attr(data-label);
+            display: block;
+            margin-bottom: 2px;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            color: var(--text-color-secondary);
+          }
+          .jtm-case-controls .jtm-assignee-select-wrap { flex: 1 1 10rem; }
+        }
         .jtm-linked-pick {
           max-height: 260px; overflow: auto; padding: 4px 0;
           border-radius: 10px; border: 1px solid var(--medium-grey); background: var(--panel-header-bg-dark);
