@@ -15,6 +15,7 @@ import org.apache.commons.lang3.StringUtils;
 
 import java.io.File;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.util.*;
@@ -511,7 +512,7 @@ public final class JtmStore {
     public Optional<TestSuite> findSuiteById(String id) {
         suiteLock.readLock().lock();
         try {
-            return Optional.ofNullable(suiteIndex.get(id));
+            return Optional.ofNullable(suiteIndex.get(id)).map(this::copySuite);
         } finally {
             suiteLock.readLock().unlock();
         }
@@ -520,7 +521,10 @@ public final class JtmStore {
     public List<TestSuite> findAllSuites() {
         suiteLock.readLock().lock();
         try {
-            return Collections.unmodifiableList(new ArrayList<>(suiteIndex.values()));
+            return suiteIndex.values().stream()
+                .map(this::copySuite)
+                .collect(Collectors.collectingAndThen(
+                    Collectors.toCollection(ArrayList::new), Collections::unmodifiableList));
         } finally {
             suiteLock.readLock().unlock();
         }
@@ -532,20 +536,26 @@ public final class JtmStore {
             return suiteIndex.values().stream()
                 .filter(TestSuite::isRoot)
                 .sorted(Comparator.comparingInt(TestSuite::getSortOrder))
+                .map(this::copySuite)
                 .collect(Collectors.toList());
         } finally {
             suiteLock.readLock().unlock();
         }
     }
 
+    /**
+     * Stores a private snapshot of {@code suite}; later changes to the caller's instance
+     * are not visible until it is saved again.
+     */
     public TestSuite saveSuite(TestSuite suite) {
+        TestSuite stored = copySuite(suite);
         suiteLock.writeLock().lock();
         try {
-            suiteIndex.put(suite.getId(), suite);
+            suiteIndex.put(stored.getId(), stored);
         } finally {
             suiteLock.writeLock().unlock();
         }
-        writeAsync(getSuitesDir(), suite.getId() + ".json", suite);
+        writeAsync(getSuitesDir(), stored.getId() + ".json", stored);
         return suite;
     }
 
@@ -565,10 +575,14 @@ public final class JtmStore {
 
     // ── TestRun CRUD ──────────────────────────────────────────────────────────
 
+    /**
+     * Returns a detached copy of the stored run. Callers may mutate it freely; changes only
+     * become visible to other readers via {@link #saveRun(TestRun)}.
+     */
     public Optional<TestRun> findRunById(String id) {
         runLock.readLock().lock();
         try {
-            return Optional.ofNullable(runIndex.get(id));
+            return Optional.ofNullable(runIndex.get(id)).map(this::copyRun);
         } finally {
             runLock.readLock().unlock();
         }
@@ -585,6 +599,7 @@ public final class JtmStore {
                     Comparator.nullsLast(Comparator.naturalOrder())).reversed())
                 .skip((long) page * pageSize)
                 .limit(pageSize)
+                .map(this::copyRun)
                 .collect(Collectors.toList());
         } finally {
             runLock.readLock().unlock();
@@ -605,6 +620,7 @@ public final class JtmStore {
                     TestRun::getStartedAt,
                     Comparator.nullsLast(Comparator.naturalOrder())).reversed())
                 .limit(limit)
+                .map(this::copyRun)
                 .collect(Collectors.toList());
         } finally {
             runLock.readLock().unlock();
@@ -636,15 +652,20 @@ public final class JtmStore {
         }
     }
 
+    /**
+     * Stores a private snapshot of {@code run}; later changes to the caller's instance
+     * are not visible until it is saved again.
+     */
     public TestRun saveRun(TestRun run) {
+        TestRun stored = copyRun(run);
         runLock.writeLock().lock();
         try {
-            runIndex.put(run.getId(), run);
+            runIndex.put(stored.getId(), stored);
         } finally {
             runLock.writeLock().unlock();
         }
         // Runs must persist before the next HTTP read; async writes can race reloads in CI.
-        writeSync(getRunsDir(), run.getId() + ".json", run);
+        writeSync(getRunsDir(), stored.getId() + ".json", stored);
         return run;
     }
 
@@ -892,6 +913,7 @@ public final class JtmStore {
                 .filter(r -> matchesProject(r, projectScopeFilter))
                 .filter(r -> r.getStartedAt() != null)
                 .sorted(Comparator.comparing(TestRun::getStartedAt))
+                .map(this::copyRun)
                 .collect(Collectors.toList());
             if (list.size() > maxPoints) {
                 return new ArrayList<>(list.subList(list.size() - maxPoints, list.size()));
@@ -962,6 +984,28 @@ public final class JtmStore {
     }
 
     // ── Private Helpers ───────────────────────────────────────────────────────
+
+    /*
+     * Indexed runs and suites are never handed out or mutated in place: saves store a deep copy
+     * and reads return deep copies, so a request rendering a run cannot observe (or trip over,
+     * e.g. ConcurrentModificationException) a concurrent update. The copy uses the persisted
+     * JSON form, i.e. exactly what a reload from disk produces.
+     */
+    private TestRun copyRun(TestRun run) {
+        return deepCopy(run, TestRun.class);
+    }
+
+    private TestSuite copySuite(TestSuite suite) {
+        return deepCopy(suite, TestSuite.class);
+    }
+
+    private <T> T deepCopy(T value, Class<T> type) {
+        try {
+            return objectMapper.readValue(objectMapper.writeValueAsBytes(value), type);
+        } catch (IOException e) {
+            throw new UncheckedIOException("[JTM] Failed to copy " + type.getSimpleName(), e);
+        }
+    }
 
     private void writeSync(File dir, String filename, Object data) {
         try {
