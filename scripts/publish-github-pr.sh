@@ -15,6 +15,16 @@
 # message, so GitHub main gets one commit per sync and no "Merge pull request
 # ... from gitlab-sync/<sha>" commits.
 #
+# Release notes: a change's category comes from the trailer "Changelog: <category>" of
+# its GitLab commit (the merge commit of a merge request, or a commit pushed directly);
+# the AI dev agent writes it into its merge commits, humans may add it when merging. The
+# pull request gets the matching labels, from which release-drafter groups the release
+# notes and the CD workflow (.github/workflows/cd.yaml) judges whether a release is worth
+# it. Categories: breaking, removed, deprecated, enhancement (feature), bug (fix),
+# localization, developer, documentation, dependencies, test, chore, skip-changelog
+# (skip). For a merge commit with the trailer, the first line of its description is the
+# change's headline (the agent writes the English release-note entry there).
+#
 # Safety: the snapshot replaces the content of GitHub main. It is only created
 # if GitHub main has no changes that GitLab main lacks, i.e. if
 #   - GitHub main is an ancestor of the GitLab commit (it was merged into
@@ -140,24 +150,57 @@ fi
 
 # --- 3. Snapshot commit (deterministic: same input, same commit) -------------------
 
+# Category of one change from its "Changelog:" trailer (empty if none or unknown).
+change_category() {
+  local value
+  value="$(git log -1 --format='%(trailers:key=Changelog,valueonly)' "$1" \
+    | sed -e 's/[[:space:]]*$//' -e '/^$/d' | tail -n 1 | tr '[:upper:]' '[:lower:]')"
+  case "$value" in
+    "") ;;
+    breaking | removed | deprecated | enhancement | bug | localization | developer \
+      | documentation | dependencies | test | chore | skip-changelog)
+      printf '%s\n' "$value" ;;
+    feature) echo enhancement ;;
+    fix | bugfix) echo bug ;;
+    docs) echo documentation ;;
+    tests) echo test ;;
+    skip | no-changelog) echo skip-changelog ;;
+    *) echo "WARNING: unknown category 'Changelog: ${value}' in ${1:0:12}, ignored." >&2 ;;
+  esac
+}
+
+# First non-empty line of a commit's description.
+first_body_line() {
+  local text
+  text="$(git log -1 --format=%b "$1" | sed -n '/[^[:space:]]/p')"
+  printf '%s\n' "${text%%$'\n'*}"
+}
+
 # What a GitHub reader should see for one change on GitLab main's first-parent
-# line: for a merged merge request the subject of its only commit, or the MR
-# title (from GitLab's merge commit message, without the 'Resolve "..."'
-# wrapper) when it has several; for a commit pushed directly, its subject.
+# line: for a merged merge request with a "Changelog:" trailer the first line of
+# its description (the release-note entry), otherwise the subject of its only
+# commit, or the MR title (from GitLab's merge commit message, without the
+# 'Resolve "..."' wrapper) when it has several; for a commit pushed directly,
+# its subject.
 change_label() {
   local sha="$1" title count
   if ! git rev-parse --verify --quiet "${sha}^2" >/dev/null; then
     git log -1 --format=%s "$sha"
     return
   fi
+  if [[ -n "$(change_category "$sha" 2>/dev/null)" ]]; then
+    title="$(first_body_line "$sha")"
+    if [[ -n "$title" && "$title" != "See merge request "* ]]; then
+      printf '%s\n' "${title^}"
+      return
+    fi
+  fi
   count="$(git rev-list --no-merges --count "${sha}^1..${sha}")"
   if [[ "$count" == "1" ]]; then
     git log --no-merges -1 --format=%s "${sha}^1..${sha}"
     return
   fi
-  title="$(git log -1 --format=%b "$sha")"
-  title="$(sed -n '/[^[:space:]]/p' <<<"$title")"
-  title="${title%%$'\n'*}"
+  title="$(first_body_line "$sha")"
   if [[ -z "$title" || "$title" == "See merge request "* ]]; then
     git log -1 --format=%s "$sha"
     return
@@ -179,9 +222,26 @@ commit_details() {
 mapfile -t changes < <(git rev-list --first-parent --reverse "${list_from}..${source_sha}")
 mapfile -t commits < <(git rev-list --no-merges --reverse --ancestry-path "${list_from}..${source_sha}")
 labels=()
+categories=()
 for sha in "${changes[@]}"; do
   labels+=("$(change_label "$sha")")
+  category="$(change_category "$sha")"
+  if [[ -n "$category" ]]; then
+    categories+=("$category")
+  else
+    echo "NOTE: no 'Changelog:' trailer in ${sha:0:12}; the change gets no release-notes category."
+  fi
 done
+
+# Pull request labels: every category once; "skip-changelog" only if it applies to all
+# changes, because release-drafter would drop the whole pull request from the notes.
+pr_labels=()
+if ((${#categories[@]} > 0)); then
+  mapfile -t pr_labels < <(printf '%s\n' "${categories[@]}" | grep -vx skip-changelog | sort -u || true)
+  if ((${#pr_labels[@]} == 0)) && ((${#categories[@]} == ${#changes[@]})); then
+    pr_labels=(skip-changelog)
+  fi
+fi
 
 short_sha="$(git rev-parse --short=12 "$source_sha")"
 if ((${#labels[@]} == 0)); then
@@ -231,6 +291,7 @@ git diff --stat "$github_main" "$snapshot" | tail -n 1
 if [[ -n "${PUBLISH_DRY_RUN:-}" ]]; then
   echo "--- commit message"
   git log -1 --format='Author: %an <%ae>%n%n%B' "$snapshot"
+  echo "--- pull request labels: ${pr_labels[*]:-(none)}"
   echo "Dry run: nothing pushed."
   exit 0
 fi
@@ -276,6 +337,14 @@ if [[ -z "$pull_number" ]]; then
   pull_node_id="$(jq -er '.node_id' <<<"$pull")"
 fi
 
+# Labels for release-drafter (also for an existing pull request, e.g. on a job retry).
+if ((${#pr_labels[@]} > 0)); then
+  labels_payload="$(jq -n '{labels: $ARGS.positional}' --args "${pr_labels[@]}")"
+  github_api -X POST -H "Content-Type: application/json" -d "$labels_payload" \
+    "${GITHUB_API}/repos/${GITHUB_REPOSITORY}/issues/${pull_number}/labels" >/dev/null
+  echo "GitHub PR #${pull_number} labelled: ${pr_labels[*]}"
+fi
+
 # The final commit on GitHub main gets the readable headline plus the PR number,
 # and the full description with the "GitLab-Commit:" trailer the next run needs.
 merge_payload="$(jq -n \
@@ -291,6 +360,22 @@ merge_result="$(github_api \
   -d "$merge_payload" \
   "${GITHUB_API}/graphql")"
 
+# Auto-merge can only be enabled while something is still pending. If GitHub
+# already considers the pull request mergeable ("clean status": no required
+# check outstanding), merge it right away, exactly the snapshot commit and with
+# the same message.
+if jq -e '[.errors // [] | .[].message | test("clean status")] | any' >/dev/null <<<"$merge_result"; then
+  direct_payload="$(jq -n \
+    --arg sha "$snapshot" \
+    --arg method "$(tr '[:upper:]' '[:lower:]' <<<"$MERGE_METHOD")" \
+    --arg title "${headline} (#${pull_number})" \
+    --arg message "$message_body" \
+    '{sha: $sha, merge_method: $method, commit_title: $title, commit_message: $message}')"
+  github_api -X PUT -H "Content-Type: application/json" -d "$direct_payload" \
+    "${GITHUB_API}/repos/${GITHUB_REPOSITORY}/pulls/${pull_number}/merge" >/dev/null
+  echo "GitHub PR #${pull_number} was already mergeable and is merged: https://github.com/${GITHUB_REPOSITORY}/pull/${pull_number}"
+  exit 0
+fi
 if jq -e '(.errors // []) | length > 0' >/dev/null <<<"$merge_result"; then
   jq -r '.errors[].message' <<<"$merge_result" >&2
   echo "ERROR: Could not enable GitHub auto-merge (${MERGE_METHOD}) for PR #${pull_number}." >&2
