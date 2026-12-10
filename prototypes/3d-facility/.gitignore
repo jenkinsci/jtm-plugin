@@ -1,0 +1,5 @@
+node_modules/
+dist/
+# Sample log files are data, not build logs (root .gitignore ignores *.log)
+!public/attachments/**/*.log
+dist-plugin/

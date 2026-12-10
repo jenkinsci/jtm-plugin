@@ -1,0 +1,149 @@
+{
+  "id": "shop-backend-main-413",
+  "name": "On-demand regression",
+  "jobName": "shop-backend/main",
+  "buildNumber": 413,
+  "branch": "main",
+  "commitId": "a3e20b2",
+  "environment": "staging-eu",
+  "status": "RUNNING",
+  "startedAt": "2026-12-04T14:00:05Z",
+  "results": [
+    {
+      "testCaseId": "TC-101",
+      "name": "OrderApiTest.createOrder_returns201",
+      "group": "API Testing",
+      "status": "PASSED",
+      "durationMs": 412,
+      "history": [
+        {
+          "buildNumber": 412,
+          "status": "PASSED"
+        },
+        {
+          "buildNumber": 411,
+          "status": "PASSED"
+        },
+        {
+          "buildNumber": 410,
+          "status": "PASSED"
+        },
+        {
+          "buildNumber": 409,
+          "status": "PASSED"
+        },
+        {
+          "buildNumber": 408,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-117",
+      "name": "PaymentApiTest.capturePayment_returns200",
+      "group": "API Testing",
+      "status": "FAILED",
+      "durationMs": 30087,
+      "summary": "Payment service answered 503 Service Unavailable after a 30 s timeout instead of capturing the payment.",
+      "expected": "HTTP 200 OK\n{ \"state\": \"CAPTURED\" }",
+      "actual": "HTTP 503 Service Unavailable\n{ \"error\": \"upstream psp-gateway timed out\" }",
+      "errorMessage": "1 expectation failed.\nExpected status code <200> but was <503>.",
+      "stackTrace": "java.lang.AssertionError: 1 expectation failed.\nExpected status code <200> but was <503>.\n\n\tat io.restassured.internal.ValidatableResponseOptionsImpl.statusCode(ValidatableResponseOptionsImpl.java:89)\n\tat com.example.shop.api.PaymentApiTest.capturePayment_returns200(PaymentApiTest.java:74)\n\tat java.base/java.lang.reflect.Method.invoke(Method.java:580)\n\tat org.junit.platform.commons.util.ReflectionUtils.invokeMethod(ReflectionUtils.java:728)\n\tat org.junit.jupiter.engine.execution.MethodInvocation.proceed(MethodInvocation.java:60)",
+      "log": "02:03:11.204 INFO  POST /api/v1/payments/8812/capture\n02:03:11.205 DEBUG headers: Authorization=Bearer ***, Idempotency-Key=7c1e…\n02:03:41.291 WARN  psp-gateway: read timeout after 30000 ms\n02:03:41.292 INFO  <- 503 Service Unavailable (30087 ms)",
+      "attachments": [
+        {
+          "name": "payment-service.log",
+          "url": "attachments/TC-117/payment-service.log",
+          "type": "log",
+          "caption": "payment-service (staging-eu), 02:02–02:04"
+        },
+        {
+          "name": "http-exchange.log",
+          "url": "attachments/TC-117/http-exchange.log",
+          "type": "log",
+          "caption": "RestAssured request/response"
+        }
+      ],
+      "history": [
+        {
+          "buildNumber": 412,
+          "status": "FAILED"
+        },
+        {
+          "buildNumber": 411,
+          "status": "PASSED"
+        },
+        {
+          "buildNumber": 410,
+          "status": "FAILED"
+        },
+        {
+          "buildNumber": 409,
+          "status": "PASSED"
+        },
+        {
+          "buildNumber": 408,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-311",
+      "name": "CheckoutE2ETest.guestCheckout_showsOrderConfirmation",
+      "group": "UI Testing",
+      "status": "PENDING",
+      "durationMs": 0,
+      "history": [
+        {
+          "buildNumber": 412,
+          "status": "FAILED"
+        },
+        {
+          "buildNumber": 411,
+          "status": "PASSED"
+        },
+        {
+          "buildNumber": 410,
+          "status": "FAILED"
+        },
+        {
+          "buildNumber": 409,
+          "status": "PASSED"
+        },
+        {
+          "buildNumber": 408,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-204",
+      "name": "InvoiceCalculationTest.totalIncludesVat",
+      "group": "Integration Testing",
+      "status": "PENDING",
+      "durationMs": 0,
+      "history": [
+        {
+          "buildNumber": 412,
+          "status": "FAILED"
+        },
+        {
+          "buildNumber": 411,
+          "status": "FAILED"
+        },
+        {
+          "buildNumber": 410,
+          "status": "FAILED"
+        },
+        {
+          "buildNumber": 409,
+          "status": "PASSED"
+        },
+        {
+          "buildNumber": 408,
+          "status": "PASSED"
+        }
+      ]
+    }
+  ]
+}

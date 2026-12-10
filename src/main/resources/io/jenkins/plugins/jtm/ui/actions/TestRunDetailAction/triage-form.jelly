@@ -1,0 +1,37 @@
+<?jelly escape-by-default='true'?>
+<!-- Failure analysis (triage) of one FAILED / BLOCKED result. Expects ${r} (TestCaseResult) and ${run}. -->
+<j:jelly xmlns:j="jelly:core">
+  <form class="jtm-triage" data-triage-url="${rootURL}/jtm/runs/${run.id}/setTriage"
+        data-test-case-id="${r.testCaseId}" data-state="${r.triageStateOrDefault}"
+        data-error-group="${it.getSameErrorGroup(r)}" onsubmit="return false">
+    <div class="jtm-triage__row">
+      <select name="triageState" class="jenkins-select__input jtm-triage__state" aria-label="Analysis state of ${r.testCaseId}">
+        <j:forEach var="opt" items="${it.triageOptions}">
+          <j:choose>
+            <j:when test="${opt == r.triageStateOrDefault.name()}">
+              <option value="${opt}" selected="selected">${opt == 'NOT_INVESTIGATED' ? 'open' : 'analysed'}</option>
+            </j:when>
+            <j:otherwise>
+              <option value="${opt}">${opt == 'NOT_INVESTIGATED' ? 'open' : 'analysed'}</option>
+            </j:otherwise>
+          </j:choose>
+        </j:forEach>
+      </select>
+      <textarea name="triageNote" class="jenkins-input jtm-triage__note" rows="1" maxlength="4000"
+                placeholder="Cause or ticket link"
+                aria-label="Cause note for ${r.testCaseId}">${r.triageNoteValue}</textarea>
+    </div>
+    <div class="jtm-triage__links"><j:forEach var="l" items="${it.getNoteLinks(r)}"><a class="jtm-triage__link" href="${l.url}" target="_blank" rel="noopener noreferrer" title="${l.url}">${l.label}</a></j:forEach></div>
+    <div class="jtm-triage__meta">
+      <span class="jtm-triage__saved" aria-live="polite"><j:if test="${r.triageBy != null}">${r.triageBy}</j:if></span>
+      <j:set var="sameError" value="${it.getSameErrorCount(r)}"/>
+      <j:if test="${sameError > 1}">
+        <button type="button" class="jtm-triage__same-toggle" aria-pressed="false"
+                title="Failures with exactly the same error message – click to highlight them">same error ×${sameError}</button>
+        <button type="button" class="jtm-triage__apply"
+                data-apply-url="${rootURL}/jtm/runs/${run.id}/setTriageSameError"
+                title="Set state and note of this failure on all ${sameError}">apply to all</button>
+      </j:if>
+    </div>
+  </form>
+</j:jelly>

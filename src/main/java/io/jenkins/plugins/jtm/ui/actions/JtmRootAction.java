@@ -8,6 +8,7 @@ import hudson.model.UnprotectedRootAction;
 import hudson.util.MultipartFormDataParser;
 import io.jenkins.plugins.jtm.core.domain.*;
 import io.jenkins.plugins.jtm.core.service.TestCaseService;
+import io.jenkins.plugins.jtm.core.service.TestRunService;
 import io.jenkins.plugins.jtm.export.JtmExportBrandingStore;
 import io.jenkins.plugins.jtm.importer.ImportTextEncoding;
 import io.jenkins.plugins.jtm.importer.JtmDelimitedImportParser;
@@ -16,6 +17,7 @@ import io.jenkins.plugins.jtm.core.service.QualityGateService;
 import io.jenkins.plugins.jtm.persistence.JtmStore;
 import io.jenkins.plugins.jtm.persistence.RunLocks;
 import io.jenkins.plugins.jtm.postbuild.JUnitXmlImportParser;
+import io.jenkins.plugins.jtm.postbuild.WorkspaceAttachments;
 import io.jenkins.plugins.jtm.security.JtmPermissions;
 import edu.umd.cs.findbugs.annotations.Nullable;
 import jenkins.model.Jenkins;
@@ -32,6 +34,7 @@ import org.kohsuke.stapler.verb.GET;
 import org.kohsuke.stapler.verb.POST;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.PrintWriter;
 import java.io.ByteArrayInputStream;
 import java.net.URLEncoder;
@@ -329,6 +332,14 @@ public final class JtmRootAction implements UnprotectedRootAction {
         }
         store.unregisterProjectScope(key);
         rsp.sendRedirect2(cp + "/jtm/?projectDeleteStatus=deleted&projectDeleteKey=" + encoded);
+    }
+
+    /**
+     * GET /jtm/3d/… — 3D test facility (experimental, 404 unless switched on).
+     */
+    @GET
+    public void do3d(StaplerRequest2 req, StaplerResponse2 rsp) throws IOException {
+        io.jenkins.plugins.jtm.ui.facility3d.Facility3d.serve(req, rsp);
     }
 
     /**
@@ -661,6 +672,11 @@ public final class JtmRootAction implements UnprotectedRootAction {
             String id = run.getId();
             synchronized (RunLocks.lockFor(id)) {
                 JtmStore store = JtmStore.get();
+                for (TestCaseResult r : run.getResults()) {
+                    r.setAttachments(null);
+                    r.setSystemOut(WorkspaceAttachments.output(r.getSystemOut()));
+                    r.setSystemErr(WorkspaceAttachments.output(r.getSystemErr()));
+                }
                 store.findRunById(id).ifPresent(existing -> mergeApiStepStatusesFromExisting(existing, run));
                 store.saveRun(run);
             }
@@ -670,9 +686,47 @@ public final class JtmRootAction implements UnprotectedRootAction {
         }
     }
 
-    /** API payloads often omit {@code stepStatuses}; never wipe manual step progress on upsert. */
+    /** POST /jtm/api/testruns/{runId}/results/{testCaseId}/attachments (multipart, field "file") */
+    void serveApiAddAttachment(String runId, String testCaseId, StaplerRequest2 req, StaplerResponse2 rsp)
+        throws IOException {
+        try {
+            // Stapler parses the multipart body (Jenkins' servlet has no multipart config for getPart)
+            org.apache.commons.fileupload2.core.FileItem<?> item = req.getFileItem2("file");
+            if (item == null || item.isFormField()) {
+                sendError(rsp, 400, "Multipart field 'file' is missing");
+                return;
+            }
+            boolean replace = "true".equalsIgnoreCase(StringUtils.trim(req.getParameter("replace")));
+            ResultAttachment a;
+            try (InputStream in = item.getInputStream()) {
+                a = TestRunService.get().addAttachment(runId, testCaseId, item.getName(), in,
+                    replace, currentUser());
+            }
+            Map<String, Object> body = new LinkedHashMap<>();
+            body.put("name", a.getName());
+            body.put("file", a.getFile());
+            body.put("type", a.isImage() ? "image" : "log");
+            body.put("size", a.getSize());
+            body.put("url", req.getContextPath() + "/jtm/runs/" + runId + "/attachment/" + testCaseId + "/" + a.getFile());
+            sendJson(rsp, 201, body);
+        } catch (NoSuchElementException e) {
+            sendError(rsp, 404, e.getMessage());
+        } catch (IllegalArgumentException e) {
+            sendError(rsp, 400, e.getMessage());
+        } catch (Exception e) {
+            sendError(rsp, 500, e.getMessage());
+        }
+    }
+
+    /**
+     * API payloads often omit {@code stepStatuses}; never wipe manual step progress on upsert.
+     * Attachments come only from uploads and imports: the payload's list is ignored and the
+     * stored files are kept. Output is cut to its end like in the imports.
+     */
     private static void mergeApiStepStatusesFromExisting(TestRun existing, TestRun incoming) {
         for (TestCaseResult in : incoming.getResults()) {
+            in.setAttachments(existing.getResultFor(in.getTestCaseId())
+                .map(TestCaseResult::getAttachments).orElse(List.of()));
             existing.getResultFor(in.getTestCaseId()).ifPresent(prev -> {
                 if (in.getStepStatuses().isEmpty() && !prev.getStepStatuses().isEmpty()) {
                     in.setStepStatuses(new ArrayList<>(prev.getStepStatuses()));

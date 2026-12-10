@@ -38,7 +38,7 @@ public class TestRunsAction implements Action {
     @Override public String getDisplayName()   { return "Test Runs"; }
     @Override public String getUrlName()       { return "runs"; }
 
-    private static final Set<String> RUNS_RESERVED_SEGMENTS = Set.of("newrun", "exportBatch", "deleteBatch");
+    private static final Set<String> RUNS_RESERVED_SEGMENTS = Set.of("newrun", "exportBatch", "deleteBatch", "json");
 
     /** Matches the recent-runs list cap; batch export cannot exceed this many run IDs. */
     private static final int MAX_BATCH_RUNS = 20;
@@ -256,11 +256,44 @@ public class TestRunsAction implements Action {
         return u != null ? u.getId() : "anonymous";
     }
 
+    /** Upper bound for {@code GET /jtm/runs/json?limit=}. */
+    static final int MAX_JSON_RUNS = 1000;
+
+    /**
+     * GET /jtm/runs/json?limit=200 — run summaries (newest first) with result
+     * counts, for clients outside the Jelly UI such as the 3D facility. All
+     * projects; details per run under {@code /jtm/runs/{id}/json}.
+     */
+    @GET
+    public void doJson(StaplerRequest2 req, StaplerResponse2 rsp) throws IOException {
+        JtmPermissions.checkPermission(JtmPermissions.TEST_VIEW);
+        int limit = 200;
+        String raw = req.getParameter("limit");
+        if (StringUtils.isNotBlank(raw)) {
+            try {
+                limit = Math.max(1, Math.min(MAX_JSON_RUNS, Integer.parseInt(raw.trim())));
+            } catch (NumberFormatException e) {
+                rsp.sendError(400, "limit must be a number");
+                return;
+            }
+        }
+        List<Object> runs = new ArrayList<>();
+        for (TestRun r : JtmStore.get().findRecentRuns(limit, null)) {
+            runs.add(RunJson.summary(r));
+        }
+        RunJson.write(rsp, java.util.Map.of("runs", runs));
+    }
+
     public Object getDynamic(String id, StaplerRequest2 req, StaplerResponse2 rsp) {
         if (id == null || id.isBlank() || RUNS_RESERVED_SEGMENTS.contains(id)) {
             return null;
         }
         JtmPermissions.checkPermission(JtmPermissions.TEST_VIEW);
         return JtmStore.get().findRunById(id).map(TestRunDetailAction::new).orElse(null);
+    }
+
+    /** Whether the experimental 3D test facility is switched on (shows its link). */
+    public boolean isFacility3dEnabled() {
+        return io.jenkins.plugins.jtm.ui.facility3d.Facility3d.isEnabled();
     }
 }

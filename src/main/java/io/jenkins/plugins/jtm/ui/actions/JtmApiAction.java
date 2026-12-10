@@ -128,6 +128,64 @@ public final class JtmApiAction implements Action {
         public void doCreate(StaplerRequest2 req, StaplerResponse2 rsp) throws IOException, ServletException {
             doIndex(req, rsp);
         }
+
+        /** /jtm/api/testruns/{runId}/... */
+        public JtmApiRunById getDynamic(String runId, StaplerRequest2 req, StaplerResponse2 rsp) {
+            return new JtmApiRunById(root, runId);
+        }
+    }
+
+    // ── /jtm/api/testruns/{runId}/results/{testCaseId}/attachments ───────────
+
+    static final class JtmApiRunById {
+        private final JtmRootAction root;
+        private final String runId;
+
+        JtmApiRunById(JtmRootAction root, String runId) {
+            this.root = root;
+            this.runId = runId;
+        }
+
+        public JtmApiRunResults getResults() {
+            return new JtmApiRunResults(root, runId);
+        }
+    }
+
+    static final class JtmApiRunResults {
+        private final JtmRootAction root;
+        private final String runId;
+
+        JtmApiRunResults(JtmRootAction root, String runId) {
+            this.root = root;
+            this.runId = runId;
+        }
+
+        public JtmApiResultById getDynamic(String testCaseId, StaplerRequest2 req, StaplerResponse2 rsp) {
+            return new JtmApiResultById(root, runId, testCaseId);
+        }
+    }
+
+    static final class JtmApiResultById {
+        private final JtmRootAction root;
+        private final String runId;
+        private final String testCaseId;
+
+        JtmApiResultById(JtmRootAction root, String runId, String testCaseId) {
+            this.root = root;
+            this.runId = runId;
+            this.testCaseId = testCaseId;
+        }
+
+        /**
+         * Upload of a screenshot or log (multipart, field {@code file}); {@code replace=true}
+         * removes the result's earlier files first.
+         * URL: /jtm/api/testruns/{runId}/results/{testCaseId}/attachments
+         */
+        @RequirePOST
+        public void doAttachments(StaplerRequest2 req, StaplerResponse2 rsp) throws IOException, ServletException {
+            JtmPermissions.checkPermission(JtmPermissions.TEST_EXECUTE);
+            root.serveApiAddAttachment(runId, testCaseId, req, rsp);
+        }
     }
 
     // ── /jtm/api/dashboard/summary ────────────────────────────────────────────

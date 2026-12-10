@@ -124,11 +124,16 @@
         .jtm-step-form { margin-top: 8px; }
         .jtm-step-table { margin-bottom: 8px; --jtm-step-control-height: 2.75rem; }
         .jtm-step-table td { vertical-align: top; }
-        .jtm-step-comment-cell { min-width: 12rem; vertical-align: top; }
+        .jtm-step-comment-cell { min-width: 9rem; vertical-align: top; }
         /* Core .jenkins-select__input brings its own min-height/padding/font-size, which made the
            step status dropdown taller than the step comment box; both share one height now. */
-        .jtm-step-table .jtm-step-status-wrap { width: auto; }
+        .jtm-step-table .jtm-step-status-wrap { width: auto; min-width: 8.5rem; }
+        /* Wide enough for the longest option (FALSE_POSITIVE) plus the core dropdown arrow,
+           otherwise the table squeezes the column and the arrow covers the status text. */
         .jtm-step-table .jtm-step-status-select {
+          width: 100%;
+          min-width: 8.5rem;
+          white-space: nowrap;
           height: var(--jtm-step-control-height);
           min-height: var(--jtm-step-control-height);
           padding-top: 0;
@@ -197,3 +202,77 @@
         .jtm-linked-pick__row { display: flex; gap: 10px; align-items: baseline; padding: 10px 12px; border-bottom: 1px solid var(--medium-grey); cursor: pointer; }
         .jtm-linked-pick__row:last-child { border-bottom: none; }
         .jtm-linked-pick__row input { flex-shrink: 0; margin: 0; }
+
+        /* Failure analysis (triage) in the results table */
+        .jtm-run-stat__value--triage { color: var(--blue, #1d4ed8); }
+        .jtm-triage-cell { min-width: 300px; width: 34%; vertical-align: top; }
+        .jtm-triage { margin: 0; display: flex; flex-direction: column; gap: 2px; }
+        .jtm-triage__row { display: flex; align-items: flex-start; gap: 6px; }
+        /* Quiet on purpose: a small select next to the note, the state as a thin left mark */
+        form.jtm-triage .jtm-triage__state {
+            flex: 0 0 6.6rem; width: 6.6rem; max-width: 6.6rem; min-width: 0; min-height: 0; height: 28px;
+            padding: 2px 22px 2px 8px; font-size: 12px; border-left-width: 3px; cursor: pointer;
+            background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23888' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 8px center;
+        }
+        form.jtm-triage .jtm-triage__note {
+            flex: 1 1 auto; width: auto; min-width: 8rem; min-height: 28px; height: 28px; padding: 4px 8px;
+            resize: vertical; font-size: 12px; line-height: 1.4;
+        }
+        /* Links of the note (ticket, chat): clickable chips under the field */
+        .jtm-triage__links { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+        .jtm-triage__links:empty { display: none; }
+        .jtm-triage__link {
+            display: inline-flex; align-items: center; max-width: 100%; padding: 1px 7px; border-radius: 999px;
+            font-size: 11px; line-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+            border: 1px solid var(--input-border, #ccc); color: var(--link-color, #2563eb); text-decoration: none;
+        }
+        .jtm-triage__link::after { content: "↗"; margin-left: 3px; opacity: 0.7; }
+        .jtm-triage__link:hover, .jtm-triage__link:focus-visible { text-decoration: underline; border-color: currentColor; }
+        .jtm-triage__meta { display: flex; align-items: center; gap: 10px; min-height: 0; font-size: 11px; color: var(--text-color-secondary); }
+        .jtm-triage__meta:not(:has(button)):has(.jtm-triage__saved:empty) { display: none; }
+        .jtm-triage__saved { white-space: nowrap; transition: color 0.3s; }
+        .jtm-triage__saved--ok { color: var(--green, #15803d); }
+        .jtm-triage--saving .jtm-triage__saved { opacity: 0.5; }
+        form.jtm-triage[data-state="NOT_INVESTIGATED"] .jtm-triage__state { border-left-color: color-mix(in srgb, var(--orange, #f59e0b) 70%, transparent); }
+        form.jtm-triage[data-state="INVESTIGATED"] .jtm-triage__state { border-left-color: color-mix(in srgb, var(--green, #22c55e) 70%, transparent); }
+        .jtm-triage-error {
+          margin-top: 4px; max-width: 46ch; font-family: var(--font-family-mono); font-size: 11px;
+          color: var(--text-color-secondary); white-space: pre-wrap; overflow: hidden;
+          display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical;
+        }
+        .jtm-triage__same-toggle, .jtm-triage__apply {
+            border: 0; background: none; padding: 0; cursor: pointer; font: inherit; color: var(--text-color-secondary);
+        }
+        .jtm-triage__same-toggle { text-decoration: underline dotted; text-underline-offset: 3px; }
+        .jtm-triage__same-toggle[aria-pressed="true"] { color: var(--link-color, #1d4ed8); }
+        .jtm-triage__apply { color: var(--link-color, #1d4ed8); }
+        .jtm-triage__apply:hover:not(:disabled) { text-decoration: underline; }
+        .jtm-triage__apply:disabled { color: var(--text-color-secondary); opacity: 0.6; cursor: not-allowed; }
+        tr.jtm-same-error-hl > td { background: color-mix(in srgb, var(--blue, #3b82f6) 9%, transparent); }
+        .jtm-triage.jtm-same-error-hl { outline: 2px solid color-mix(in srgb, var(--blue, #3b82f6) 45%, transparent); outline-offset: 4px; border-radius: 4px; }
+        .jtm-run-results-wrap__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+        .jtm-run-results-wrap__head .jtm-run-results-wrap__title { margin: 0; }
+        .jtm-result-details { margin-top: 4px; font-size: 12px; max-width: 60ch; }
+        .jtm-result-details > summary { cursor: pointer; color: var(--text-color-secondary); width: max-content; }
+        .jtm-result-details[open] > summary { margin-bottom: 6px; }
+        .jtm-result-details__label { margin: 8px 0 2px; font-size: 11px; font-weight: 600; color: var(--text-color-secondary); }
+        .jtm-result-pre {
+            margin: 0; max-height: 18rem; overflow: auto; padding: 6px 8px; border-radius: 6px;
+            background: var(--pre-background, rgba(127, 127, 127, 0.08)); font-family: var(--font-family-mono); font-size: 11px;
+            white-space: pre-wrap; word-break: break-word;
+        }
+        .jtm-result-shots { display: flex; flex-wrap: wrap; gap: 6px; }
+        .jtm-result-shots img {
+            display: block; max-width: 220px; max-height: 140px; border-radius: 6px;
+            border: 1px solid var(--input-border, #ccc); background: #fff;
+        }
+        .jtm-result-log { display: inline-block; margin-right: 10px; }
+        .jtm-report-dialog {
+            width: min(860px, 92vw); border: 1px solid var(--input-border, #ccc); border-radius: 10px; padding: 20px;
+            background: var(--background, #fff); color: var(--text-color);
+        }
+        .jtm-report-dialog::backdrop { background: rgba(0, 0, 0, 0.4); }
+        .jtm-report-dialog__title { margin: 0 0 10px; font-size: 16px; }
+        .jtm-report-dialog__text { width: 100%; font-family: var(--font-family-mono, monospace); font-size: 12px; resize: vertical; }
+        .jtm-report-dialog__actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
+        .jtm-case-triage { margin-top: 10px; max-width: 46rem; display: flex; flex-direction: column; gap: 4px; }

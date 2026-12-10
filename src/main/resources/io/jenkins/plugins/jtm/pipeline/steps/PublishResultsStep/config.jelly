@@ -1,6 +1,6 @@
 <?jelly escape-by-default='true'?>
 <j:jelly xmlns:j="jelly:core" xmlns:f="/lib/form">
-  <f:entry title="Results file" field="resultsFile" description="Workspace-relative path to the JTM JSON results file.">
+  <f:entry title="Results file" field="resultsFile" description="Workspace-relative path to the JTM JSON results file. Per result it may name screenshots and logs (attachments: workspace paths) and the test output (systemOut, systemErr); they are shown under Details in the run.">
     <f:textbox clazz="required"/>
   </f:entry>
   <f:entry title="Update test cases" field="updateTestCases" description="Update matching test case statuses from each result.">

@@ -10,14 +10,18 @@ import io.jenkins.plugins.jtm.core.service.TestRunService;
 import io.jenkins.plugins.jtm.export.ExportRow;
 import io.jenkins.plugins.jtm.export.JtmExportBrandingStore;
 import io.jenkins.plugins.jtm.export.TestRunExportService;
+import io.jenkins.plugins.jtm.persistence.JtmStore;
 import io.jenkins.plugins.jtm.security.JtmPermissions;
 import org.apache.commons.lang3.StringUtils;
 import org.kohsuke.stapler.StaplerRequest2;
 import org.kohsuke.stapler.StaplerResponse2;
 import org.kohsuke.stapler.interceptor.RequirePOST;
+import org.kohsuke.stapler.verb.GET;
 import org.kohsuke.stapler.verb.POST;
 
 import java.io.IOException;
+import java.util.LinkedHashMap;
+import java.util.NoSuchElementException;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import java.util.ArrayList;
@@ -251,6 +255,267 @@ public final class TestRunDetailAction implements Action {
             // invalid enum
         }
         rsp.sendRedirect2(req.getContextPath() + "/jtm/runs/" + runId + "/");
+    }
+
+    /** Triage options for the analysis dropdown. */
+    public List<String> getTriageOptions() {
+        List<String> out = new ArrayList<>();
+        for (TestCaseResult.TriageState s : TestCaseResult.TriageState.values()) {
+            out.add(s.name());
+        }
+        return out;
+    }
+
+    /** Number of FAILED / BLOCKED results. */
+    public int getFailureCount() {
+        return (int) currentRun().getResults().stream().filter(TestCaseResult::isFailure).count();
+    }
+
+    /** Failures that are investigated or resolved. */
+    public int getTriagedFailureCount() {
+        return (int) currentRun().getResults().stream()
+            .filter(TestCaseResult::isFailure)
+            .filter(r -> r.getTriageStateOrDefault() != TestCaseResult.TriageState.NOT_INVESTIGATED)
+            .count();
+    }
+
+    /** Same-error groups of this run (computed once per request). */
+    private transient Map<String, List<String>> sameErrorClusters;
+
+    private Map<String, List<String>> sameErrorClusters() {
+        if (sameErrorClusters == null) {
+            sameErrorClusters = io.jenkins.plugins.jtm.core.service.SameError.clusters(currentRun().getResults());
+        }
+        return sameErrorClusters;
+    }
+
+    /** Whether the experimental 3D test facility is switched on (shows its link). */
+    public boolean isFacility3dEnabled() {
+        return io.jenkins.plugins.jtm.ui.facility3d.Facility3d.isEnabled();
+    }
+
+    /** Links in the analysis note of {@code r}, shown as chips under the note. */
+    public List<NoteLinks.Link> getNoteLinks(TestCaseResult r) {
+        return NoteLinks.of(r == null ? null : r.getTriageNote());
+    }
+
+    /** Failures with the same error as {@code r}, itself included; 0 if it is in no group. */
+    public int getSameErrorCount(TestCaseResult r) {
+        List<String> ids = r == null ? null : sameErrorClusters().get(r.getTestCaseId());
+        return ids == null ? 0 : ids.size();
+    }
+
+    /** Stable key of the same-error group of {@code r} on this page (first id of the group), or "". */
+    public String getSameErrorGroup(TestCaseResult r) {
+        List<String> ids = r == null ? null : sameErrorClusters().get(r.getTestCaseId());
+        return ids == null ? "" : ids.get(0);
+    }
+
+    /** Causes to look at: a same-error group counts once. */
+    public int getDistinctErrorCount() {
+        return io.jenkins.plugins.jtm.core.service.SameError.distinctErrors(currentRun().getResults());
+    }
+
+    /**
+     * GET …/runs/{id}/triageReport — Markdown report of the analysis, grouped by
+     * error (same text as in the 3D facility). {@code ?download=1} as file.
+     */
+    @GET
+    public void doTriageReport(StaplerRequest2 req, StaplerResponse2 rsp) throws IOException {
+        JtmPermissions.checkPermission(JtmPermissions.TEST_VIEW);
+        TestRun run = currentRun();
+        byte[] body = TriageReport.markdown(run, JtmStore.get(), java.time.Instant.now())
+            .getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        rsp.setStatus(200);
+        rsp.setContentType("text/markdown;charset=UTF-8");
+        rsp.setHeader("Cache-Control", "no-store");
+        if (req.getParameter("download") != null) {
+            String file = ("triage-" + StringUtils.defaultIfBlank(run.getJobName(), "run") + "-" + run.getBuildNumber())
+                .replaceAll("[^A-Za-z0-9._-]+", "-") + ".md";
+            rsp.setHeader("Content-Disposition", "attachment; filename=\"" + file + "\"");
+        }
+        rsp.getOutputStream().write(body);
+    }
+
+    /**
+     * POST …/runs/{id}/setTriageSameError — applies state and note of
+     * {@code testCaseId} to every failure with the same error message. Answers
+     * JSON with the changed results.
+     */
+    @POST
+    public void doSetTriageSameError(StaplerRequest2 req, StaplerResponse2 rsp) throws IOException {
+        JtmPermissions.checkPermission(JtmPermissions.TEST_EXECUTE);
+        String caseId = trimToNull(req.getParameter("testCaseId"));
+        if (caseId == null) {
+            rsp.sendError(400, "testCaseId missing");
+            return;
+        }
+        List<TestCaseResult> changed;
+        try {
+            changed = TestRunService.get().setTriageSameError(runId, caseId, runDetailCurrentUser());
+        } catch (NoSuchElementException e) {
+            rsp.sendError(404, "no such result");
+            return;
+        } catch (IllegalStateException e) {
+            rsp.sendError(409, e.getMessage());
+            return;
+        }
+        List<Map<String, Object>> results = new ArrayList<>();
+        for (TestCaseResult r : changed) {
+            results.add(triageJson(r));
+        }
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("ok", true);
+        body.put("results", results);
+        body.put("triaged", getTriagedFailureCount());
+        body.put("failures", getFailureCount());
+        writeJson(rsp, body);
+    }
+
+    /**
+     * POST …/runs/{id}/setTriage — analysis of one result (autosave from the
+     * results table): {@code triageState} and/or {@code triageNote}; a parameter
+     * that is not sent is kept. Never changes the result status. Answers JSON.
+     */
+    @POST
+    public void doSetTriage(StaplerRequest2 req, StaplerResponse2 rsp) throws IOException {
+        JtmPermissions.checkPermission(JtmPermissions.TEST_EXECUTE);
+        String caseId = trimToNull(req.getParameter("testCaseId"));
+        if (caseId == null) {
+            rsp.sendError(400, "testCaseId missing");
+            return;
+        }
+        TestCaseResult.TriageState state = null;
+        String rawState = trimToNull(req.getParameter("triageState"));
+        if (rawState != null) {
+            try {
+                state = TestCaseResult.TriageState.parse(rawState);
+            } catch (IllegalArgumentException e) {
+                rsp.sendError(400, "unknown triageState");
+                return;
+            }
+        }
+        String note = req.getParameterMap().containsKey("triageNote")
+            ? StringUtils.defaultString(req.getParameter("triageNote")) : null;
+        TestCaseResult saved;
+        try {
+            saved = TestRunService.get().setTriage(runId, caseId, state, note, runDetailCurrentUser());
+        } catch (NoSuchElementException e) {
+            rsp.sendError(404, "no such result");
+            return;
+        }
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("ok", true);
+        body.putAll(triageJson(saved));
+        body.put("triaged", getTriagedFailureCount());
+        body.put("failures", getFailureCount());
+        writeJson(rsp, body);
+    }
+
+    /**
+     * GET …/runs/{id}/triage — analysis of all failures (and of any other
+     * result that carries one), e.g. for the 3D facility to sync with.
+     */
+    @GET
+    public void doTriage(StaplerRequest2 req, StaplerResponse2 rsp) throws IOException {
+        JtmPermissions.checkPermission(JtmPermissions.TEST_VIEW);
+        TestRun run = currentRun();
+        List<Map<String, Object>> results = new ArrayList<>();
+        for (TestCaseResult r : run.getResults()) {
+            if (r.isFailure() || r.hasTriage()) {
+                results.add(triageJson(r));
+            }
+        }
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("runId", run.getId());
+        body.put("triaged", getTriagedFailureCount());
+        body.put("failures", getFailureCount());
+        body.put("results", results);
+        writeJson(rsp, body);
+    }
+
+    private static Map<String, Object> triageJson(TestCaseResult r) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("testCaseId", r.getTestCaseId());
+        m.put("status", r.getStatus().name());
+        m.put("triageState", r.getTriageStateOrDefault().name());
+        m.put("triageNote", r.getTriageNote());
+        m.put("triageBy", r.getTriageBy());
+        m.put("triageAt", r.getTriageAt() == null ? null : r.getTriageAt().toString());
+        return m;
+    }
+
+    private static void writeJson(StaplerResponse2 rsp, Object body) throws IOException {
+        RunJson.write(rsp, body);
+    }
+
+    /**
+     * GET …/runs/{id}/json — the run with its results for clients outside this
+     * page (e.g. the 3D facility): test case title, group, history of the same
+     * job and analysis per result.
+     */
+    @GET
+    public void doJson(StaplerRequest2 req, StaplerResponse2 rsp) throws IOException {
+        JtmPermissions.checkPermission(JtmPermissions.TEST_VIEW);
+        writeJson(rsp, RunJson.detail(currentRun(), JtmStore.get()));
+    }
+
+    /**
+     * GET …/runs/{id}/attachment/{testCaseId}/{file} — a screenshot or log of a
+     * result, as copied by the JUnit import. Sandboxed: never runs as a page.
+     */
+    @GET
+    public void doAttachment(StaplerRequest2 req, StaplerResponse2 rsp) throws IOException {
+        JtmPermissions.checkPermission(JtmPermissions.TEST_VIEW);
+        String[] parts = StringUtils.removeStart(StringUtils.defaultString(req.getRestOfPath()), "/").split("/", -1);
+        java.io.File f = parts.length == 2
+            ? io.jenkins.plugins.jtm.persistence.JtmAttachmentStore.find(currentRun().getId(), parts[0], parts[1]) : null;
+        if (f == null) {
+            rsp.sendError(404, "no such attachment");
+            return;
+        }
+        rsp.setStatus(200);
+        rsp.setContentType(io.jenkins.plugins.jtm.persistence.JtmAttachmentStore.contentType(f.getName()));
+        rsp.setHeader("X-Content-Type-Options", "nosniff");
+        rsp.setHeader("Content-Security-Policy", "sandbox; default-src 'none'; img-src 'self'; style-src 'unsafe-inline'");
+        rsp.setHeader("Cache-Control", "private, max-age=86400");
+        rsp.setContentLengthLong(f.length());
+        java.nio.file.Files.copy(f.toPath(), rsp.getOutputStream());
+    }
+
+    /** "Details · 2 screenshots · output" for the collapsed details of a failure. */
+    public String detailsSummary(TestCaseResult r) {
+        StringBuilder sb = new StringBuilder("Details");
+        int shots = r.getImageAttachments().size();
+        if (shots > 0) {
+            sb.append(" · ").append(shots).append(shots == 1 ? " screenshot" : " screenshots");
+        }
+        if (r.getSystemOut() != null || r.getSystemErr() != null) {
+            sb.append(" · output");
+        }
+        int logs = r.getLogAttachments().size();
+        if (logs > 0) {
+            sb.append(" · ").append(logs).append(logs == 1 ? " log" : " logs");
+        }
+        return sb.toString();
+    }
+
+    /** URL of an attachment of {@code r} in this run, for the page. */
+    public String attachmentUrl(TestCaseResult r, io.jenkins.plugins.jtm.core.domain.ResultAttachment a) {
+        return "runs/" + runId + "/attachment/" + r.getTestCaseId() + "/" + a.getFile();
+    }
+
+    /**
+     * GET …/runs/{id}/3d/ — the 3D test facility started in this run
+     * (experimental, 404 unless switched on).
+     */
+    @GET
+    public void do3d(StaplerRequest2 req, StaplerResponse2 rsp) throws IOException {
+        JtmPermissions.checkPermission(JtmPermissions.TEST_VIEW);
+        if (!io.jenkins.plugins.jtm.ui.facility3d.Facility3d.isEnabled()) {
+            throw org.kohsuke.stapler.HttpResponses.notFound();
+        }
+        io.jenkins.plugins.jtm.ui.facility3d.Facility3d.servePage(req, rsp, currentRun().getId());
     }
 
     /** POST …/runs/{id}/addStepResult — set all step statuses for one linked test case. */

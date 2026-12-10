@@ -1,0 +1,66 @@
+{
+  "id": "shop-backend-main-404",
+  "name": "Nightly regression",
+  "jobName": "shop-backend/main",
+  "buildNumber": 404,
+  "branch": "main",
+  "commitId": "a4dfce1",
+  "environment": "staging-eu",
+  "status": "ABORTED",
+  "startedAt": "2026-11-26T02:00:06Z",
+  "finishedAt": "2026-11-26T02:00:27.067Z",
+  "results": [
+    {
+      "testCaseId": "TC-101",
+      "name": "OrderApiTest.createOrder_returns201",
+      "group": "API Testing",
+      "status": "PASSED",
+      "durationMs": 412,
+      "history": [
+        {
+          "buildNumber": 403,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-117",
+      "name": "PaymentApiTest.capturePayment_returns200",
+      "group": "API Testing",
+      "status": "PASSED",
+      "durationMs": 655,
+      "history": [
+        {
+          "buildNumber": 403,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-311",
+      "name": "CheckoutE2ETest.guestCheckout_showsOrderConfirmation",
+      "group": "UI Testing",
+      "status": "SKIPPED",
+      "durationMs": 0,
+      "history": [
+        {
+          "buildNumber": 403,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-204",
+      "name": "InvoiceCalculationTest.totalIncludesVat",
+      "group": "Integration Testing",
+      "status": "SKIPPED",
+      "durationMs": 0,
+      "history": [
+        {
+          "buildNumber": 403,
+          "status": "PASSED"
+        }
+      ]
+    }
+  ]
+}

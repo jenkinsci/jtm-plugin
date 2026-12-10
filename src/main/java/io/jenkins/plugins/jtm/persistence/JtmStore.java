@@ -690,6 +690,7 @@ public final class JtmStore {
             TestRun removed = runIndex.remove(id.trim());
             if (removed != null) {
                 deleteFile(getRunsDir(), id.trim() + ".json");
+                JtmAttachmentStore.deleteRun(id.trim());
                 return true;
             }
             return false;
@@ -1082,6 +1083,7 @@ public final class JtmStore {
         try {
             runIndex.clear();
             deleteAllJsonFilesSync(getRunsDir());
+            JtmAttachmentStore.deleteAll();
         } finally {
             runLock.writeLock().unlock();
         }

@@ -1,0 +1,9 @@
+[02:04:20.611] [info] Navigated to https://staging-eu.shop.example/cart
+[02:04:21.977] [info] Navigated to https://staging-eu.shop.example/checkout/address
+[02:04:24.140] [info] Navigated to https://staging-eu.shop.example/checkout/payment
+[02:04:24.388] [warning] [Violation] 'requestAnimationFrame' handler took 62ms
+[02:04:26.741] [info] POST https://staging-eu.shop.example/api/v1/payments -> 201
+[02:04:26.902] [info] POST https://staging-eu.shop.example/api/v1/payments/9141/capture (pending)
+[02:04:56.988] [error] Failed to load resource: the server responded with a status of 503 (Service Unavailable) /api/v1/payments/9141/capture
+[02:04:56.990] [error] CheckoutPayment: capture failed {status: 503, error: "upstream psp-gateway timed out", paymentId: 9141}
+[02:04:56.991] [info] Toast shown: "Payment could not be processed. Please try again later."

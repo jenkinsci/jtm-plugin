@@ -14,6 +14,7 @@
 #
 # Optional CI/CD variables (more in scripts/e2e-docker-lib.sh):
 #   JTM_E2E_PLAYWRIGHT_IMAGE  must match the Playwright version in e2e/package-lock.json
+#   E2E_ARGS                  extra arguments for "playwright test", e.g. tests/result-attachments.spec.ts
 set -euo pipefail
 
 readonly PLAYWRIGHT_IMAGE="${JTM_E2E_PLAYWRIGHT_IMAGE:-mcr.microsoft.com/playwright:v1.58.2-noble}"
@@ -46,7 +47,8 @@ docker run --rm \
   -e JENKINS_BASE_URL=http://127.0.0.1:8080 \
   -e "JENKINS_USER=${E2E_USER}" \
   -e "JENKINS_PASSWORD=${E2E_PASSWORD}" \
+  -e "E2E_ARGS=${E2E_ARGS:-}" \
   -v "${project_dir}/e2e:/work" \
   -w /work \
   "$PLAYWRIGHT_IMAGE" \
-  sh -c 'npm ci --no-audit --no-fund && npx playwright test'
+  sh -c 'npm ci --no-audit --no-fund && npx playwright test $E2E_ARGS'

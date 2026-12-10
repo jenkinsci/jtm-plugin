@@ -1,0 +1,37 @@
+<?jelly escape-by-default='true'?>
+<!-- Stack trace, test output and attachments of one failure (JUnit import). Expects ${r}. -->
+<j:jelly xmlns:j="jelly:core">
+  <j:if test="${r.hasDetails()}">
+    <j:set var="shots" value="${r.imageAttachments}"/>
+    <details class="jtm-result-details">
+      <summary>${it.detailsSummary(r)}</summary>
+      <j:if test="${!shots.isEmpty()}">
+        <div class="jtm-result-shots">
+          <j:forEach var="a" items="${shots}">
+            <a href="${rootURL}/jtm/${it.attachmentUrl(r, a)}" target="_blank" rel="noopener" title="${a.name}">
+              <img src="${rootURL}/jtm/${it.attachmentUrl(r, a)}" alt="${a.name}" loading="lazy"/>
+            </a>
+          </j:forEach>
+        </div>
+      </j:if>
+      <j:if test="${r.stackTrace != null}">
+        <div class="jtm-result-details__label">Stack trace</div>
+        <pre class="jtm-result-pre">${r.stackTrace}</pre>
+      </j:if>
+      <j:if test="${r.systemOut != null}">
+        <div class="jtm-result-details__label">Output</div>
+        <pre class="jtm-result-pre">${r.systemOut}</pre>
+      </j:if>
+      <j:if test="${r.systemErr != null}">
+        <div class="jtm-result-details__label">Error output</div>
+        <pre class="jtm-result-pre">${r.systemErr}</pre>
+      </j:if>
+      <j:if test="${!r.logAttachments.isEmpty()}">
+        <div class="jtm-result-details__label">Logs</div>
+        <j:forEach var="a" items="${r.logAttachments}">
+          <a class="jtm-result-log" href="${rootURL}/jtm/${it.attachmentUrl(r, a)}" target="_blank" rel="noopener">${a.name}</a>
+        </j:forEach>
+      </j:if>
+    </details>
+  </j:if>
+</j:jelly>

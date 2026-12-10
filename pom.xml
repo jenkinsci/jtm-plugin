@@ -48,6 +48,10 @@
     <ban-deprecated-stapler.skip>false</ban-deprecated-stapler.skip>
     <!-- `mvn verify` runs SpotBugs from the Jenkins plugin parent; keep release builds strict. -->
     <spotbugs.failOnError>true</spotbugs.failOnError>
+    <!-- 3D test facility (experimental): built from prototypes/3d-facility into the plugin.
+         -Djtm3d.skip=true leaves it out (faster local builds; /jtm/3d then answers 404). -->
+    <jtm3d.skip>false</jtm3d.skip>
+    <jtm3d.node.version>22.22.1</jtm3d.node.version>
   </properties>
 
   <dependencyManagement>
@@ -139,6 +143,52 @@
       <plugin>
         <groupId>org.jenkins-ci.tools</groupId>
         <artifactId>maven-hpi-plugin</artifactId>
+      </plugin>
+      <plugin>
+        <!-- 3D test facility: npm run build:plugin → classes/io/jenkins/plugins/jtm/ui/facility3d/app -->
+        <groupId>com.github.eirslett</groupId>
+        <artifactId>frontend-maven-plugin</artifactId>
+        <version>${frontend-version}</version>
+        <configuration>
+          <workingDirectory>prototypes/3d-facility</workingDirectory>
+          <installDirectory>${project.build.directory}/jtm3d-node</installDirectory>
+          <skip>${jtm3d.skip}</skip>
+        </configuration>
+        <executions>
+          <execution>
+            <id>jtm3d-install-node</id>
+            <phase>generate-resources</phase>
+            <goals>
+              <goal>install-node-and-npm</goal>
+            </goals>
+            <configuration>
+              <nodeVersion>v${jtm3d.node.version}</nodeVersion>
+            </configuration>
+          </execution>
+          <execution>
+            <id>jtm3d-npm-ci</id>
+            <phase>generate-resources</phase>
+            <goals>
+              <goal>npm</goal>
+            </goals>
+            <configuration>
+              <arguments>ci --no-audit --no-fund</arguments>
+            </configuration>
+          </execution>
+          <execution>
+            <id>jtm3d-build</id>
+            <phase>generate-resources</phase>
+            <goals>
+              <goal>npm</goal>
+            </goals>
+            <configuration>
+              <arguments>run build:plugin</arguments>
+              <environmentVariables>
+                <JTM3D_OUT_DIR>${project.build.outputDirectory}/io/jenkins/plugins/jtm/ui/facility3d/app</JTM3D_OUT_DIR>
+              </environmentVariables>
+            </configuration>
+          </execution>
+        </executions>
       </plugin>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>

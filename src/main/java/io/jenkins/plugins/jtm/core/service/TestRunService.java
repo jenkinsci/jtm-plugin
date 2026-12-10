@@ -1,14 +1,21 @@
 package io.jenkins.plugins.jtm.core.service;
 
+import io.jenkins.plugins.jtm.core.domain.ResultAttachment;
 import io.jenkins.plugins.jtm.core.domain.TestCase;
 import io.jenkins.plugins.jtm.core.domain.TestCaseResult;
 import io.jenkins.plugins.jtm.core.domain.TestRun;
+import io.jenkins.plugins.jtm.persistence.JtmAttachmentStore;
 import io.jenkins.plugins.jtm.persistence.JtmStore;
 import io.jenkins.plugins.jtm.persistence.RunLocks;
 import io.jenkins.plugins.jtm.security.AuditEntry;
 import io.jenkins.plugins.jtm.security.JtmPermissions;
 import org.apache.commons.lang3.StringUtils;
 
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.file.Files;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -242,6 +249,165 @@ public final class TestRunService {
             store.saveRun(run);
             return run;
         }
+    }
+
+    // ── Triage ────────────────────────────────────────────────────────────────
+
+    /** Maximum stored length of a triage note (keeps run files small). */
+    public static final int MAX_TRIAGE_NOTE = 4000;
+
+    /**
+     * Sets the analysis of one result: state and/or note ({@code null} = keep).
+     * Never changes the result status. Returns the updated result.
+     *
+     * @throws NoSuchElementException if the run or the result does not exist
+     */
+    public TestCaseResult setTriage(String runId, String testCaseId, TestCaseResult.TriageState state,
+                                    String note, String user) {
+        JtmPermissions.checkPermission(JtmPermissions.TEST_EXECUTE);
+        TestCaseResult result;
+        synchronized (lockForRun(runId)) {
+            TestRun run = getByIdOrThrow(runId);
+            result = run.getResultFor(testCaseId)
+                .orElseThrow(() -> new NoSuchElementException("No result for " + testCaseId + " in run " + runId));
+            if (state != null) {
+                result.setTriageState(state);
+            }
+            if (note != null) {
+                String n = note.length() > MAX_TRIAGE_NOTE ? note.substring(0, MAX_TRIAGE_NOTE) : note;
+                result.setTriageNote(n.isBlank() ? null : n);
+                // A written cause means the failure has been looked at
+                if (state == null && !n.isBlank()
+                    && result.getTriageStateOrDefault() == TestCaseResult.TriageState.NOT_INVESTIGATED) {
+                    result.setTriageState(TestCaseResult.TriageState.INVESTIGATED);
+                }
+            }
+            result.setTriageBy(user);
+            result.setTriageAt(Instant.now());
+            store.saveRun(run);
+        }
+        if (state != null) {
+            audit(AuditEntry.Action.TEST_RESULT_TRIAGED, runId, user, testCaseId + " → " + state);
+        }
+        return result;
+    }
+
+    /**
+     * Stores an uploaded screenshot or log with one result of a run (REST API).
+     * Only images and text logs, at most {@link JtmAttachmentStore#MAX_FILE_BYTES} per
+     * file and {@link JtmAttachmentStore#MAX_FILES_PER_RESULT} per result. With
+     * {@code replace} the result's earlier files are removed first.
+     *
+     * @throws NoSuchElementException if the run or the result does not exist
+     * @throws IllegalArgumentException if the file is not accepted (type, size, count)
+     */
+    public ResultAttachment addAttachment(String runId, String testCaseId, String fileName, InputStream in,
+                                          boolean replace, String user) throws IOException {
+        JtmPermissions.checkPermission(JtmPermissions.TEST_EXECUTE);
+        String name = fileName == null ? "" : fileName.replace('\\', '/');
+        name = name.substring(name.lastIndexOf('/') + 1).trim();
+        ResultAttachment.Kind kind = JtmAttachmentStore.kindOf(name);
+        if (name.isEmpty() || kind == null) {
+            throw new IllegalArgumentException("Only images (png, jpg, gif, webp) and text logs (txt, log) are accepted");
+        }
+        ResultAttachment added;
+        synchronized (lockForRun(runId)) {
+            TestRun run = getByIdOrThrow(runId);
+            TestCaseResult result = run.getResultFor(testCaseId)
+                .orElseThrow(() -> new NoSuchElementException("No result for " + testCaseId + " in run " + runId));
+            if (!JtmAttachmentStore.canStore(runId, testCaseId)) {
+                throw new IllegalArgumentException("Run or test case id cannot hold attachments: " + testCaseId);
+            }
+            List<ResultAttachment> list = new ArrayList<>(replace ? List.of() : result.getAttachments());
+            if (list.size() >= JtmAttachmentStore.MAX_FILES_PER_RESULT) {
+                throw new IllegalArgumentException("At most " + JtmAttachmentStore.MAX_FILES_PER_RESULT
+                    + " attachments per result");
+            }
+            if (replace) {
+                JtmAttachmentStore.clearResult(runId, testCaseId);
+            }
+            File dir = JtmAttachmentStore.resultDir(runId, testCaseId);
+            Files.createDirectories(dir.toPath());
+            int index = list.size();
+            File target = new File(dir, JtmAttachmentStore.storedName(index, name));
+            while (target.exists()) {
+                target = new File(dir, JtmAttachmentStore.storedName(++index, name));
+            }
+            long size = copyLimited(in, target);
+            added = new ResultAttachment(name, target.getName(), kind, size);
+            list.add(added);
+            result.setAttachments(list);
+            store.saveRun(run);
+        }
+        LOG.fine(() -> "[JTM] attachment " + added.getFile() + " added to " + runId + "/" + testCaseId + " by " + user);
+        return added;
+    }
+
+    /** Copies at most MAX_FILE_BYTES; a larger upload is removed and rejected. */
+    private static long copyLimited(InputStream in, File target) throws IOException {
+        long total = 0;
+        byte[] buf = new byte[64 * 1024];
+        try (OutputStream out = Files.newOutputStream(target.toPath())) {
+            int n;
+            while ((n = in.read(buf)) > 0) {
+                total += n;
+                if (total > JtmAttachmentStore.MAX_FILE_BYTES) {
+                    break;
+                }
+                out.write(buf, 0, n);
+            }
+        }
+        if (total > JtmAttachmentStore.MAX_FILE_BYTES) {
+            Files.deleteIfExists(target.toPath());
+            throw new IllegalArgumentException("Attachment larger than "
+                + JtmAttachmentStore.formatSize(JtmAttachmentStore.MAX_FILE_BYTES));
+        }
+        if (total == 0) {
+            Files.deleteIfExists(target.toPath());
+            throw new IllegalArgumentException("Empty attachment");
+        }
+        return total;
+    }
+
+    /**
+     * Applies state and note of one failure to every failure of the run with the
+     * same error ({@link SameError}). An open failure with a note counts as
+     * investigated. Never changes a result status. Returns the changed results
+     * (including the source).
+     */
+    public List<TestCaseResult> setTriageSameError(String runId, String testCaseId, String user) {
+        JtmPermissions.checkPermission(JtmPermissions.TEST_EXECUTE);
+        List<TestCaseResult> changed = new ArrayList<>();
+        TestCaseResult.TriageState state;
+        synchronized (lockForRun(runId)) {
+            TestRun run = getByIdOrThrow(runId);
+            TestCaseResult source = run.getResultFor(testCaseId)
+                .orElseThrow(() -> new NoSuchElementException("No result for " + testCaseId + " in run " + runId));
+            String note = source.getTriageNote();
+            state = source.getTriageStateOrDefault();
+            if (state == TestCaseResult.TriageState.NOT_INVESTIGATED) {
+                if (note == null || note.isBlank()) {
+                    throw new IllegalStateException("Nothing to apply: set a state or a note first");
+                }
+                state = TestCaseResult.TriageState.INVESTIGATED;
+            }
+            java.util.Set<String> ids = SameError.idsLike(run.getResults(), source);
+            Instant now = Instant.now();
+            for (TestCaseResult r : run.getResults()) {
+                if (!ids.contains(r.getTestCaseId())) {
+                    continue;
+                }
+                r.setTriageState(state);
+                r.setTriageNote(note);
+                r.setTriageBy(user);
+                r.setTriageAt(now);
+                changed.add(r);
+            }
+            store.saveRun(run);
+        }
+        audit(AuditEntry.Action.TEST_RESULT_TRIAGED, runId, user,
+            testCaseId + " + " + (changed.size() - 1) + " with the same error → " + state);
+        return changed;
     }
 
     // ── Finalize ──────────────────────────────────────────────────────────────

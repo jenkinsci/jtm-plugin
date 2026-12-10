@@ -301,3 +301,333 @@
     }
   });
 })();
+
+/*
+ * Failure analysis (triage) in the results table: state + cause note per
+ * FAILED / BLOCKED result. Autosaves (select at once, note debounced and on
+ * blur). Never touches the result status. Same-error groups: highlight them,
+ * apply state + note of one failure to all. Analysis report as Markdown.
+ */
+(function () {
+  "use strict";
+
+  const NOTE_DELAY_MS = 700;
+  /** testCaseId → views of that result (a case can be in the linked list and the results table). */
+  const views = new Map();
+
+  function post(url, params) {
+    return fetch(url, {
+      method: "POST",
+      headers: crumb.wrap({
+        "Content-Type": "application/x-www-form-urlencoded",
+        "X-Requested-With": "XMLHttpRequest",
+      }),
+      body: params.toString(),
+    }).then((rsp) => {
+      if (!rsp.ok) {
+        throw new Error("HTTP " + rsp.status);
+      }
+      return rsp.json();
+    });
+  }
+
+  function showCounts(data) {
+    document.querySelectorAll("[data-jtm-triaged]").forEach((el) => {
+      el.textContent = String(data.triaged);
+    });
+  }
+
+  /**
+   * Links in an analysis note, as {url, label}; only http(s). Same rules as
+   * NoteLinks.java (server-rendered chips) and the 3D facility.
+   */
+  function noteLinks(text) {
+    const out = [];
+    const seen = new Set();
+    const re = /https?:\/\/[^\s<>"'`]+/gi;
+    let m;
+    while ((m = re.exec(text || "")) && out.length < 5) {
+      const url = trimUrl(m[0]);
+      let u;
+      try {
+        u = new URL(url);
+      } catch (e) {
+        continue;
+      }
+      if (!/^https?:$/.test(u.protocol) || !u.hostname || seen.has(url)) {
+        continue;
+      }
+      seen.add(url);
+      out.push({ url, label: linkLabel(u) });
+    }
+    return out;
+  }
+
+  function trimUrl(url) {
+    const count = (s, c) => s.split(c).length - 1;
+    let u = url;
+    for (;;) {
+      const before = u;
+      u = u.replace(/[.,;:!?]+$/, "");
+      if (u.endsWith(")") && count(u, "(") < count(u, ")")) u = u.slice(0, -1);
+      if (u.endsWith("]") && count(u, "[") < count(u, "]")) u = u.slice(0, -1);
+      if (u === before) return u;
+    }
+  }
+
+  function linkLabel(u) {
+    let path = u.pathname;
+    try {
+      path = decodeURI(path);
+    } catch (e) {
+      // keep encoded
+    }
+    const segments = path.split("/").filter(Boolean);
+    const last = segments.length ? segments[segments.length - 1] : "";
+    if (/^[A-Z][A-Z0-9_]+-\d+$/.test(last)) return last;
+    const key = /(?:^|&)selectedIssue=([A-Z][A-Z0-9_]+-\d+)/.exec(u.search.replace(/^\?/, ""));
+    if (key) return key[1];
+    const issue = /\/(?:issues|pull|pulls|merge_requests)\/(\d+)(?:\/|$)/.exec(path);
+    if (issue) return "#" + issue[1];
+    const host = u.hostname.replace(/^www\./, "");
+    const label = segments.length ? host + (segments.length === 1 ? "/" : "/…/") + last : host;
+    return label.length > 40 ? label.slice(0, 39) + "…" : label;
+  }
+
+  function renderLinks(box, text) {
+    if (!box) return;
+    // no spread / replaceChildren: the page must also load in HtmlUnit (Jenkins tests)
+    while (box.firstChild) {
+      box.removeChild(box.firstChild);
+    }
+    noteLinks(text).forEach((l) => {
+      const a = document.createElement("a");
+      a.className = "jtm-triage__link";
+      a.href = l.url;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      a.title = l.url;
+      a.textContent = l.label;
+      box.appendChild(a);
+    });
+  }
+
+  function initForm(form) {
+    const select = form.querySelector(".jtm-triage__state");
+    const note = form.querySelector(".jtm-triage__note");
+    const saved = form.querySelector(".jtm-triage__saved");
+    const apply = form.querySelector(".jtm-triage__apply");
+    const toggle = form.querySelector(".jtm-triage__same-toggle");
+    const links = form.querySelector(".jtm-triage__links");
+    const id = form.dataset.testCaseId;
+    let timer = 0;
+    let lastNote = note.value;
+    let chain = Promise.resolve();
+
+    const fit = () => {
+      note.style.height = "auto";
+      note.style.height = Math.min(note.scrollHeight + 2, 240) + "px";
+    };
+    fit();
+
+    const refreshApply = () => {
+      if (apply) {
+        apply.disabled = select.value === "NOT_INVESTIGATED" && note.value.trim() === "";
+        if (apply.disabled) {
+          apply.title = "Set a state or write a note first";
+        } else {
+          apply.title = "Set state and note of this failure on all of them";
+        }
+      }
+    };
+    refreshApply();
+
+    /** Shows a saved answer (of this form or of "apply to all"). */
+    const show = (data, who) => {
+      form.dataset.state = data.triageState;
+      select.value = data.triageState;
+      if (who !== form && data.triageNote !== undefined) {
+        note.value = data.triageNote || "";
+        lastNote = note.value;
+        fit();
+        renderLinks(links, note.value);
+      }
+      saved.textContent = "saved" + (data.triageBy ? " · " + data.triageBy : "");
+      saved.classList.add("jtm-triage__saved--ok");
+      window.setTimeout(() => saved.classList.remove("jtm-triage__saved--ok"), 1500);
+      const cell = form.closest("td");
+      if (cell) {
+        cell.setAttribute("data-sort", data.triageState);
+      }
+      refreshApply();
+    };
+    if (!views.has(id)) {
+      views.set(id, []);
+    }
+    views.get(id).push({ form, show });
+
+    const showEverywhere = (data, who) => {
+      (views.get(data.testCaseId) || []).forEach((v) => v.show(data, who));
+    };
+
+    const save = (params) => {
+      // Serialise saves per row so an older answer never wins
+      chain = chain.then(() => send(params)).catch(() => {});
+      return chain;
+    };
+
+    const send = (params) => {
+      params.set("testCaseId", id);
+      form.classList.add("jtm-triage--saving");
+      return post(form.dataset.triageUrl, params)
+        .then((data) => {
+          showEverywhere(data, form);
+          showCounts(data);
+        })
+        .catch(() => {
+          notificationBar.show("Analysis could not be saved. Please retry.", notificationBar.ERROR);
+        })
+        .finally(() => form.classList.remove("jtm-triage--saving"));
+    };
+
+    const flushNote = () => {
+      window.clearTimeout(timer);
+      if (note.value === lastNote) {
+        return chain;
+      }
+      lastNote = note.value;
+      return save(new URLSearchParams({ triageNote: note.value }));
+    };
+
+    select.addEventListener("change", () => {
+      refreshApply();
+      save(new URLSearchParams({ triageState: select.value }));
+    });
+    note.addEventListener("input", () => {
+      fit();
+      renderLinks(links, note.value);
+      refreshApply();
+      window.clearTimeout(timer);
+      timer = window.setTimeout(flushNote, NOTE_DELAY_MS);
+    });
+    note.addEventListener("blur", flushNote);
+    note.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+        e.preventDefault();
+        note.blur();
+      }
+    });
+
+    if (toggle) {
+      toggle.addEventListener("click", () => highlight(form.dataset.errorGroup, toggle));
+    }
+    if (apply) {
+      apply.addEventListener("click", () => {
+        apply.disabled = true;
+        // The note of this row first, then copy it
+        flushNote()
+          .then(() => post(apply.dataset.applyUrl, new URLSearchParams({ testCaseId: id })))
+          .then((data) => {
+            data.results.forEach((r) => showEverywhere(r, null));
+            showCounts(data);
+            notificationBar.show(data.results.length + " failures with the same error updated.", notificationBar.SUCCESS);
+          })
+          .catch(() => {
+            notificationBar.show("Could not apply the analysis to the same errors. Please retry.", notificationBar.ERROR);
+          })
+          .finally(refreshApply);
+      });
+    }
+  }
+
+  /** Highlights all rows of one same-error group (click again: off). */
+  function highlight(group, toggle) {
+    const on = toggle.getAttribute("aria-pressed") !== "true";
+    document.querySelectorAll(".jtm-same-error-hl").forEach((el) => el.classList.remove("jtm-same-error-hl"));
+    document.querySelectorAll(".jtm-triage__same-toggle").forEach((t) => t.setAttribute("aria-pressed", "false"));
+    if (!on || !group) {
+      return;
+    }
+    document.querySelectorAll('[data-error-group="' + CSS.escape(group) + '"]').forEach((el) => {
+      el.classList.add("jtm-same-error-hl");
+      const t = el.querySelector && el.querySelector(".jtm-triage__same-toggle");
+      if (t) {
+        t.setAttribute("aria-pressed", "true");
+      }
+    });
+  }
+
+  function initReport() {
+    document.querySelectorAll(".jtm-triage-report").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const url = btn.dataset.reportUrl;
+        const load = () =>
+          fetch(url, { headers: { Accept: "text/markdown" }, cache: "no-store" }).then((rsp) => {
+            if (!rsp.ok) {
+              throw new Error("HTTP " + rsp.status);
+            }
+            return rsp.text();
+          });
+        const failed = () => notificationBar.show("Could not load the analysis report. Please retry.", notificationBar.ERROR);
+        if (!window.isSecureContext || !navigator.clipboard || !window.ClipboardItem) {
+          // Plain HTTP: no clipboard API – show the text to copy instead
+          load().then((text) => showReportDialog(text, url)).catch(failed);
+          return;
+        }
+        // ClipboardItem with a promise keeps the click gesture (Safari)
+        const blob = load().then((t) => new Blob([t], { type: "text/plain" }));
+        navigator.clipboard
+          .write([new ClipboardItem({ "text/plain": blob })])
+          .then(() => notificationBar.show("Analysis report copied as Markdown – paste it into a ticket or chat.", notificationBar.SUCCESS))
+          .catch(() => load().then((text) => showReportDialog(text, url)).catch(failed));
+      });
+    });
+  }
+
+  function showReportDialog(text, url) {
+    let dlg = document.querySelector("dialog.jtm-report-dialog");
+    if (!dlg) {
+      dlg = document.createElement("dialog");
+      dlg.className = "jtm-report-dialog";
+      dlg.innerHTML =
+        '<h2 class="jtm-report-dialog__title">Analysis report (Markdown)</h2>' +
+        '<textarea class="jenkins-input jtm-report-dialog__text" readonly="readonly" rows="18" aria-label="Analysis report"></textarea>' +
+        '<div class="jtm-report-dialog__actions">' +
+        '<button type="button" class="jenkins-button jenkins-button--primary" data-act="copy">Copy</button>' +
+        '<a class="jenkins-button" data-act="download">Download .md</a>' +
+        '<button type="button" class="jenkins-button" data-act="close">Close</button>' +
+        "</div>";
+      document.body.appendChild(dlg);
+      dlg.querySelector('[data-act="close"]').addEventListener("click", () => dlg.close());
+      dlg.querySelector('[data-act="copy"]').addEventListener("click", () => {
+        const ta = dlg.querySelector("textarea");
+        ta.focus();
+        ta.select();
+        // Works without a secure context, inside the click
+        const ok = document.execCommand("copy");
+        notificationBar.show(ok ? "Analysis report copied as Markdown." : "Press Ctrl+C to copy the selected text.",
+          ok ? notificationBar.SUCCESS : notificationBar.WARNING);
+        if (ok) {
+          dlg.close();
+        }
+      });
+    }
+    dlg.querySelector("textarea").value = text;
+    dlg.querySelector('[data-act="download"]').setAttribute("href", url + "?download=1");
+    dlg.showModal();
+    const ta = dlg.querySelector("textarea");
+    ta.select();
+    ta.scrollTop = 0;
+  }
+
+  function init() {
+    document.querySelectorAll("form.jtm-triage").forEach(initForm);
+    initReport();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init, { once: true });
+  } else {
+    window.setTimeout(init, 0);
+  }
+})();
