@@ -1,13 +1,13 @@
 package io.jenkins.plugins.jtm.pipeline.steps;
 
 import com.google.common.collect.ImmutableSet;
+import hudson.AbortException;
 import hudson.Extension;
 import hudson.model.Run;
 import hudson.model.TaskListener;
 import io.jenkins.plugins.jtm.core.domain.TestCase;
 import io.jenkins.plugins.jtm.core.service.TestCaseService;
 import edu.umd.cs.findbugs.annotations.NonNull;
-import jenkins.model.Jenkins;
 import org.jenkinsci.plugins.workflow.steps.*;
 import org.kohsuke.stapler.DataBoundConstructor;
 import org.kohsuke.stapler.DataBoundSetter;
@@ -33,13 +33,6 @@ import java.util.Set;
  *   status:      'FAILED',
  *   comment:     'Assertion error on line 47',
  *   durationMs:  1234
- * )
- *
- * // Inside testManagement namespace (via JtmDsl)
- * testManagement.updateTestCase(
- *   testCaseId: 'TC-101',
- *   status:     'PASSED',
- *   comment:    'Automated execution'
  * )
  * }</pre>
  *
@@ -130,7 +123,7 @@ public final class UpdateTestCaseStep extends Step implements Serializable {
             try {
                 newStatus = TestCase.TestCaseStatus.valueOf(step.status);
             } catch (IllegalArgumentException e) {
-                throw new IllegalArgumentException(
+                throw new AbortException(
                     "Invalid status '" + step.status + "'. Valid values: " +
                     java.util.Arrays.toString(TestCase.TestCaseStatus.values()));
             }
@@ -173,7 +166,7 @@ public final class UpdateTestCaseStep extends Step implements Serializable {
             } catch (java.util.NoSuchElementException e) {
                 String msg = logPrefix + " ✗ TestCase not found: " + step.testCaseId;
                 if (step.failOnNotFound) {
-                    throw new RuntimeException(msg, e);
+                    throw new AbortException(msg);
                 } else {
                     listener.getLogger().println(msg + " (skipping — failOnNotFound=false)");
                 }

@@ -15,7 +15,7 @@ import java.util.Objects;
  * Core domain entity representing a single test case in JTM.
  *
  * <p>Designed for thread-safe access via defensive copies.
- * All mutation returns new instances to support event sourcing.
+ * All mutation returns new instances instead of changing this one.
  *
  * @author JTM Development Team
  * @since 1.0.0

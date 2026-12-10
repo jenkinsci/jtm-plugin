@@ -10,7 +10,6 @@ import io.jenkins.plugins.jtm.export.JtmExportBrandingStore;
 import io.jenkins.plugins.jtm.export.TestRunExportService;
 import io.jenkins.plugins.jtm.persistence.JtmStore;
 import io.jenkins.plugins.jtm.security.JtmPermissions;
-import jakarta.servlet.ServletException;
 import org.apache.commons.lang3.StringUtils;
 import org.kohsuke.stapler.HttpResponse;
 import org.kohsuke.stapler.HttpResponses;

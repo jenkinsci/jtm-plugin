@@ -1,5 +1,7 @@
 package io.jenkins.plugins.jtm.export;
 
+import com.lowagie.text.pdf.PdfReader;
+import com.lowagie.text.pdf.parser.PdfTextExtractor;
 import io.jenkins.plugins.jtm.core.domain.TestRun;
 import org.junit.jupiter.api.Test;
 
@@ -90,5 +92,46 @@ public class TestRunExportServiceTest {
         byte[] pdf = TestRunExportService.buildPdfFlat(runs, flat, Optional.empty(), Optional.empty());
         assertThat(pdf.length).isGreaterThan(200);
         assertThat(new String(pdf, 0, Math.min(5, pdf.length), StandardCharsets.ISO_8859_1)).startsWith("%PDF");
+    }
+
+    @Test
+    public void pdfFlat_kpiLabelsUseOnlyGlyphsOfTheBuiltInFont() throws Exception {
+        TestRun run = new TestRun();
+        run.setId("RUN-PDF-K");
+        run.setName("K");
+        run.setJobName("j");
+        run.setBuildNumber(1);
+        run.setStatus(TestRun.RunStatus.PASSED);
+        byte[] pdf = TestRunExportService.buildPdfFlat(List.of(run),
+            List.of(new FlatExportRow("RUN-PDF-K", "K", "j", 1, "", "TC-1", "Case", "PASSED", "—", "—")),
+            Optional.empty(), Optional.empty());
+
+        String text = new PdfTextExtractor(new PdfReader(pdf)).getTextFromPage(1);
+        assertThat(text).contains("Total passed").contains("Total failed").contains("Total blocked");
+    }
+
+    @Test
+    public void logoDataUri_onlyForKnownImageMimeTypes() {
+        Optional<byte[]> logo = Optional.of(new byte[]{1, 2, 3});
+
+        assertThat(TestRunExportService.logoDataUri(logo, Optional.of("image/png")))
+            .isEqualTo("data:image/png;base64,AQID");
+        assertThat(TestRunExportService.logoDataUri(logo, Optional.of("image/png\" onerror=\"alert(1)")))
+            .isEmpty();
+        assertThat(TestRunExportService.logoDataUri(logo, Optional.of("text/html"))).isEmpty();
+        assertThat(TestRunExportService.logoDataUri(Optional.empty(), Optional.of("image/png"))).isEmpty();
+    }
+
+    @Test
+    public void html_unsafeLogoMimeType_isNotEmbedded() {
+        TestRun run = new TestRun();
+        run.setId("RUN-LOGO");
+        run.setName("Logo");
+        run.setJobName("j");
+        run.setStatus(TestRun.RunStatus.PASSED);
+        byte[] html = TestRunExportService.buildHtml(run, List.of(),
+            Optional.of(new byte[]{1, 2, 3}), Optional.of("image/png\" onerror=\"alert(1)"));
+
+        assertThat(new String(html, StandardCharsets.UTF_8)).doesNotContain("onerror").doesNotContain("<img");
     }
 }

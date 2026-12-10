@@ -15,7 +15,6 @@ import java.util.List;
 import java.util.LinkedHashSet;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.stream.Collectors;
 
 /**
  * Represents a single test execution run — created per Jenkins build
@@ -164,7 +163,7 @@ public final class TestRun implements Serializable {
     public String getDurationFormatted() {
         long ms = getDurationMs();
         if (ms < 1000) return ms + "ms";
-        if (ms < 60000) return String.format("%.1fs", ms / 1000.0);
+        if (ms < 60000) return String.format(Locale.ROOT, "%.1fs", ms / 1000.0);
         return String.format("%dm %ds", ms / 60000, (ms % 60000) / 1000);
     }
 

@@ -118,6 +118,19 @@ public final class TestRunExportService {
         return out;
     }
 
+    /**
+     * {@code data:} URI for the logo, or {@code ""} when there is no logo or its stored MIME type
+     * is not one of the known image types (the value ends up unescaped in an attribute).
+     */
+    static String logoDataUri(Optional<byte[]> logoBytes, Optional<String> logoMime) {
+        if (logoBytes.isEmpty() || logoMime.isEmpty()) {
+            return "";
+        }
+        return JtmExportBrandingStore.imageMimeType(logoMime.get())
+            .map(mime -> "data:" + mime + ";base64," + Base64.getEncoder().encodeToString(logoBytes.get()))
+            .orElse("");
+    }
+
     private static void appendSharedReportStyles(StringBuilder html) {
         html.append(":root{--ink:#0b1220;--ink-muted:#3d4f6f;--surface:#fff;--surface-alt:#f4f6f9;--border:#d8dee9;");
         html.append("--accent:#0d3b66;--accent-soft:#e8eef5;--rule:#c5d0e0;--shadow:0 2px 8px rgba(11,18,32,.06);");
@@ -221,15 +234,7 @@ public final class TestRunExportService {
         Optional<byte[]> logoBytes,
         Optional<String> logoMime
     ) {
-        String logoDataUri = "";
-        if (logoBytes.isPresent() && logoMime.isPresent()) {
-            String mime = logoMime.get();
-            if (mime.contains("svg")) {
-                mime = "image/svg+xml";
-            }
-            String b64 = Base64.getEncoder().encodeToString(logoBytes.get());
-            logoDataUri = "data:" + mime + ";base64," + b64;
-        }
+        String logoDataUri = logoDataUri(logoBytes, logoMime);
         String generated = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM)
             .withLocale(Locale.getDefault())
             .withZone(ZoneId.systemDefault())
@@ -318,15 +323,7 @@ public final class TestRunExportService {
         Optional<byte[]> logoBytes,
         Optional<String> logoMime
     ) {
-        String logoDataUri = "";
-        if (logoBytes.isPresent() && logoMime.isPresent()) {
-            String mime = logoMime.get();
-            if (mime.contains("svg")) {
-                mime = "image/svg+xml";
-            }
-            String b64 = Base64.getEncoder().encodeToString(logoBytes.get());
-            logoDataUri = "data:" + mime + ";base64," + b64;
-        }
+        String logoDataUri = logoDataUri(logoBytes, logoMime);
         String generated = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM)
             .withLocale(Locale.getDefault())
             .withZone(ZoneId.systemDefault())
@@ -570,7 +567,8 @@ public final class TestRunExportService {
         kpi.setWidthPercentage(100);
         kpi.setSpacingAfter(12f);
         kpi.setWidths(new float[]{1f, 1f, 1f, 1f, 1f, 1f});
-        String[] kpiLabels = {"Runs", "Rows", "Avg pass %", "Σ Passed", "Σ Failed", "Σ Blocked"};
+        // Plain text only: the standard Helvetica PDF font has no "Σ" glyph.
+        String[] kpiLabels = {"Runs", "Rows", "Avg pass %", "Total passed", "Total failed", "Total blocked"};
         String[] kpiValues = {
             String.valueOf(runs.size()),
             String.valueOf(rows.size()),

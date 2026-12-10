@@ -46,6 +46,28 @@ public class JtmTestCaseDetailLastExecutionRenderTest {
     }
 
     @Test
+    public void detailPage_statusBadgeIsColouredAndLastRunIsShown(JenkinsRule j) throws Exception {
+        TestCaseService service = TestCaseService.get();
+        TestCase tc = service.createTestCase(
+            "Badge", TestCase.TestCaseType.AUTOMATED, TestCase.Priority.MEDIUM, "u");
+        service.updateStatus(tc.getId(), TestCase.TestCaseStatus.FAILED, "ci", 7, 0);
+
+        String html = render(j, "jtm/testcases/" + tc.getId() + "/");
+        assertThat(lastExecutionCard(html)).contains("jtm-badge jtm-badge--FAILED");
+        assertThat(html).doesNotContainPattern(
+            "Last run</span>\\s*<span class=\"jtm-muted-small\">—</span>");
+    }
+
+    @Test
+    public void detailPage_neverRun_showsDashAsLastRun(JenkinsRule j) throws Exception {
+        TestCase tc = TestCaseService.get().createTestCase(
+            "Never run", TestCase.TestCaseType.MANUAL, TestCase.Priority.MEDIUM, "u");
+
+        String html = render(j, "jtm/testcases/" + tc.getId() + "/");
+        assertThat(html).containsPattern("Last run</span>\\s*<span class=\"jtm-muted-small\">—</span>");
+    }
+
+    @Test
     public void detailPage_hidesBuildZeroForManualStatusUpdate(JenkinsRule j) throws Exception {
         TestCaseService service = TestCaseService.get();
         TestCase tc = service.createTestCase(

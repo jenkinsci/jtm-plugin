@@ -3,6 +3,7 @@ package io.jenkins.plugins.jtm.pipeline.steps;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.google.common.collect.ImmutableSet;
+import hudson.AbortException;
 import hudson.FilePath;
 import hudson.model.Run;
 import hudson.model.TaskListener;
@@ -137,7 +138,7 @@ public final class PublishResultsStep extends Step implements Serializable {
             FilePath resultsFilePath = workspace.child(step.resultsFile);
             if (!resultsFilePath.exists()) {
                 String msg = logPrefix + " ✗ Results file not found: " + step.resultsFile;
-                if (step.failOnParseError) throw new RuntimeException(msg);
+                if (step.failOnParseError) throw new AbortException(msg);
                 listener.getLogger().println(msg);
                 return null;
             }
@@ -151,7 +152,7 @@ public final class PublishResultsStep extends Step implements Serializable {
                 payload = mapper.readValue(json, ResultsPayload.class);
             } catch (Exception e) {
                 String msg = logPrefix + " ✗ Failed to parse results file: " + e.getMessage();
-                if (step.failOnParseError) throw new RuntimeException(msg, e);
+                if (step.failOnParseError) throw new AbortException(msg);
                 listener.getLogger().println(msg);
                 return null;
             }
@@ -183,7 +184,7 @@ public final class PublishResultsStep extends Step implements Serializable {
                     TestCaseResult.TestResultStatus status;
                     try {
                         status = TestCaseResult.TestResultStatus.valueOf(
-                            entry.status.toUpperCase());
+                            entry.status.toUpperCase(Locale.ROOT));
                     } catch (Exception e) {
                         listener.getLogger().println(
                             logPrefix + " ⚠ Unknown status '" + entry.status +
@@ -259,7 +260,7 @@ public final class PublishResultsStep extends Step implements Serializable {
             listener.getLogger().printf(
                 "%s ✓ Published %d results to run %s%n", logPrefix,
                 run.getTotalCount(), run.getId());
-            listener.getLogger().printf(
+            listener.getLogger().printf(Locale.ROOT,
                 "%s   Pass Rate: %.1f%% | Passed: %d | Failed: %d | Blocked: %d%n",
                 logPrefix, run.getPassRate(), run.getPassedCount(),
                 run.getFailedCount(), run.getBlockedCount());

@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -34,9 +35,21 @@ public class TestCaseResultTest {
         TestCaseResult r = new TestCaseResult("TC-1", TestCaseResult.TestResultStatus.PASSED, 999);
         assertThat(r.getDurationFormatted()).isEqualTo("999ms");
         r.setDurationMs(1500);
-        assertThat(r.getDurationFormatted()).matches("1[.,]50s");
+        assertThat(r.getDurationFormatted()).isEqualTo("1.50s");
         r.setDurationMs(61_500);
-        assertThat(r.getDurationFormatted()).matches("1m 1[.,]5s");
+        assertThat(r.getDurationFormatted()).isEqualTo("1m 1.5s");
+    }
+
+    @Test
+    public void durationFormatted_ignoresDefaultLocale() {
+        Locale saved = Locale.getDefault();
+        try {
+            Locale.setDefault(Locale.GERMANY);
+            TestCaseResult r = new TestCaseResult("TC-1", TestCaseResult.TestResultStatus.PASSED, 1500);
+            assertThat(r.getDurationFormatted()).isEqualTo("1.50s");
+        } finally {
+            Locale.setDefault(saved);
+        }
     }
 
     @Test

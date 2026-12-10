@@ -39,12 +39,16 @@
             <input type="hidden" name="format" value="pdf"/>
             <button type="submit" class="jenkins-button jenkins-button--primary">Export PDF</button>
           </form>
-          <a href="${rootURL}/jtm/exportBranding" class="jenkins-button jenkins-button--tertiary">Branding…</a>
-          <form method="POST" action="${rootURL}/jtm/runs/${run.id}/deleteRun" class="jtm-run-delete-form jtm-confirm-submit"
-                data-confirm-message="Delete this test run permanently?">
-            <input type="hidden" name="${h.getCrumbRequestField()}" value="${h.getCrumb(request)}"/>
-            <button type="submit" class="jenkins-button jenkins-!-destructive-color">Delete run</button>
-          </form>
+          <j:if test="${it.canAdmin()}">
+            <a href="${rootURL}/jtm/exportBranding" class="jenkins-button jenkins-button--tertiary">Branding…</a>
+          </j:if>
+          <j:if test="${it.canExecute()}">
+            <form method="POST" action="${rootURL}/jtm/runs/${run.id}/deleteRun" class="jtm-run-delete-form jtm-confirm-submit"
+                  data-confirm-message="Delete this test run permanently?">
+              <input type="hidden" name="${h.getCrumbRequestField()}" value="${h.getCrumb(request)}"/>
+              <button type="submit" class="jenkins-button jenkins-!-destructive-color">Delete run</button>
+            </form>
+          </j:if>
         </div>
       </header>
 
@@ -193,12 +197,14 @@
                         </div>
                       </j:if>
                     </form>
+                    <j:if test="${it.canExecute()}">
                     <form method="POST" action="${rootURL}/jtm/runs/${run.id}/removeLinked" class="jtm-unlink-form-inline jtm-confirm-submit"
                           data-confirm-message="Remove this test case from the run?">
                       <input type="hidden" name="${h.getCrumbRequestField()}" value="${h.getCrumb(request)}"/>
                       <input type="hidden" name="testCaseId" value="${row.testCaseId}"/>
                       <button type="submit" class="jenkins-button jtm-remove-x" title="Remove from run" aria-label="Remove from run">×</button>
                     </form>
+                    </j:if>
                     </div>
                     <j:if test="${!row.pending and row.result.failure}">
                       <div class="jtm-case-triage">

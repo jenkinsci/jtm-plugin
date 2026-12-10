@@ -85,17 +85,10 @@
         .jtm-muted { color: var(--text-color-secondary); font-size: 13px; }
         .jtm-small { font-size: 12px; }
         .jtm-mono { font-family: var(--font-family-mono); font-size: 12px; }
-        .jtm-badge { display:inline-block; padding:3px 9px; border-radius:999px; font-size:10px; font-weight:700; letter-spacing:0.03em; text-transform:uppercase; }
-        .jtm-badge--PASSED  { background: color-mix(in srgb, var(--green, #22c55e) 15%, transparent);  color: var(--green, #16a34a); }
-        .jtm-badge--FAILED  { background: color-mix(in srgb, var(--red, #ef4444) 15%, transparent);  color: var(--red, #dc2626); }
-        .jtm-badge--BLOCKED { background: color-mix(in srgb, var(--orange, #f59e0b) 15%, transparent); color: var(--orange, #d97706); }
-        .jtm-badge--PENDING, .jtm-badge--RUNNING { background: color-mix(in srgb, var(--text-color-secondary, #6b7280) 12%, transparent); color: var(--text-color-secondary, #6b7280); }
-        .jtm-badge--PARTIAL { background: color-mix(in srgb, var(--blue, #3b82f6) 12%, transparent); color: var(--blue, #2563eb); }
-        .jtm-badge--ABORTED { background: color-mix(in srgb, var(--text-color-secondary, #6b7280) 20%, transparent); color: var(--text-color-secondary, #4b5563); }
         .jtm-res--PASSED { background: color-mix(in srgb, var(--green, #22c55e) 15%, transparent); color: var(--green, #16a34a); font-size:10px; }
         .jtm-res--FAILED { background: color-mix(in srgb, var(--red, #ef4444) 15%, transparent); color: var(--red, #dc2626); font-size:10px; }
         .jtm-res--BLOCKED { background: color-mix(in srgb, var(--orange, #f59e0b) 15%, transparent); color: var(--orange, #d97706); font-size:10px; }
-        .jtm-res--SKIPPED { background: color-mix(in srgb, var(--text-color-secondary, #6b7280) 12%, transparent); color: var(--text-color-secondary, #6b7280); font-size:10px; }
+        .jtm-res--SKIPPED { background: color-mix(in srgb, var(--cyan, #06b6d4) 15%, transparent); color: var(--cyan, #0891b2); font-size:10px; }
         .jtm-res--FALSE_POSITIVE { background: color-mix(in srgb, var(--purple, #8b5cf6) 15%, transparent); color: var(--purple, #6d28d9); font-size:10px; }
         .jtm-res--PENDING { background: color-mix(in srgb, var(--text-color-secondary, #6b7280) 12%, transparent); color: var(--text-color-secondary, #6b7280); font-size:10px; }
         .jtm-run-cases-table { table-layout: fixed; width: 100%; }
