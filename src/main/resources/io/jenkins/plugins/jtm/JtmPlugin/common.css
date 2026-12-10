@@ -212,3 +212,9 @@
   .jtm-stats-grid { grid-template-columns: 1fr; }
   .jtm-filter-bar { flex-direction: column; align-items: stretch; }
 }
+
+/* The 3D test facility needs a mouse (pointer lock) and a keyboard: no entry
+   points on touch-only devices (phones, tablets without a mouse). */
+@media not (any-pointer: fine) {
+  .jtm-open-3d { display: none !important; }
+}
