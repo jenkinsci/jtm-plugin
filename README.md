@@ -52,9 +52,9 @@ Most teams keep test cases in spreadsheets, wikis or an expensive separate tool 
 
 ![Failure analysis in a test run: details with screenshots, stack trace and output, and a cause note with a linked ticket](docs/images/run-detail-analysis.png)
 
-**3D test facility** *(experimental)* — walk through a test run: open the map, jump to a failure, read its screenshot and error, and write the cause. The note is saved in JTM.
+**3D test facility** *(experimental)* — walk through a test run: step through the gate of a run, follow the corridor into the sector of a failed test, read its screenshot and error at the terminal, and write the cause. The note is saved in JTM. Then fly to the next failure, or open the map.
 
-![The 3D test facility: walking from the hub to a failed checkout test, opening its diagnostics with screenshot, and noting the cause with a ticket link](docs/images/facility3d-demo.gif)
+![The 3D test facility: from the run archive through the gate of run #88, across the hub and the main corridor into the UI Testing sector, to the terminal of a failed checkout test; its diagnostics with screenshot, a note with a ticket link, a flight to the next failure and the map](docs/images/facility3d-demo.gif)
 
 **Reports** — one click turns a test run into an HTML or PDF document for release sign-off.
 
