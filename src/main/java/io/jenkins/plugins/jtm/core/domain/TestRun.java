@@ -179,12 +179,22 @@ public final class TestRun implements Serializable {
     public long getFalsePositiveCount() { return countByStatus(TestCaseResult.TestResultStatus.FALSE_POSITIVE); }
 
     public Optional<TestCaseResult> getResultFor(String testCaseId) {
-        return results.stream().filter(r -> r.getTestCaseId().equals(testCaseId)).findFirst();
+        // Null-safe: the testruns API accepts results without testCaseId
+        return results.stream().filter(r -> testCaseId != null && testCaseId.equals(r.getTestCaseId())).findFirst();
     }
 
+    /**
+     * Adds or replaces the result of a test case. A replacement without triage
+     * keeps the previous triage (re-published results, manual status changes):
+     * an analysis must not get lost because a result is written again.
+     */
     public void addResult(TestCaseResult result) {
-        results.removeIf(r -> r.getTestCaseId().equals(result.getTestCaseId()));
-        results.add(Objects.requireNonNull(result));
+        Objects.requireNonNull(result);
+        getResultFor(result.getTestCaseId())
+            .filter(prev -> prev != result && prev.hasTriage() && !result.hasTriage())
+            .ifPresent(result::copyTriageFrom);
+        results.removeIf(r -> java.util.Objects.equals(r.getTestCaseId(), result.getTestCaseId()));
+        results.add(result);
     }
 
     // ── Getters / Setters ─────────────────────────────────────────────────────

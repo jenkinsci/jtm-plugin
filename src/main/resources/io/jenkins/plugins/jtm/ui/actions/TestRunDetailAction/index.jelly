@@ -24,6 +24,11 @@
           <h1 class="jtm-run-detail-hero__title">${run.name}</h1>
         </div>
         <div class="jtm-run-detail-actions">
+          <j:if test="${it.facility3dEnabled}">
+            <a href="${rootURL}/jtm/runs/${run.id}/3d/" class="jenkins-button jtm-open-3d"
+               title="Walk through this run in the 3D test facility (experimental)">
+              <l:icon src="symbol-cube-outline plugin-ionicons-api"/>Open in 3D</a>
+          </j:if>
           <form method="POST" action="${rootURL}/jtm/runs/${run.id}/export" class="jtm-run-action-form">
             <input type="hidden" name="${h.getCrumbRequestField()}" value="${h.getCrumb(request)}"/>
             <input type="hidden" name="format" value="html"/>
@@ -84,6 +89,16 @@
             <span class="jtm-run-stat__label">Blocked</span>
             <span class="jtm-run-stat__value jtm-run-stat__value--blocked">${run.blockedCount}</span>
           </div>
+          <j:if test="${it.failureCount > 0}">
+            <div class="jtm-run-stat" title="Failed / blocked results that are investigated or resolved">
+              <span class="jtm-run-stat__label">Analysed</span>
+              <span class="jtm-run-stat__value jtm-run-stat__value--triage"><span data-jtm-triaged="">${it.triagedFailureCount}</span>/${it.failureCount}</span>
+            </div>
+            <div class="jtm-run-stat" title="Causes to look at: failures with the same error message count once">
+              <span class="jtm-run-stat__label">Distinct errors</span>
+              <span class="jtm-run-stat__value" data-jtm-distinct-errors="">${it.distinctErrorCount}</span>
+            </div>
+          </j:if>
           <j:if test="${it.linkedCaseRowsCount > 0}">
             <div class="jtm-run-stat">
               <span class="jtm-run-stat__label">Pending (linked)</span>
@@ -97,7 +112,14 @@
       <j:if test="${it.linkedCaseRowsCount > 0}">
         <section class="jtm-run-section jtm-linked-matrix" aria-labelledby="jtm-run-linked-h">
           <div class="jtm-run-section__head">
-            <h2 id="jtm-run-linked-h" class="jtm-run-section__title">Test cases in this run</h2>
+            <div class="jtm-run-results-wrap__head">
+              <h2 id="jtm-run-linked-h" class="jtm-run-section__title">Test cases in this run</h2>
+              <j:if test="${it.failureCount > 0}">
+                <button type="button" class="jenkins-button jtm-triage-report"
+                        data-report-url="${rootURL}/jtm/runs/${run.id}/triageReport"
+                        title="Analysis of all failures, grouped by error, as Markdown for a ticket or chat">Copy analysis report</button>
+              </j:if>
+            </div>
             <p class="jtm-run-section__desc">Set the outcome for each linked test case. Only cases linked to this run appear here.</p>
           </div>
           <div class="jtm-run-section__body">
@@ -178,6 +200,17 @@
                       <button type="submit" class="jenkins-button jtm-remove-x" title="Remove from run" aria-label="Remove from run">×</button>
                     </form>
                     </div>
+                    <j:if test="${!row.pending and row.result.failure}">
+                      <div class="jtm-case-triage">
+                        <j:set var="r" value="${row.result}"/>
+                        <j:if test="${r.errorMessage != null}">
+                          <div class="jtm-triage-error" title="${r.errorMessage}">${r.errorMessage}</div>
+                        </j:if>
+                        <st:include page="result-details.jelly"/>
+                        <span class="jtm-case-comment-label">Analysis</span>
+                        <st:include page="triage-form.jelly"/>
+                      </div>
+                    </j:if>
                     <details class="jtm-step-details">
                       <summary>Steps</summary>
                       <j:choose>
@@ -299,7 +332,14 @@
 
         <j:if test="${run.totalCount > 0}">
           <div class="jtm-run-results-wrap">
-          <h3 class="jtm-run-results-wrap__title">Results in this run</h3>
+          <div class="jtm-run-results-wrap__head">
+            <h3 class="jtm-run-results-wrap__title">Results in this run</h3>
+            <j:if test="${it.failureCount > 0}">
+              <button type="button" class="jenkins-button jtm-triage-report"
+                      data-report-url="${rootURL}/jtm/runs/${run.id}/triageReport"
+                      title="Analysis of all failures, grouped by error, as Markdown for a ticket or chat">Copy analysis report</button>
+            </j:if>
+          </div>
           <table class="jenkins-table sortable jtm-run-results-table">
             <thead>
               <tr>
@@ -307,17 +347,31 @@
                 <th>Status</th>
                 <th>Duration</th>
                 <th>Comment</th>
+                <j:if test="${it.failureCount > 0}"><th>Analysis</th></j:if>
               </tr>
             </thead>
             <tbody>
               <j:forEach var="r" items="${run.results}">
-                <tr>
+                <tr data-error-group="${it.getSameErrorGroup(r)}">
                   <td>
                     <a href="${rootURL}/jtm/testcases/${r.testCaseId}/" class="jtm-mono">${r.testCaseId}</a>
                   </td>
                   <td><span class="jtm-badge jtm-res--${r.status}">${r.status}</span></td>
                   <td>${r.durationFormatted}</td>
-                  <td class="jtm-small">${r.comment}</td>
+                  <td class="jtm-small">
+                    ${r.comment}
+                    <j:if test="${r.failure and r.errorMessage != null}">
+                      <div class="jtm-triage-error" title="${r.errorMessage}">${r.errorMessage}</div>
+                    </j:if>
+                    <j:if test="${r.failure}"><st:include page="result-details.jelly"/></j:if>
+                  </td>
+                  <j:if test="${it.failureCount > 0}">
+                    <td class="jtm-triage-cell" data-sort="${r.failure ? r.triageStateOrDefault : 'Z'}">
+                      <j:if test="${r.failure}">
+                        <st:include page="triage-form.jelly"/>
+                      </j:if>
+                    </td>
+                  </j:if>
                 </tr>
               </j:forEach>
             </tbody>

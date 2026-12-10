@@ -1,0 +1,30 @@
+{
+  "name": "jtm-3d-facility",
+  "private": true,
+  "version": "0.1.0",
+  "description": "JTM 3D Mode \u2013 Test Facility (standalone experimental prototype)",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "build:plugin": "tsc --noEmit && vite build --mode plugin",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "sample-data": "node scripts/generate-sample-data.mjs",
+    "smoke": "npm run build && node scripts/smoke.mjs",
+    "seed-jtm": "node scripts/seed-jtm.mjs",
+    "e2e-jtm": "node scripts/e2e-jtm.mjs"
+  },
+  "dependencies": {
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.187.0",
+    "playwright": "1.58.2",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
+  }
+}

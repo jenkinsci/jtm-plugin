@@ -207,12 +207,21 @@ public final class JtmImportJUnitRecorder extends Notifier implements SimpleBuil
         if (!parsed.getLinkedCaseIds().isEmpty()) {
             runService.appendLinkedTestCases(targetRun.getId(), new ArrayList<>(parsed.getLinkedCaseIds()), "postbuild");
         }
-        for (TestCaseResult r : parsed.getResults()) {
+        WorkspaceAttachments copier = new WorkspaceAttachments(workspace, listener.getLogger(), logPrefix);
+        int attached = 0;
+        for (JUnitXmlImportParser.ImportedCase c : parsed.getCases()) {
+            TestCaseResult r = c.getResult();
+            if (!c.getAttachmentPaths().isEmpty() && StringUtils.isNotBlank(r.getTestCaseId())) {
+                r.setAttachments(copier.copy(xml.getParent(), targetRun.getId(), r.getTestCaseId(),
+                    c.getAttachmentPaths()));
+                attached += r.getAttachments().size();
+            }
             runService.addResult(targetRun.getId(), r, true);
         }
 
         listener.getLogger().println(logPrefix + " Imported " + parsed.getResults().size()
-            + " results into run " + targetRun.getId() + " (created cases: " + createdCases + ")");
+            + " results into run " + targetRun.getId() + " (created cases: " + createdCases
+            + (attached > 0 ? ", attachments: " + attached : "") + ")");
         return true;
     }
 

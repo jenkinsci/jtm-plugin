@@ -1,0 +1,289 @@
+[
+  {
+    "id": "shop-backend-main-413",
+    "name": "On-demand regression",
+    "jobName": "shop-backend/main",
+    "buildNumber": 413,
+    "branch": "main",
+    "environment": "staging-eu",
+    "status": "RUNNING",
+    "startedAt": "2026-12-04T14:00:05Z",
+    "counts": {
+      "total": 4,
+      "passed": 1,
+      "failed": 1,
+      "skipped": 0,
+      "pending": 2
+    }
+  },
+  {
+    "id": "shop-backend-feature-vat-rounding-12",
+    "name": "Branch verification",
+    "jobName": "shop-backend/feature-vat-rounding",
+    "buildNumber": 12,
+    "branch": "feature/vat-rounding",
+    "environment": "staging-eu",
+    "status": "PASSED",
+    "startedAt": "2026-12-04T09:31:40Z",
+    "finishedAt": "2026-12-04T09:32:10.938Z",
+    "counts": {
+      "total": 4,
+      "passed": 4,
+      "failed": 0,
+      "skipped": 0,
+      "pending": 0
+    }
+  },
+  {
+    "id": "shop-platform-nightly-full-88",
+    "name": "Full regression (all suites)",
+    "jobName": "shop-platform/nightly-full",
+    "buildNumber": 88,
+    "branch": "main",
+    "environment": "staging-eu",
+    "status": "FAILED",
+    "startedAt": "2026-12-04T03:30:02Z",
+    "finishedAt": "2026-12-04T03:37:44.255Z",
+    "counts": {
+      "total": 227,
+      "passed": 202,
+      "failed": 22,
+      "skipped": 3,
+      "pending": 0
+    }
+  },
+  {
+    "id": "shop-backend-main-412",
+    "name": "Nightly regression",
+    "jobName": "shop-backend/main",
+    "buildNumber": 412,
+    "branch": "main",
+    "environment": "staging-eu",
+    "status": "FAILED",
+    "startedAt": "2026-12-04T02:00:13Z",
+    "finishedAt": "2026-12-04T02:01:45.407Z",
+    "counts": {
+      "total": 4,
+      "passed": 1,
+      "failed": 3,
+      "skipped": 0,
+      "pending": 0
+    }
+  },
+  {
+    "id": "shop-backend-feature-vat-rounding-11",
+    "name": "Branch verification",
+    "jobName": "shop-backend/feature-vat-rounding",
+    "buildNumber": 11,
+    "branch": "feature/vat-rounding",
+    "environment": "staging-eu",
+    "status": "FAILED",
+    "startedAt": "2026-12-03T16:12:02Z",
+    "finishedAt": "2026-12-03T16:12:32.945Z",
+    "counts": {
+      "total": 4,
+      "passed": 3,
+      "failed": 1,
+      "skipped": 0,
+      "pending": 0
+    }
+  },
+  {
+    "id": "shop-platform-nightly-full-87",
+    "name": "Full regression (all suites)",
+    "jobName": "shop-platform/nightly-full",
+    "buildNumber": 87,
+    "branch": "main",
+    "environment": "staging-eu",
+    "status": "FAILED",
+    "startedAt": "2026-12-03T03:30:04Z",
+    "finishedAt": "2026-12-03T03:36:59.589Z",
+    "counts": {
+      "total": 227,
+      "passed": 215,
+      "failed": 12,
+      "skipped": 0,
+      "pending": 0
+    }
+  },
+  {
+    "id": "shop-backend-main-411",
+    "name": "Nightly regression",
+    "jobName": "shop-backend/main",
+    "buildNumber": 411,
+    "branch": "main",
+    "environment": "staging-eu",
+    "status": "FAILED",
+    "startedAt": "2026-12-03T02:00:09Z",
+    "finishedAt": "2026-12-03T02:00:39.945Z",
+    "counts": {
+      "total": 4,
+      "passed": 3,
+      "failed": 1,
+      "skipped": 0,
+      "pending": 0
+    }
+  },
+  {
+    "id": "shop-platform-nightly-full-86",
+    "name": "Full regression (all suites)",
+    "jobName": "shop-platform/nightly-full",
+    "buildNumber": 86,
+    "branch": "main",
+    "environment": "staging-eu",
+    "status": "FAILED",
+    "startedAt": "2026-12-02T03:30:01Z",
+    "finishedAt": "2026-12-02T03:36:33.242Z",
+    "counts": {
+      "total": 227,
+      "passed": 224,
+      "failed": 3,
+      "skipped": 0,
+      "pending": 0
+    }
+  },
+  {
+    "id": "shop-backend-main-410",
+    "name": "Nightly regression",
+    "jobName": "shop-backend/main",
+    "buildNumber": 410,
+    "branch": "main",
+    "environment": "staging-eu",
+    "status": "FAILED",
+    "startedAt": "2026-12-02T02:00:11Z",
+    "finishedAt": "2026-12-02T02:01:43.407Z",
+    "counts": {
+      "total": 4,
+      "passed": 1,
+      "failed": 3,
+      "skipped": 0,
+      "pending": 0
+    }
+  },
+  {
+    "id": "shop-backend-main-409",
+    "name": "Nightly regression",
+    "jobName": "shop-backend/main",
+    "buildNumber": 409,
+    "branch": "main",
+    "environment": "staging-eu",
+    "status": "PASSED",
+    "startedAt": "2026-12-01T02:00:07Z",
+    "finishedAt": "2026-12-01T02:00:37.938Z",
+    "counts": {
+      "total": 4,
+      "passed": 4,
+      "failed": 0,
+      "skipped": 0,
+      "pending": 0
+    }
+  },
+  {
+    "id": "shop-backend-main-408",
+    "name": "Nightly regression",
+    "jobName": "shop-backend/main",
+    "buildNumber": 408,
+    "branch": "main",
+    "environment": "staging-eu",
+    "status": "PASSED",
+    "startedAt": "2026-11-30T02:00:12Z",
+    "finishedAt": "2026-11-30T02:00:42.938Z",
+    "counts": {
+      "total": 4,
+      "passed": 4,
+      "failed": 0,
+      "skipped": 0,
+      "pending": 0
+    }
+  },
+  {
+    "id": "shop-backend-main-407",
+    "name": "Nightly regression",
+    "jobName": "shop-backend/main",
+    "buildNumber": 407,
+    "branch": "main",
+    "environment": "staging-eu",
+    "status": "FAILED",
+    "startedAt": "2026-11-29T02:00:10Z",
+    "finishedAt": "2026-11-29T02:01:12.968Z",
+    "counts": {
+      "total": 4,
+      "passed": 3,
+      "failed": 1,
+      "skipped": 0,
+      "pending": 0
+    }
+  },
+  {
+    "id": "shop-backend-main-406",
+    "name": "Nightly regression",
+    "jobName": "shop-backend/main",
+    "buildNumber": 406,
+    "branch": "main",
+    "environment": "staging-eu",
+    "status": "PASSED",
+    "startedAt": "2026-11-28T02:00:08Z",
+    "finishedAt": "2026-11-28T02:00:38.938Z",
+    "counts": {
+      "total": 4,
+      "passed": 4,
+      "failed": 0,
+      "skipped": 0,
+      "pending": 0
+    }
+  },
+  {
+    "id": "shop-backend-main-405",
+    "name": "Nightly regression",
+    "jobName": "shop-backend/main",
+    "buildNumber": 405,
+    "branch": "main",
+    "environment": "staging-eu",
+    "status": "PASSED",
+    "startedAt": "2026-11-27T02:00:14Z",
+    "finishedAt": "2026-11-27T02:00:44.938Z",
+    "counts": {
+      "total": 4,
+      "passed": 4,
+      "failed": 0,
+      "skipped": 0,
+      "pending": 0
+    }
+  },
+  {
+    "id": "shop-backend-main-404",
+    "name": "Nightly regression",
+    "jobName": "shop-backend/main",
+    "buildNumber": 404,
+    "branch": "main",
+    "environment": "staging-eu",
+    "status": "ABORTED",
+    "startedAt": "2026-11-26T02:00:06Z",
+    "finishedAt": "2026-11-26T02:00:27.067Z",
+    "counts": {
+      "total": 4,
+      "passed": 2,
+      "failed": 0,
+      "skipped": 2,
+      "pending": 0
+    }
+  },
+  {
+    "id": "shop-backend-main-403",
+    "name": "Nightly regression",
+    "jobName": "shop-backend/main",
+    "buildNumber": 403,
+    "branch": "main",
+    "environment": "staging-eu",
+    "status": "PASSED",
+    "startedAt": "2026-11-25T02:00:10Z",
+    "finishedAt": "2026-11-25T02:00:40.938Z",
+    "counts": {
+      "total": 4,
+      "passed": 4,
+      "failed": 0,
+      "skipped": 0,
+      "pending": 0
+    }
+  }
+]

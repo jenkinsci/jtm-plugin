@@ -1,0 +1,52 @@
+{
+  "id": "shop-backend-feature-vat-rounding-11",
+  "name": "Branch verification",
+  "jobName": "shop-backend/feature-vat-rounding",
+  "buildNumber": 11,
+  "branch": "feature/vat-rounding",
+  "commitId": "6a1d8a4",
+  "environment": "staging-eu",
+  "status": "FAILED",
+  "startedAt": "2026-12-03T16:12:02Z",
+  "finishedAt": "2026-12-03T16:12:32.945Z",
+  "results": [
+    {
+      "testCaseId": "TC-101",
+      "name": "OrderApiTest.createOrder_returns201",
+      "group": "API Testing",
+      "status": "PASSED",
+      "durationMs": 412,
+      "history": []
+    },
+    {
+      "testCaseId": "TC-117",
+      "name": "PaymentApiTest.capturePayment_returns200",
+      "group": "API Testing",
+      "status": "PASSED",
+      "durationMs": 655,
+      "history": []
+    },
+    {
+      "testCaseId": "TC-311",
+      "name": "CheckoutE2ETest.guestCheckout_showsOrderConfirmation",
+      "group": "UI Testing",
+      "status": "PASSED",
+      "durationMs": 9840,
+      "history": []
+    },
+    {
+      "testCaseId": "TC-204",
+      "name": "InvoiceCalculationTest.totalIncludesVat",
+      "group": "Integration Testing",
+      "status": "FAILED",
+      "durationMs": 38,
+      "summary": "Invoice total is off by one cent – VAT is rounded per line item instead of on the invoice total.",
+      "expected": "119.00",
+      "actual": "118.99",
+      "errorMessage": "expected: <119.00> but was: <118.99>",
+      "stackTrace": "org.opentest4j.AssertionFailedError: expected: <119.00> but was: <118.99>\n\tat org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)\n\tat org.junit.jupiter.api.AssertEquals.failNotEqual(AssertEquals.java:197)\n\tat org.junit.jupiter.api.Assertions.assertEquals(Assertions.java:1145)\n\tat com.example.shop.billing.InvoiceCalculationTest.totalIncludesVat(InvoiceCalculationTest.java:42)",
+      "log": "02:05:02.118 DEBUG line[0] net=33.61 vat=6.39\n02:05:02.118 DEBUG line[1] net=33.61 vat=6.39\n02:05:02.119 DEBUG line[2] net=32.79 vat=6.20\n02:05:02.119 DEBUG total=118.99",
+      "history": []
+    }
+  ]
+}

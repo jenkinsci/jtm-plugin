@@ -9,6 +9,8 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Parses JUnit XML reports into {@link TestCaseResult} rows for JTM import.
@@ -17,24 +19,43 @@ public final class JUnitXmlImportParser {
 
     private JUnitXmlImportParser() {}
 
+    /** Test output kept per result: the end, where failures usually are. */
+    static final int MAX_OUTPUT_CHARS = 64 * 1024;
+    private static final int MAX_MESSAGE_CHARS = 2000;
+    private static final int MAX_MESSAGE_LINES = 20;
+    /** JUnit attachments convention, also written by Playwright's JUnit reporter. */
+    private static final Pattern ATTACHMENT = Pattern.compile("\\[\\[ATTACHMENT\\|([^\\]\\r\\n]+)\\]\\]");
+    /** "at com.x.Y.z(Y.java:12)", "at Object.<anonymous> (/w/x.spec.ts:3:5)". */
+    private static final Pattern STACK_FRAME = Pattern.compile("^\\s+at\\s.*");
+    /** Playwright code frame: "   12 |   await page…", "> 13 |   expect…", "     |     ^". */
+    private static final Pattern CODE_FRAME = Pattern.compile("^\\s*>?\\s*\\d*\\s+\\|.*");
+    /** Playwright header: "  1) [chromium] › cart.spec.ts:12:5 › adds item ───". */
+    private static final Pattern PW_HEADER = Pattern.compile("^\\s*\\d+\\) \\[.*\\] › .*");
+
     public static final class ImportedCase {
         private final String caseIdentifier;
         private final String displayTitle; // "name" from junit testcase (keeps spaces/umlauts)
         private final String projectScope;
         private final boolean explicitIdProvided;
         private final TestCaseResult result;
+        private final List<String> attachmentPaths;
 
         private ImportedCase(String caseIdentifier,
                               String displayTitle,
                               String projectScope,
                               boolean explicitIdProvided,
-                              TestCaseResult result) {
+                              TestCaseResult result,
+                              List<String> attachmentPaths) {
             this.caseIdentifier = caseIdentifier;
             this.displayTitle = displayTitle;
             this.projectScope = projectScope;
             this.explicitIdProvided = explicitIdProvided;
             this.result = result;
+            this.attachmentPaths = attachmentPaths;
         }
+
+        /** Paths named by {@code [[ATTACHMENT|…]]} lines in the test output, as written. */
+        public List<String> getAttachmentPaths() { return attachmentPaths; }
 
         public String getCaseIdentifier() { return caseIdentifier; }
         public String getDisplayTitle() { return displayTitle; }
@@ -112,14 +133,30 @@ public final class JUnitXmlImportParser {
             long durationMs = parseDurationMs(el.getAttribute("time"));
             TestCaseResult r = new TestCaseResult(caseId, status, durationMs);
             r.setExecutedBy("postbuild");
-            if (status == TestCaseResult.TestResultStatus.FAILED) {
-                r.setErrorMessage(firstChildText(el, "failure"));
-            } else if (status == TestCaseResult.TestResultStatus.BLOCKED) {
-                r.setErrorMessage(firstChildText(el, "error"));
+            if (status == TestCaseResult.TestResultStatus.FAILED || status == TestCaseResult.TestResultStatus.BLOCKED) {
+                var problem = (org.w3c.dom.Element) el.getElementsByTagName(
+                    status == TestCaseResult.TestResultStatus.FAILED ? "failure" : "error").item(0);
+                String[] split = splitFailure(problem.getAttribute("message"), problem.getTextContent());
+                r.setErrorMessage(split[0]);
+                r.setStackTrace(split[1]);
             } else if (status == TestCaseResult.TestResultStatus.SKIPPED) {
                 r.setComment("skipped");
             }
-            cases.add(new ImportedCase(caseIdentifier, name, projectScope, explicitId, r));
+            // Output and files only where someone will look: failures (keeps runs small)
+            List<String> attachments = new ArrayList<>();
+            if (r.isFailure()) {
+                String out = firstChildText(el, "system-out");
+                String err = firstChildText(el, "system-err");
+                r.setSystemOut(tail(withoutAttachmentLines(out)));
+                r.setSystemErr(tail(withoutAttachmentLines(err)));
+                attachments.addAll(attachmentPaths(out));
+                for (String a : attachmentPaths(err)) {
+                    if (!attachments.contains(a)) {
+                        attachments.add(a);
+                    }
+                }
+            }
+            cases.add(new ImportedCase(caseIdentifier, name, projectScope, explicitId, r, attachments));
         }
         return new ParseResult(cases, fallbackProjectScope);
     }
@@ -180,6 +217,75 @@ public final class JUnitXmlImportParser {
         } catch (NumberFormatException e) {
             return 0L;
         }
+    }
+
+    /**
+     * Error message and stack trace of a {@code <failure>} / {@code <error>}.
+     * The message is the body up to the first stack or code frame (Playwright's
+     * header line dropped), so results with the same cause share it – the
+     * {@code message} attribute only when the body is empty (Playwright puts the
+     * test location there, not the error). The stack trace is the whole body.
+     *
+     * @return {message, stackTrace}, each may be null
+     */
+    static String[] splitFailure(String messageAttr, String body) {
+        String text = body == null ? "" : body.replace("\r\n", "\n").strip();
+        if (text.isEmpty()) {
+            return new String[] {StringUtils.trimToNull(messageAttr), null};
+        }
+        List<String> lines = new ArrayList<>();
+        int chars = 0;
+        for (String line : text.split("\n")) {
+            if (lines.isEmpty() && (line.isBlank() || PW_HEADER.matcher(line).matches())) {
+                continue;
+            }
+            if (STACK_FRAME.matcher(line).matches() || CODE_FRAME.matcher(line).matches()
+                || lines.size() >= MAX_MESSAGE_LINES || chars >= MAX_MESSAGE_CHARS) {
+                break;
+            }
+            lines.add(line.strip());
+            chars += line.length();
+        }
+        String message = StringUtils.trimToNull(String.join("\n", lines).replaceAll("\n{3,}", "\n\n"));
+        if (message == null) {
+            message = StringUtils.trimToNull(messageAttr);
+        } else if (message.length() > MAX_MESSAGE_CHARS) {
+            message = message.substring(0, MAX_MESSAGE_CHARS - 1) + "…";
+        }
+        String stack = text.equals(message) ? null : text;
+        return new String[] {message, stack};
+    }
+
+    /** The end of a long output, marked as cut. */
+    static String tail(String output) {
+        if (output == null || output.length() <= MAX_OUTPUT_CHARS) {
+            return output;
+        }
+        int cut = output.length() - MAX_OUTPUT_CHARS;
+        return "… (" + cut + " characters cut)\n" + output.substring(cut);
+    }
+
+    /** The output without {@code [[ATTACHMENT|…]]} lines (the files are shown as attachments); null if nothing is left. */
+    static String withoutAttachmentLines(String output) {
+        if (output == null) {
+            return null;
+        }
+        return StringUtils.trimToNull(output.replaceAll("(?m)^[ \\t]*\\[\\[ATTACHMENT\\|[^\\]\\r\\n]+\\]\\][ \\t]*(\\r?\\n|$)", ""));
+    }
+
+    static List<String> attachmentPaths(String output) {
+        List<String> paths = new ArrayList<>();
+        if (output == null) {
+            return paths;
+        }
+        Matcher m = ATTACHMENT.matcher(output);
+        while (m.find()) {
+            String p = m.group(1).trim();
+            if (!p.isEmpty() && !paths.contains(p)) {
+                paths.add(p);
+            }
+        }
+        return paths;
     }
 
     private static String firstChildText(org.w3c.dom.Element el, String tag) {

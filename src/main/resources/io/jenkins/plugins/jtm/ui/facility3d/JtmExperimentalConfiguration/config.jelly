@@ -1,0 +1,14 @@
+<?jelly escape-by-default='true'?>
+<j:jelly xmlns:j="jelly:core" xmlns:f="/lib/form">
+  <f:section title="JTM – experimental features">
+    <f:entry field="facility3d">
+      <f:checkbox title="3D test facility"/>
+    </f:entry>
+    <f:description>
+      Walk through test runs in 3D and record the failure analysis there.
+      Shows <em>Open in 3D</em> on every test run and <em>3D archive</em> on the test run list
+      (<code>/jtm/3d/</code>, <code>/jtm/runs/&lt;id&gt;/3d/</code>).
+      Experimental: may change or disappear without notice. Needs WebGL in the browser.
+    </f:description>
+  </f:section>
+</j:jelly>

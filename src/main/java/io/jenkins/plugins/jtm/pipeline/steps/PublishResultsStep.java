@@ -11,6 +11,7 @@ import io.jenkins.plugins.jtm.core.domain.*;
 import io.jenkins.plugins.jtm.core.service.TestCaseService;
 import io.jenkins.plugins.jtm.persistence.JtmStore;
 import io.jenkins.plugins.jtm.pipeline.JtmPublishedRunAction;
+import io.jenkins.plugins.jtm.postbuild.WorkspaceAttachments;
 import edu.umd.cs.findbugs.annotations.NonNull;
 import org.jenkinsci.plugins.workflow.steps.*;
 import org.kohsuke.stapler.DataBoundConstructor;
@@ -41,11 +42,18 @@ import java.util.*;
  *       "durationMs":  1234,
  *       "comment":     "optional",
  *       "errorMessage": "optional",
- *       "stackTrace":  "optional"
+ *       "stackTrace":  "optional",
+ *       "systemOut":   "optional, last 64 KB kept",
+ *       "systemErr":   "optional, last 64 KB kept",
+ *       "attachments": ["test-results/login/screenshot.png", "logs/app.log"]
  *     }
  *   ]
  * }
  * }</pre>
+ *
+ * <p>Attachments are workspace paths, relative to the results file's folder or to the
+ * workspace (absolute paths must lie in the workspace). Only images (png, jpg, gif, webp)
+ * and text logs (txt, log) are kept, with the limits of the JUnit import.
  *
  * <h2>Pipeline DSL Usage:</h2>
  * <pre>{@code
@@ -163,7 +171,8 @@ public final class PublishResultsStep extends Step implements Serializable {
             run.setTriggeredBy("pipeline:" + build.getParent().getName());
             run.setStartedAt(Instant.now());
 
-            int updated = 0, created = 0, notFound = 0;
+            int updated = 0, created = 0, notFound = 0, attached = 0;
+            WorkspaceAttachments copier = new WorkspaceAttachments(workspace, listener.getLogger(), logPrefix);
             TestCaseService service = TestCaseService.get();
 
             if (payload.results != null) {
@@ -188,6 +197,13 @@ public final class PublishResultsStep extends Step implements Serializable {
                     result.setComment(entry.comment);
                     result.setErrorMessage(entry.errorMessage);
                     result.setStackTrace(entry.stackTrace);
+                    result.setSystemOut(WorkspaceAttachments.output(entry.systemOut));
+                    result.setSystemErr(WorkspaceAttachments.output(entry.systemErr));
+                    if (entry.attachments != null && !entry.attachments.isEmpty()) {
+                        result.setAttachments(copier.copy(resultsFilePath.getParent(), run.getId(),
+                            entry.testCaseId, entry.attachments));
+                        attached += result.getAttachments().size();
+                    }
                     result.setExecutedBy("pipeline");
                     run.addResult(result);
 
@@ -250,6 +266,9 @@ public final class PublishResultsStep extends Step implements Serializable {
             listener.getLogger().printf(
                 "%s   Updated: %d test cases | Created: %d | Not Found: %d%n",
                 logPrefix, updated, created, notFound);
+            if (attached > 0) {
+                listener.getLogger().printf("%s   Attachments: %d%n", logPrefix, attached);
+            }
 
             return run.getId();
         }
@@ -284,6 +303,10 @@ public final class PublishResultsStep extends Step implements Serializable {
             public String comment;
             public String errorMessage;
             public String stackTrace;
+            public String systemOut;
+            public String systemErr;
+            /** Workspace paths of screenshots / logs. */
+            public List<String> attachments;
         }
     }
 

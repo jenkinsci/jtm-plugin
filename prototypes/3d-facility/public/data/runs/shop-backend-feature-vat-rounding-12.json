@@ -1,0 +1,66 @@
+{
+  "id": "shop-backend-feature-vat-rounding-12",
+  "name": "Branch verification",
+  "jobName": "shop-backend/feature-vat-rounding",
+  "buildNumber": 12,
+  "branch": "feature/vat-rounding",
+  "commitId": "9a1dd5d",
+  "environment": "staging-eu",
+  "status": "PASSED",
+  "startedAt": "2026-12-04T09:31:40Z",
+  "finishedAt": "2026-12-04T09:32:10.938Z",
+  "results": [
+    {
+      "testCaseId": "TC-101",
+      "name": "OrderApiTest.createOrder_returns201",
+      "group": "API Testing",
+      "status": "PASSED",
+      "durationMs": 412,
+      "history": [
+        {
+          "buildNumber": 11,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-117",
+      "name": "PaymentApiTest.capturePayment_returns200",
+      "group": "API Testing",
+      "status": "PASSED",
+      "durationMs": 655,
+      "history": [
+        {
+          "buildNumber": 11,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-311",
+      "name": "CheckoutE2ETest.guestCheckout_showsOrderConfirmation",
+      "group": "UI Testing",
+      "status": "PASSED",
+      "durationMs": 9840,
+      "history": [
+        {
+          "buildNumber": 11,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-204",
+      "name": "InvoiceCalculationTest.totalIncludesVat",
+      "group": "Integration Testing",
+      "status": "PASSED",
+      "durationMs": 31,
+      "history": [
+        {
+          "buildNumber": 11,
+          "status": "FAILED"
+        }
+      ]
+    }
+  ]
+}

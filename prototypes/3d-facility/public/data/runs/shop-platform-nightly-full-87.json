@@ -1,0 +1,3031 @@
+{
+  "id": "shop-platform-nightly-full-87",
+  "name": "Full regression (all suites)",
+  "jobName": "shop-platform/nightly-full",
+  "buildNumber": 87,
+  "branch": "main",
+  "commitId": "5314a41",
+  "environment": "staging-eu",
+  "status": "FAILED",
+  "startedAt": "2026-12-03T03:30:04Z",
+  "finishedAt": "2026-12-03T03:36:59.589Z",
+  "results": [
+    {
+      "testCaseId": "TC-101",
+      "name": "OrderApiTest.createOrder_returns201",
+      "group": "API Testing",
+      "status": "PASSED",
+      "durationMs": 412,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-117",
+      "name": "PaymentApiTest.capturePayment_returns200",
+      "group": "API Testing",
+      "status": "PASSED",
+      "durationMs": 655,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-311",
+      "name": "CheckoutE2ETest.guestCheckout_showsOrderConfirmation",
+      "group": "UI Testing",
+      "status": "PASSED",
+      "durationMs": 9840,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-204",
+      "name": "InvoiceCalculationTest.totalIncludesVat",
+      "group": "Integration Testing",
+      "status": "FAILED",
+      "durationMs": 38,
+      "summary": "Invoice total is off by one cent – VAT is rounded per line item instead of on the invoice total.",
+      "expected": "119.00",
+      "actual": "118.99",
+      "errorMessage": "expected: <119.00> but was: <118.99>",
+      "stackTrace": "org.opentest4j.AssertionFailedError: expected: <119.00> but was: <118.99>\n\tat org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)\n\tat org.junit.jupiter.api.AssertEquals.failNotEqual(AssertEquals.java:197)\n\tat org.junit.jupiter.api.Assertions.assertEquals(Assertions.java:1145)\n\tat com.example.shop.billing.InvoiceCalculationTest.totalIncludesVat(InvoiceCalculationTest.java:42)",
+      "log": "02:05:02.118 DEBUG line[0] net=33.61 vat=6.39\n02:05:02.118 DEBUG line[1] net=33.61 vat=6.39\n02:05:02.119 DEBUG line[2] net=32.79 vat=6.20\n02:05:02.119 DEBUG total=118.99",
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1000",
+      "name": "OrderApiTest.retry_handlesEmptyResult",
+      "group": "API Testing",
+      "status": "PASSED",
+      "durationMs": 945,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1001",
+      "name": "OrderApiTest.create_returnsSortedResult",
+      "group": "API Testing",
+      "status": "PASSED",
+      "durationMs": 339,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1002",
+      "name": "OrderApiTest.create_returns200",
+      "group": "API Testing",
+      "status": "PASSED",
+      "durationMs": 821,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1003",
+      "name": "OrderApiTest.merge_isIdempotent",
+      "group": "API Testing",
+      "status": "PASSED",
+      "durationMs": 418,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1004",
+      "name": "OrderApiTest.validate_handlesEmptyResult",
+      "group": "API Testing",
+      "status": "PASSED",
+      "durationMs": 657,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1005",
+      "name": "OrderApiTest.cancel_emitsEvent",
+      "group": "API Testing",
+      "status": "PASSED",
+      "durationMs": 531,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1006",
+      "name": "OrderApiTest.retry_persistsChanges",
+      "group": "API Testing",
+      "status": "PASSED",
+      "durationMs": 504,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1007",
+      "name": "OrderApiTest.update_respectsPagination",
+      "group": "API Testing",
+      "status": "PASSED",
+      "durationMs": 762,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1008",
+      "name": "CartApiTest.delete_keepsAuditTrail",
+      "group": "API Testing",
+      "status": "PASSED",
+      "durationMs": 128,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1009",
+      "name": "CartApiTest.search_emitsEvent",
+      "group": "API Testing",
+      "status": "PASSED",
+      "durationMs": 104,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1010",
+      "name": "CartApiTest.update_handlesEmptyResult",
+      "group": "API Testing",
+      "status": "PASSED",
+      "durationMs": 716,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1011",
+      "name": "CartApiTest.merge_rejectsInvalidInput",
+      "group": "API Testing",
+      "status": "PASSED",
+      "durationMs": 511,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1012",
+      "name": "CartApiTest.list_persistsChanges",
+      "group": "API Testing",
+      "status": "PASSED",
+      "durationMs": 484,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1013",
+      "name": "CartApiTest.export_persistsChanges",
+      "group": "API Testing",
+      "status": "PASSED",
+      "durationMs": 183,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1014",
+      "name": "CartApiTest.retry_handlesEmptyResult",
+      "group": "API Testing",
+      "status": "PASSED",
+      "durationMs": 432,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1015",
+      "name": "CartApiTest.merge_emitsEvent",
+      "group": "API Testing",
+      "status": "PASSED",
+      "durationMs": 166,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1016",
+      "name": "CartApiTest.findById_keepsAuditTrail",
+      "group": "API Testing",
+      "status": "PASSED",
+      "durationMs": 440,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1017",
+      "name": "CustomerApiTest.delete_emitsEvent",
+      "group": "API Testing",
+      "status": "PASSED",
+      "durationMs": 208,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1018",
+      "name": "CustomerApiTest.create_handlesEmptyResult",
+      "group": "API Testing",
+      "status": "PASSED",
+      "durationMs": 663,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1019",
+      "name": "CustomerApiTest.update_isIdempotent",
+      "group": "API Testing",
+      "status": "PASSED",
+      "durationMs": 560,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1020",
+      "name": "CustomerApiTest.retry_persistsChanges",
+      "group": "API Testing",
+      "status": "PASSED",
+      "durationMs": 323,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1021",
+      "name": "CustomerApiTest.calculate_returnsSortedResult",
+      "group": "API Testing",
+      "status": "PASSED",
+      "durationMs": 457,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1022",
+      "name": "CustomerApiTest.search_respectsPagination",
+      "group": "API Testing",
+      "status": "PASSED",
+      "durationMs": 715,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1023",
+      "name": "CustomerApiTest.findById_returnsSortedResult",
+      "group": "API Testing",
+      "status": "PASSED",
+      "durationMs": 193,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1024",
+      "name": "CustomerApiTest.findById_keepsAuditTrail",
+      "group": "API Testing",
+      "status": "PASSED",
+      "durationMs": 664,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1025",
+      "name": "CustomerApiTest.delete_returns200",
+      "group": "API Testing",
+      "status": "PASSED",
+      "durationMs": 272,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1026",
+      "name": "CustomerApiTest.cancel_respectsPagination",
+      "group": "API Testing",
+      "status": "PASSED",
+      "durationMs": 174,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1027",
+      "name": "InventoryApiTest.cancel_emitsEvent",
+      "group": "API Testing",
+      "status": "PASSED",
+      "durationMs": 358,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1028",
+      "name": "InventoryApiTest.list_rejectsInvalidInput",
+      "group": "API Testing",
+      "status": "PASSED",
+      "durationMs": 765,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1029",
+      "name": "InventoryApiTest.delete_handlesEmptyResult",
+      "group": "API Testing",
+      "status": "PASSED",
+      "durationMs": 666,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1030",
+      "name": "InventoryApiTest.search_rejectsInvalidInput",
+      "group": "API Testing",
+      "status": "PASSED",
+      "durationMs": 483,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1031",
+      "name": "InventoryApiTest.list_returns404WhenMissing",
+      "group": "API Testing",
+      "status": "PASSED",
+      "durationMs": 377,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1032",
+      "name": "InventoryApiTest.search_respectsPagination",
+      "group": "API Testing",
+      "status": "PASSED",
+      "durationMs": 778,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1033",
+      "name": "InventoryApiTest.cancel_rejectsInvalidInput",
+      "group": "API Testing",
+      "status": "PASSED",
+      "durationMs": 543,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1034",
+      "name": "InventoryApiTest.calculate_returns200",
+      "group": "API Testing",
+      "status": "PASSED",
+      "durationMs": 811,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1035",
+      "name": "InventoryApiTest.cancel_isIdempotent",
+      "group": "API Testing",
+      "status": "PASSED",
+      "durationMs": 825,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1036",
+      "name": "InventoryApiTest.create_respectsPagination",
+      "group": "API Testing",
+      "status": "PASSED",
+      "durationMs": 483,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1037",
+      "name": "CustomerRepositoryTest.retry_returns404WhenMissing",
+      "group": "Database Testing",
+      "status": "PASSED",
+      "durationMs": 286,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1038",
+      "name": "CustomerRepositoryTest.retry_returnsSortedResult",
+      "group": "Database Testing",
+      "status": "PASSED",
+      "durationMs": 767,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1039",
+      "name": "CustomerRepositoryTest.merge_returns200",
+      "group": "Database Testing",
+      "status": "PASSED",
+      "durationMs": 790,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1040",
+      "name": "CustomerRepositoryTest.delete_keepsAuditTrail",
+      "group": "Database Testing",
+      "status": "PASSED",
+      "durationMs": 189,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1041",
+      "name": "CustomerRepositoryTest.merge_returnsSortedResult",
+      "group": "Database Testing",
+      "status": "PASSED",
+      "durationMs": 666,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1042",
+      "name": "CustomerRepositoryTest.validate_persistsChanges",
+      "group": "Database Testing",
+      "status": "PASSED",
+      "durationMs": 192,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1043",
+      "name": "CustomerRepositoryTest.create_returns200",
+      "group": "Database Testing",
+      "status": "PASSED",
+      "durationMs": 127,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1044",
+      "name": "CustomerRepositoryTest.cancel_returns200",
+      "group": "Database Testing",
+      "status": "PASSED",
+      "durationMs": 287,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1045",
+      "name": "CustomerRepositoryTest.search_keepsAuditTrail",
+      "group": "Database Testing",
+      "status": "PASSED",
+      "durationMs": 203,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1046",
+      "name": "CustomerRepositoryTest.validate_isIdempotent",
+      "group": "Database Testing",
+      "status": "PASSED",
+      "durationMs": 318,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1047",
+      "name": "CustomerRepositoryTest.validate_returns200",
+      "group": "Database Testing",
+      "status": "PASSED",
+      "durationMs": 690,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1048",
+      "name": "CustomerRepositoryTest.delete_emitsEvent",
+      "group": "Database Testing",
+      "status": "PASSED",
+      "durationMs": 198,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1049",
+      "name": "CustomerRepositoryTest.export_respectsPagination",
+      "group": "Database Testing",
+      "status": "PASSED",
+      "durationMs": 332,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1050",
+      "name": "CustomerRepositoryTest.update_keepsAuditTrail",
+      "group": "Database Testing",
+      "status": "PASSED",
+      "durationMs": 107,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1051",
+      "name": "OrderRepositoryTest.update_returnsSortedResult",
+      "group": "Database Testing",
+      "status": "PASSED",
+      "durationMs": 351,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1052",
+      "name": "OrderRepositoryTest.calculate_emitsEvent",
+      "group": "Database Testing",
+      "status": "PASSED",
+      "durationMs": 240,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1053",
+      "name": "OrderRepositoryTest.list_handlesEmptyResult",
+      "group": "Database Testing",
+      "status": "PASSED",
+      "durationMs": 297,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1054",
+      "name": "OrderRepositoryTest.create_respectsPagination",
+      "group": "Database Testing",
+      "status": "PASSED",
+      "durationMs": 604,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1055",
+      "name": "OrderRepositoryTest.calculate_respectsPagination",
+      "group": "Database Testing",
+      "status": "PASSED",
+      "durationMs": 596,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1056",
+      "name": "OrderRepositoryTest.findById_rejectsInvalidInput",
+      "group": "Database Testing",
+      "status": "PASSED",
+      "durationMs": 985,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1057",
+      "name": "OrderRepositoryTest.cancel_returns200",
+      "group": "Database Testing",
+      "status": "PASSED",
+      "durationMs": 311,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1058",
+      "name": "OrderRepositoryTest.validate_returns200",
+      "group": "Database Testing",
+      "status": "PASSED",
+      "durationMs": 494,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1059",
+      "name": "OrderRepositoryTest.retry_emitsEvent",
+      "group": "Database Testing",
+      "status": "PASSED",
+      "durationMs": 790,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1060",
+      "name": "OrderRepositoryTest.create_keepsAuditTrail",
+      "group": "Database Testing",
+      "status": "PASSED",
+      "durationMs": 230,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1061",
+      "name": "OrderRepositoryTest.search_keepsAuditTrail",
+      "group": "Database Testing",
+      "status": "PASSED",
+      "durationMs": 201,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1062",
+      "name": "SchemaMigrationTest.merge_returns404WhenMissing",
+      "group": "Database Testing",
+      "status": "FAILED",
+      "durationMs": 379,
+      "summary": "Duplicate key on insert – test data from a previous test is not cleaned up.",
+      "expected": "row inserted",
+      "actual": "duplicate key value violates unique constraint \"uk_customer_email\"",
+      "errorMessage": "org.springframework.dao.DataIntegrityViolationException: could not execute statement; constraint [uk_customer_email]",
+      "stackTrace": "org.springframework.dao.DataIntegrityViolationException: could not execute statement; SQL [n/a]; constraint [uk_customer_email]\nCaused by: org.postgresql.util.PSQLException: ERROR: duplicate key value violates unique constraint \"uk_customer_email\"\n  Detail: Key (email)=(erika@example.com) already exists.\n\tat com.example.shop.persistence.SchemaMigrationTest.merge_returns404WhenMissing(SchemaMigrationTest.java:178)\n\tat java.base/java.lang.reflect.Method.invoke(Method.java:580)\n\tat org.junit.platform.commons.util.ReflectionUtils.invokeMethod(ReflectionUtils.java:728)",
+      "log": "DEBUG insert into customer (email, …) values (?, …)\nERROR SQL Error: 0, SQLState: 23505",
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1063",
+      "name": "SchemaMigrationTest.create_isIdempotent",
+      "group": "Database Testing",
+      "status": "PASSED",
+      "durationMs": 153,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1064",
+      "name": "SchemaMigrationTest.export_keepsAuditTrail",
+      "group": "Database Testing",
+      "status": "PASSED",
+      "durationMs": 399,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1065",
+      "name": "SchemaMigrationTest.create_returnsSortedResult",
+      "group": "Database Testing",
+      "status": "PASSED",
+      "durationMs": 445,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1066",
+      "name": "SchemaMigrationTest.export_rejectsInvalidInput",
+      "group": "Database Testing",
+      "status": "PASSED",
+      "durationMs": 440,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1067",
+      "name": "SchemaMigrationTest.validate_returnsSortedResult",
+      "group": "Database Testing",
+      "status": "PASSED",
+      "durationMs": 938,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1068",
+      "name": "SchemaMigrationTest.calculate_returns404WhenMissing",
+      "group": "Database Testing",
+      "status": "PASSED",
+      "durationMs": 29,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1069",
+      "name": "CheckoutE2ETest.merge_isIdempotent",
+      "group": "UI Testing",
+      "status": "PASSED",
+      "durationMs": 7109,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1070",
+      "name": "CheckoutE2ETest.export_respectsPagination",
+      "group": "UI Testing",
+      "status": "PASSED",
+      "durationMs": 1244,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1071",
+      "name": "CheckoutE2ETest.calculate_rejectsInvalidInput",
+      "group": "UI Testing",
+      "status": "PASSED",
+      "durationMs": 511,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1072",
+      "name": "CheckoutE2ETest.retry_isIdempotent",
+      "group": "UI Testing",
+      "status": "PASSED",
+      "durationMs": 2938,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1073",
+      "name": "CheckoutE2ETest.retry_returnsSortedResult",
+      "group": "UI Testing",
+      "status": "PASSED",
+      "durationMs": 5998,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1074",
+      "name": "CheckoutE2ETest.create_emitsEvent",
+      "group": "UI Testing",
+      "status": "PASSED",
+      "durationMs": 6468,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1075",
+      "name": "CheckoutE2ETest.retry_respectsPagination",
+      "group": "UI Testing",
+      "status": "PASSED",
+      "durationMs": 2559,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1076",
+      "name": "SearchE2ETest.create_keepsAuditTrail",
+      "group": "UI Testing",
+      "status": "PASSED",
+      "durationMs": 2319,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1077",
+      "name": "SearchE2ETest.validate_returnsSortedResult",
+      "group": "UI Testing",
+      "status": "PASSED",
+      "durationMs": 3672,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "FAILED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1078",
+      "name": "SearchE2ETest.calculate_respectsPagination",
+      "group": "UI Testing",
+      "status": "PASSED",
+      "durationMs": 9133,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1079",
+      "name": "SearchE2ETest.search_rejectsInvalidInput",
+      "group": "UI Testing",
+      "status": "PASSED",
+      "durationMs": 2524,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1080",
+      "name": "SearchE2ETest.list_persistsChanges",
+      "group": "UI Testing",
+      "status": "PASSED",
+      "durationMs": 7554,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1081",
+      "name": "SearchE2ETest.retry_emitsEvent",
+      "group": "UI Testing",
+      "status": "PASSED",
+      "durationMs": 1177,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1082",
+      "name": "SearchE2ETest.export_emitsEvent",
+      "group": "UI Testing",
+      "status": "PASSED",
+      "durationMs": 5589,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1083",
+      "name": "SearchE2ETest.cancel_returns404WhenMissing",
+      "group": "UI Testing",
+      "status": "PASSED",
+      "durationMs": 7122,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1084",
+      "name": "SearchE2ETest.cancel_emitsEvent",
+      "group": "UI Testing",
+      "status": "PASSED",
+      "durationMs": 4340,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1085",
+      "name": "SearchE2ETest.list_returns200",
+      "group": "UI Testing",
+      "status": "PASSED",
+      "durationMs": 2455,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1086",
+      "name": "SearchE2ETest.export_returns200",
+      "group": "UI Testing",
+      "status": "PASSED",
+      "durationMs": 8892,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1087",
+      "name": "SearchE2ETest.merge_respectsPagination",
+      "group": "UI Testing",
+      "status": "PASSED",
+      "durationMs": 284,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1088",
+      "name": "SearchE2ETest.calculate_returnsSortedResult",
+      "group": "UI Testing",
+      "status": "PASSED",
+      "durationMs": 1782,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1089",
+      "name": "SearchE2ETest.cancel_persistsChanges",
+      "group": "UI Testing",
+      "status": "PASSED",
+      "durationMs": 3706,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1090",
+      "name": "AccountE2ETest.cancel_persistsChanges",
+      "group": "UI Testing",
+      "status": "PASSED",
+      "durationMs": 145,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1091",
+      "name": "AccountE2ETest.list_emitsEvent",
+      "group": "UI Testing",
+      "status": "PASSED",
+      "durationMs": 5265,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1092",
+      "name": "AccountE2ETest.retry_persistsChanges",
+      "group": "UI Testing",
+      "status": "PASSED",
+      "durationMs": 5851,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1093",
+      "name": "AccountE2ETest.create_isIdempotent",
+      "group": "UI Testing",
+      "status": "PASSED",
+      "durationMs": 4142,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1094",
+      "name": "AccountE2ETest.calculate_returns404WhenMissing",
+      "group": "UI Testing",
+      "status": "PASSED",
+      "durationMs": 2369,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1095",
+      "name": "AccountE2ETest.search_keepsAuditTrail",
+      "group": "UI Testing",
+      "status": "PASSED",
+      "durationMs": 7700,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1096",
+      "name": "AccountE2ETest.findById_emitsEvent",
+      "group": "UI Testing",
+      "status": "PASSED",
+      "durationMs": 1850,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1097",
+      "name": "InvoiceCalculationTest.export_returnsSortedResult",
+      "group": "Integration Testing",
+      "status": "PASSED",
+      "durationMs": 777,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1098",
+      "name": "InvoiceCalculationTest.cancel_keepsAuditTrail",
+      "group": "Integration Testing",
+      "status": "PASSED",
+      "durationMs": 146,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1099",
+      "name": "InvoiceCalculationTest.export_respectsPagination",
+      "group": "Integration Testing",
+      "status": "PASSED",
+      "durationMs": 314,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1100",
+      "name": "InvoiceCalculationTest.delete_respectsPagination",
+      "group": "Integration Testing",
+      "status": "PASSED",
+      "durationMs": 815,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1101",
+      "name": "InvoiceCalculationTest.delete_emitsEvent",
+      "group": "Integration Testing",
+      "status": "PASSED",
+      "durationMs": 249,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1102",
+      "name": "InvoiceCalculationTest.list_returns200",
+      "group": "Integration Testing",
+      "status": "PASSED",
+      "durationMs": 355,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1103",
+      "name": "InvoiceCalculationTest.findById_keepsAuditTrail",
+      "group": "Integration Testing",
+      "status": "PASSED",
+      "durationMs": 41,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1104",
+      "name": "InvoiceCalculationTest.findById_respectsPagination",
+      "group": "Integration Testing",
+      "status": "PASSED",
+      "durationMs": 515,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1105",
+      "name": "ShippingIntegrationTest.calculate_respectsPagination",
+      "group": "Integration Testing",
+      "status": "PASSED",
+      "durationMs": 193,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1106",
+      "name": "ShippingIntegrationTest.validate_returns200",
+      "group": "Integration Testing",
+      "status": "PASSED",
+      "durationMs": 158,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1107",
+      "name": "ShippingIntegrationTest.merge_respectsPagination",
+      "group": "Integration Testing",
+      "status": "PASSED",
+      "durationMs": 113,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1108",
+      "name": "ShippingIntegrationTest.search_rejectsInvalidInput",
+      "group": "Integration Testing",
+      "status": "PASSED",
+      "durationMs": 811,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1109",
+      "name": "ShippingIntegrationTest.retry_returns200",
+      "group": "Integration Testing",
+      "status": "PASSED",
+      "durationMs": 296,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1110",
+      "name": "ShippingIntegrationTest.findById_keepsAuditTrail",
+      "group": "Integration Testing",
+      "status": "PASSED",
+      "durationMs": 231,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1111",
+      "name": "ShippingIntegrationTest.findById_persistsChanges",
+      "group": "Integration Testing",
+      "status": "PASSED",
+      "durationMs": 59,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1112",
+      "name": "ShippingIntegrationTest.calculate_handlesEmptyResult",
+      "group": "Integration Testing",
+      "status": "PASSED",
+      "durationMs": 404,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1113",
+      "name": "ShippingIntegrationTest.merge_persistsChanges",
+      "group": "Integration Testing",
+      "status": "PASSED",
+      "durationMs": 166,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1114",
+      "name": "NotificationIntegrationTest.create_returnsSortedResult",
+      "group": "Integration Testing",
+      "status": "PASSED",
+      "durationMs": 890,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1115",
+      "name": "NotificationIntegrationTest.search_persistsChanges",
+      "group": "Integration Testing",
+      "status": "PASSED",
+      "durationMs": 134,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1116",
+      "name": "NotificationIntegrationTest.merge_returnsSortedResult",
+      "group": "Integration Testing",
+      "status": "PASSED",
+      "durationMs": 283,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1117",
+      "name": "NotificationIntegrationTest.search_respectsPagination",
+      "group": "Integration Testing",
+      "status": "PASSED",
+      "durationMs": 277,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1118",
+      "name": "NotificationIntegrationTest.search_isIdempotent",
+      "group": "Integration Testing",
+      "status": "PASSED",
+      "durationMs": 409,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1119",
+      "name": "NotificationIntegrationTest.merge_rejectsInvalidInput",
+      "group": "Integration Testing",
+      "status": "PASSED",
+      "durationMs": 251,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1120",
+      "name": "NotificationIntegrationTest.export_keepsAuditTrail",
+      "group": "Integration Testing",
+      "status": "PASSED",
+      "durationMs": 207,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1121",
+      "name": "NotificationIntegrationTest.export_emitsEvent",
+      "group": "Integration Testing",
+      "status": "PASSED",
+      "durationMs": 101,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1122",
+      "name": "NotificationIntegrationTest.search_returnsSortedResult",
+      "group": "Integration Testing",
+      "status": "PASSED",
+      "durationMs": 355,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1123",
+      "name": "RefundServiceTest.create_respectsPagination",
+      "group": "Payment",
+      "status": "PASSED",
+      "durationMs": 437,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1124",
+      "name": "RefundServiceTest.update_handlesEmptyResult",
+      "group": "Payment",
+      "status": "PASSED",
+      "durationMs": 776,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1125",
+      "name": "RefundServiceTest.delete_returnsSortedResult",
+      "group": "Payment",
+      "status": "PASSED",
+      "durationMs": 389,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1126",
+      "name": "RefundServiceTest.findById_emitsEvent",
+      "group": "Payment",
+      "status": "PASSED",
+      "durationMs": 595,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1127",
+      "name": "RefundServiceTest.validate_handlesEmptyResult",
+      "group": "Payment",
+      "status": "FAILED",
+      "durationMs": 10248,
+      "summary": "Expected event did not arrive within 10 s – the consumer group is lagging behind.",
+      "expected": "event OrderUpdated received within 10 s",
+      "actual": "no event after 10 s (consumer lag 1,842)",
+      "errorMessage": "org.awaitility.core.ConditionTimeoutException: Condition with lambda expression in RefundServiceTest was not fulfilled within 10 seconds.",
+      "stackTrace": "org.awaitility.core.ConditionTimeoutException: Condition with lambda expression in RefundServiceTest was not fulfilled within 10 seconds.\n\tat org.awaitility.core.ConditionAwaiter.await(ConditionAwaiter.java:167)\n\tat com.example.shop.payment.RefundServiceTest.validate_handlesEmptyResult(RefundServiceTest.java:124)\n\tat java.base/java.lang.reflect.Method.invoke(Method.java:580)\n\tat org.junit.platform.commons.util.ReflectionUtils.invokeMethod(ReflectionUtils.java:728)",
+      "log": "WARN  kafka consumer group shop-events lag=1842 partition=3\nDEBUG polling… 0 records",
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "FAILED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1128",
+      "name": "RefundServiceTest.delete_persistsChanges",
+      "group": "Payment",
+      "status": "PASSED",
+      "durationMs": 664,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1129",
+      "name": "RefundServiceTest.update_keepsAuditTrail",
+      "group": "Payment",
+      "status": "PASSED",
+      "durationMs": 371,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1130",
+      "name": "PspWebhookTest.validate_emitsEvent",
+      "group": "Payment",
+      "status": "PASSED",
+      "durationMs": 549,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1131",
+      "name": "PspWebhookTest.findById_emitsEvent",
+      "group": "Payment",
+      "status": "FAILED",
+      "durationMs": 338,
+      "summary": "NullPointerException in production code: optional customer address is dereferenced without a check.",
+      "errorMessage": "java.lang.NullPointerException: Cannot invoke \"Address.getCountry()\" because \"customer.address\" is null",
+      "stackTrace": "java.lang.NullPointerException: Cannot invoke \"Address.getCountry()\" because \"customer.address\" is null\n\tat com.example.shop.tax.TaxResolver.resolve(TaxResolver.java:58)\n\tat com.example.shop.order.OrderService.price(OrderService.java:131)\n\tat com.example.shop.payment.PspWebhookTest.findById_emitsEvent(PspWebhookTest.java:58)\n\tat java.base/java.lang.reflect.Method.invoke(Method.java:580)\n\tat org.junit.platform.commons.util.ReflectionUtils.invokeMethod(ReflectionUtils.java:728)",
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "FAILED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1132",
+      "name": "PspWebhookTest.findById_handlesEmptyResult",
+      "group": "Payment",
+      "status": "PASSED",
+      "durationMs": 545,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1133",
+      "name": "PspWebhookTest.update_returnsSortedResult",
+      "group": "Payment",
+      "status": "PASSED",
+      "durationMs": 98,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1134",
+      "name": "PspWebhookTest.update_emitsEvent",
+      "group": "Payment",
+      "status": "PASSED",
+      "durationMs": 62,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1135",
+      "name": "PspWebhookTest.create_returns404WhenMissing",
+      "group": "Payment",
+      "status": "PASSED",
+      "durationMs": 122,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1136",
+      "name": "PaymentRetryTest.export_rejectsInvalidInput",
+      "group": "Payment",
+      "status": "PASSED",
+      "durationMs": 560,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1137",
+      "name": "PaymentRetryTest.merge_returns404WhenMissing",
+      "group": "Payment",
+      "status": "PASSED",
+      "durationMs": 190,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1138",
+      "name": "PaymentRetryTest.calculate_returns404WhenMissing",
+      "group": "Payment",
+      "status": "PASSED",
+      "durationMs": 131,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1139",
+      "name": "PaymentRetryTest.merge_handlesEmptyResult",
+      "group": "Payment",
+      "status": "PASSED",
+      "durationMs": 39,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1140",
+      "name": "PaymentRetryTest.merge_persistsChanges",
+      "group": "Payment",
+      "status": "PASSED",
+      "durationMs": 850,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1141",
+      "name": "PaymentRetryTest.cancel_persistsChanges",
+      "group": "Payment",
+      "status": "PASSED",
+      "durationMs": 723,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1142",
+      "name": "PaymentRetryTest.calculate_handlesEmptyResult",
+      "group": "Payment",
+      "status": "PASSED",
+      "durationMs": 797,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1143",
+      "name": "PaymentRetryTest.merge_respectsPagination",
+      "group": "Payment",
+      "status": "PASSED",
+      "durationMs": 664,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1144",
+      "name": "PaymentRetryTest.list_returns404WhenMissing",
+      "group": "Payment",
+      "status": "FAILED",
+      "durationMs": 45,
+      "summary": "Endpoint answered 500 Internal Server Error – a mapper threw on a null field in the response DTO.",
+      "expected": "HTTP 200 OK",
+      "actual": "HTTP 500 Internal Server Error\n{ \"error\": \"Internal Server Error\", \"path\": \"/api/v1/…\" }",
+      "errorMessage": "1 expectation failed.\nExpected status code <200> but was <500>.",
+      "stackTrace": "java.lang.AssertionError: 1 expectation failed.\nExpected status code <200> but was <500>.\n\tat io.restassured.internal.ValidatableResponseOptionsImpl.statusCode(ValidatableResponseOptionsImpl.java:89)\n\tat com.example.shop.payment.PaymentRetryTest.list_returns404WhenMissing(PaymentRetryTest.java:150)\n\tat java.base/java.lang.reflect.Method.invoke(Method.java:580)\n\tat org.junit.platform.commons.util.ReflectionUtils.invokeMethod(ReflectionUtils.java:728)",
+      "log": "ERROR [exec-3] o.a.c.c.C.[dispatcherServlet] : Servlet.service() threw exception\njava.lang.NullPointerException: Cannot invoke \"String.trim()\" because \"dto.reference\" is null",
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1145",
+      "name": "PaymentRetryTest.update_keepsAuditTrail",
+      "group": "Payment",
+      "status": "FAILED",
+      "durationMs": 10072,
+      "summary": "Expected event did not arrive within 10 s – the consumer group is lagging behind.",
+      "expected": "event OrderUpdated received within 10 s",
+      "actual": "no event after 10 s (consumer lag 1,842)",
+      "errorMessage": "org.awaitility.core.ConditionTimeoutException: Condition with lambda expression in PaymentRetryTest was not fulfilled within 10 seconds.",
+      "stackTrace": "org.awaitility.core.ConditionTimeoutException: Condition with lambda expression in PaymentRetryTest was not fulfilled within 10 seconds.\n\tat org.awaitility.core.ConditionAwaiter.await(ConditionAwaiter.java:167)\n\tat com.example.shop.payment.PaymentRetryTest.update_keepsAuditTrail(PaymentRetryTest.java:111)\n\tat java.base/java.lang.reflect.Method.invoke(Method.java:580)\n\tat org.junit.platform.commons.util.ReflectionUtils.invokeMethod(ReflectionUtils.java:728)",
+      "log": "WARN  kafka consumer group shop-events lag=1842 partition=3\nDEBUG polling… 0 records",
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1146",
+      "name": "PaymentRetryTest.export_emitsEvent",
+      "group": "Payment",
+      "status": "PASSED",
+      "durationMs": 684,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1147",
+      "name": "PaymentRetryTest.validate_emitsEvent",
+      "group": "Payment",
+      "status": "FAILED",
+      "durationMs": 117,
+      "summary": "NullPointerException in production code: optional customer address is dereferenced without a check.",
+      "errorMessage": "java.lang.NullPointerException: Cannot invoke \"Address.getCountry()\" because \"customer.address\" is null",
+      "stackTrace": "java.lang.NullPointerException: Cannot invoke \"Address.getCountry()\" because \"customer.address\" is null\n\tat com.example.shop.tax.TaxResolver.resolve(TaxResolver.java:58)\n\tat com.example.shop.order.OrderService.price(OrderService.java:131)\n\tat com.example.shop.payment.PaymentRetryTest.validate_emitsEvent(PaymentRetryTest.java:34)\n\tat java.base/java.lang.reflect.Method.invoke(Method.java:580)\n\tat org.junit.platform.commons.util.ReflectionUtils.invokeMethod(ReflectionUtils.java:728)",
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1148",
+      "name": "PaymentRetryTest.cancel_respectsPagination",
+      "group": "Payment",
+      "status": "PASSED",
+      "durationMs": 820,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1149",
+      "name": "PaymentRetryTest.merge_keepsAuditTrail",
+      "group": "Payment",
+      "status": "PASSED",
+      "durationMs": 399,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1150",
+      "name": "SearchIndexTest.validate_respectsPagination",
+      "group": "Search",
+      "status": "PASSED",
+      "durationMs": 127,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1151",
+      "name": "SearchIndexTest.calculate_persistsChanges",
+      "group": "Search",
+      "status": "PASSED",
+      "durationMs": 823,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1152",
+      "name": "SearchIndexTest.delete_respectsPagination",
+      "group": "Search",
+      "status": "FAILED",
+      "durationMs": 721,
+      "summary": "Result count differs: 38 items instead of 35 – the query no longer filters archived entries.",
+      "expected": "35",
+      "actual": "38",
+      "errorMessage": "expected: <35> but was: <38>",
+      "stackTrace": "org.opentest4j.AssertionFailedError: expected: <35> but was: <38>\n\tat org.junit.jupiter.api.AssertEquals.failNotEqual(AssertEquals.java:197)\n\tat com.example.shop.search.SearchIndexTest.delete_respectsPagination(SearchIndexTest.java:137)\n\tat java.base/java.lang.reflect.Method.invoke(Method.java:580)\n\tat org.junit.platform.commons.util.ReflectionUtils.invokeMethod(ReflectionUtils.java:728)",
+      "log": "DEBUG query: SELECT … WHERE tenant_id=? (archived filter: <none>)\nDEBUG rows=38",
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1153",
+      "name": "SearchIndexTest.findById_returns200",
+      "group": "Search",
+      "status": "PASSED",
+      "durationMs": 502,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1154",
+      "name": "SearchIndexTest.merge_respectsPagination",
+      "group": "Search",
+      "status": "PASSED",
+      "durationMs": 587,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1155",
+      "name": "SearchIndexTest.list_persistsChanges",
+      "group": "Search",
+      "status": "FAILED",
+      "durationMs": 573,
+      "summary": "Result count differs: 72 items instead of 71 – the query no longer filters archived entries.",
+      "expected": "71",
+      "actual": "72",
+      "errorMessage": "expected: <71> but was: <72>",
+      "stackTrace": "org.opentest4j.AssertionFailedError: expected: <71> but was: <72>\n\tat org.junit.jupiter.api.AssertEquals.failNotEqual(AssertEquals.java:197)\n\tat com.example.shop.search.SearchIndexTest.list_persistsChanges(SearchIndexTest.java:125)\n\tat java.base/java.lang.reflect.Method.invoke(Method.java:580)\n\tat org.junit.platform.commons.util.ReflectionUtils.invokeMethod(ReflectionUtils.java:728)",
+      "log": "DEBUG query: SELECT … WHERE tenant_id=? (archived filter: <none>)\nDEBUG rows=72",
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1156",
+      "name": "SearchIndexTest.update_emitsEvent",
+      "group": "Search",
+      "status": "PASSED",
+      "durationMs": 322,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1157",
+      "name": "SearchIndexTest.update_rejectsInvalidInput",
+      "group": "Search",
+      "status": "PASSED",
+      "durationMs": 290,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1158",
+      "name": "SearchIndexTest.delete_persistsChanges",
+      "group": "Search",
+      "status": "PASSED",
+      "durationMs": 736,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1159",
+      "name": "SearchRankingTest.validate_returns200",
+      "group": "Search",
+      "status": "PASSED",
+      "durationMs": 965,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1160",
+      "name": "SearchRankingTest.cancel_emitsEvent",
+      "group": "Search",
+      "status": "PASSED",
+      "durationMs": 369,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1161",
+      "name": "SearchRankingTest.validate_returnsSortedResult",
+      "group": "Search",
+      "status": "FAILED",
+      "durationMs": 10246,
+      "summary": "Expected event did not arrive within 10 s – the consumer group is lagging behind.",
+      "expected": "event OrderUpdated received within 10 s",
+      "actual": "no event after 10 s (consumer lag 1,842)",
+      "errorMessage": "org.awaitility.core.ConditionTimeoutException: Condition with lambda expression in SearchRankingTest was not fulfilled within 10 seconds.",
+      "stackTrace": "org.awaitility.core.ConditionTimeoutException: Condition with lambda expression in SearchRankingTest was not fulfilled within 10 seconds.\n\tat org.awaitility.core.ConditionAwaiter.await(ConditionAwaiter.java:167)\n\tat com.example.shop.search.SearchRankingTest.validate_returnsSortedResult(SearchRankingTest.java:32)\n\tat java.base/java.lang.reflect.Method.invoke(Method.java:580)\n\tat org.junit.platform.commons.util.ReflectionUtils.invokeMethod(ReflectionUtils.java:728)",
+      "log": "WARN  kafka consumer group shop-events lag=1842 partition=3\nDEBUG polling… 0 records",
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1162",
+      "name": "SearchRankingTest.list_returnsSortedResult",
+      "group": "Search",
+      "status": "PASSED",
+      "durationMs": 84,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1163",
+      "name": "SearchRankingTest.cancel_handlesEmptyResult",
+      "group": "Search",
+      "status": "PASSED",
+      "durationMs": 732,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1164",
+      "name": "SearchRankingTest.findById_isIdempotent",
+      "group": "Search",
+      "status": "PASSED",
+      "durationMs": 543,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1165",
+      "name": "AutocompleteTest.retry_returns404WhenMissing",
+      "group": "Search",
+      "status": "PASSED",
+      "durationMs": 492,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1166",
+      "name": "AutocompleteTest.findById_emitsEvent",
+      "group": "Search",
+      "status": "FAILED",
+      "durationMs": 939,
+      "summary": "Result count differs: 15 items instead of 14 – the query no longer filters archived entries.",
+      "expected": "14",
+      "actual": "15",
+      "errorMessage": "expected: <14> but was: <15>",
+      "stackTrace": "org.opentest4j.AssertionFailedError: expected: <14> but was: <15>\n\tat org.junit.jupiter.api.AssertEquals.failNotEqual(AssertEquals.java:197)\n\tat com.example.shop.search.AutocompleteTest.findById_emitsEvent(AutocompleteTest.java:174)\n\tat java.base/java.lang.reflect.Method.invoke(Method.java:580)\n\tat org.junit.platform.commons.util.ReflectionUtils.invokeMethod(ReflectionUtils.java:728)",
+      "log": "DEBUG query: SELECT … WHERE tenant_id=? (archived filter: <none>)\nDEBUG rows=15",
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1167",
+      "name": "AutocompleteTest.validate_returns200",
+      "group": "Search",
+      "status": "PASSED",
+      "durationMs": 184,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1168",
+      "name": "AutocompleteTest.create_isIdempotent",
+      "group": "Search",
+      "status": "PASSED",
+      "durationMs": 797,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1169",
+      "name": "AutocompleteTest.merge_handlesEmptyResult",
+      "group": "Search",
+      "status": "PASSED",
+      "durationMs": 873,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1170",
+      "name": "AutocompleteTest.update_returns200",
+      "group": "Search",
+      "status": "PASSED",
+      "durationMs": 839,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1171",
+      "name": "AuthTokenTest.search_handlesEmptyResult",
+      "group": "Security",
+      "status": "PASSED",
+      "durationMs": 811,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1172",
+      "name": "AuthTokenTest.calculate_respectsPagination",
+      "group": "Security",
+      "status": "PASSED",
+      "durationMs": 46,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1173",
+      "name": "AuthTokenTest.validate_persistsChanges",
+      "group": "Security",
+      "status": "PASSED",
+      "durationMs": 712,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1174",
+      "name": "AuthTokenTest.export_isIdempotent",
+      "group": "Security",
+      "status": "PASSED",
+      "durationMs": 717,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1175",
+      "name": "AuthTokenTest.update_returns404WhenMissing",
+      "group": "Security",
+      "status": "PASSED",
+      "durationMs": 780,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1176",
+      "name": "AuthTokenTest.merge_rejectsInvalidInput",
+      "group": "Security",
+      "status": "PASSED",
+      "durationMs": 455,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1177",
+      "name": "AuthTokenTest.delete_isIdempotent",
+      "group": "Security",
+      "status": "PASSED",
+      "durationMs": 59,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1178",
+      "name": "PermissionTest.calculate_isIdempotent",
+      "group": "Security",
+      "status": "PASSED",
+      "durationMs": 147,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1179",
+      "name": "PermissionTest.retry_emitsEvent",
+      "group": "Security",
+      "status": "PASSED",
+      "durationMs": 106,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1180",
+      "name": "PermissionTest.list_returns200",
+      "group": "Security",
+      "status": "PASSED",
+      "durationMs": 869,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1181",
+      "name": "PermissionTest.delete_returnsSortedResult",
+      "group": "Security",
+      "status": "PASSED",
+      "durationMs": 123,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1182",
+      "name": "PermissionTest.calculate_keepsAuditTrail",
+      "group": "Security",
+      "status": "PASSED",
+      "durationMs": 604,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1183",
+      "name": "PermissionTest.merge_keepsAuditTrail",
+      "group": "Security",
+      "status": "PASSED",
+      "durationMs": 387,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1184",
+      "name": "PermissionTest.search_returnsSortedResult",
+      "group": "Security",
+      "status": "PASSED",
+      "durationMs": 597,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1185",
+      "name": "PermissionTest.list_rejectsInvalidInput",
+      "group": "Security",
+      "status": "PASSED",
+      "durationMs": 82,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1186",
+      "name": "PermissionTest.update_handlesEmptyResult",
+      "group": "Security",
+      "status": "PASSED",
+      "durationMs": 757,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1187",
+      "name": "PermissionTest.list_returns404WhenMissing",
+      "group": "Security",
+      "status": "PASSED",
+      "durationMs": 287,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1188",
+      "name": "PermissionTest.update_rejectsInvalidInput",
+      "group": "Security",
+      "status": "PASSED",
+      "durationMs": 678,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1189",
+      "name": "PermissionTest.delete_handlesEmptyResult",
+      "group": "Security",
+      "status": "PASSED",
+      "durationMs": 847,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1190",
+      "name": "PermissionTest.search_persistsChanges",
+      "group": "Security",
+      "status": "PASSED",
+      "durationMs": 740,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1191",
+      "name": "PermissionTest.create_respectsPagination",
+      "group": "Security",
+      "status": "PASSED",
+      "durationMs": 577,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1192",
+      "name": "CsrfProtectionTest.calculate_persistsChanges",
+      "group": "Security",
+      "status": "PASSED",
+      "durationMs": 447,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1193",
+      "name": "CsrfProtectionTest.delete_respectsPagination",
+      "group": "Security",
+      "status": "PASSED",
+      "durationMs": 247,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1194",
+      "name": "CsrfProtectionTest.merge_emitsEvent",
+      "group": "Security",
+      "status": "PASSED",
+      "durationMs": 192,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1195",
+      "name": "CsrfProtectionTest.merge_keepsAuditTrail",
+      "group": "Security",
+      "status": "PASSED",
+      "durationMs": 79,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1196",
+      "name": "CsrfProtectionTest.delete_isIdempotent",
+      "group": "Security",
+      "status": "PASSED",
+      "durationMs": 201,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1197",
+      "name": "CsrfProtectionTest.search_keepsAuditTrail",
+      "group": "Security",
+      "status": "PASSED",
+      "durationMs": 101,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1198",
+      "name": "CsrfProtectionTest.cancel_returns404WhenMissing",
+      "group": "Security",
+      "status": "PASSED",
+      "durationMs": 232,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1199",
+      "name": "CsrfProtectionTest.cancel_returns200",
+      "group": "Security",
+      "status": "PASSED",
+      "durationMs": 763,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1200",
+      "name": "CsrfProtectionTest.delete_returns404WhenMissing",
+      "group": "Security",
+      "status": "PASSED",
+      "durationMs": 654,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1201",
+      "name": "ResponseTimeTest.update_returns404WhenMissing",
+      "group": "Performance",
+      "status": "PASSED",
+      "durationMs": 9860,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1202",
+      "name": "ResponseTimeTest.findById_returns200",
+      "group": "Performance",
+      "status": "PASSED",
+      "durationMs": 7737,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1203",
+      "name": "ResponseTimeTest.retry_isIdempotent",
+      "group": "Performance",
+      "status": "PASSED",
+      "durationMs": 1891,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1204",
+      "name": "ResponseTimeTest.delete_returns200",
+      "group": "Performance",
+      "status": "FAILED",
+      "durationMs": 3713,
+      "summary": "p95 latency 618 ms exceeds the 300 ms budget (N+1 queries after the last ORM upgrade).",
+      "expected": "p95 < 300 ms",
+      "actual": "p95 = 618 ms (p50 = 237 ms)",
+      "errorMessage": "expected p95 < 300 ms but was 618 ms",
+      "stackTrace": "org.opentest4j.AssertionFailedError: expected p95 < 300 ms but was 618 ms\n\tat com.example.shop.perf.ResponseTimeTest.delete_returns200(ResponseTimeTest.java:128)\n\tat java.base/java.lang.reflect.Method.invoke(Method.java:580)\n\tat org.junit.platform.commons.util.ReflectionUtils.invokeMethod(ReflectionUtils.java:728)",
+      "log": "INFO  warmup 200 requests\nINFO  measured 2000 requests: p50=237ms p95=618ms p99=1236ms",
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1205",
+      "name": "ResponseTimeTest.findById_returnsSortedResult",
+      "group": "Performance",
+      "status": "PASSED",
+      "durationMs": 15251,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1206",
+      "name": "ResponseTimeTest.retry_returns200",
+      "group": "Performance",
+      "status": "PASSED",
+      "durationMs": 4298,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1207",
+      "name": "ResponseTimeTest.calculate_returns200",
+      "group": "Performance",
+      "status": "PASSED",
+      "durationMs": 2277,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1208",
+      "name": "ResponseTimeTest.update_returns200",
+      "group": "Performance",
+      "status": "PASSED",
+      "durationMs": 9384,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1209",
+      "name": "ResponseTimeTest.list_isIdempotent",
+      "group": "Performance",
+      "status": "PASSED",
+      "durationMs": 808,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1210",
+      "name": "ResponseTimeTest.merge_keepsAuditTrail",
+      "group": "Performance",
+      "status": "PASSED",
+      "durationMs": 10495,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1211",
+      "name": "ResponseTimeTest.validate_persistsChanges",
+      "group": "Performance",
+      "status": "PASSED",
+      "durationMs": 2985,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1212",
+      "name": "BulkImportPerfTest.delete_respectsPagination",
+      "group": "Performance",
+      "status": "PASSED",
+      "durationMs": 17394,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1213",
+      "name": "BulkImportPerfTest.findById_emitsEvent",
+      "group": "Performance",
+      "status": "PASSED",
+      "durationMs": 4692,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1214",
+      "name": "BulkImportPerfTest.search_respectsPagination",
+      "group": "Performance",
+      "status": "PASSED",
+      "durationMs": 958,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1215",
+      "name": "BulkImportPerfTest.cancel_respectsPagination",
+      "group": "Performance",
+      "status": "PASSED",
+      "durationMs": 377,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1216",
+      "name": "BulkImportPerfTest.list_keepsAuditTrail",
+      "group": "Performance",
+      "status": "PASSED",
+      "durationMs": 9788,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1217",
+      "name": "BulkImportPerfTest.validate_handlesEmptyResult",
+      "group": "Performance",
+      "status": "PASSED",
+      "durationMs": 2118,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1218",
+      "name": "BulkImportPerfTest.export_returnsSortedResult",
+      "group": "Performance",
+      "status": "PASSED",
+      "durationMs": 20419,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1219",
+      "name": "BulkImportPerfTest.validate_returns404WhenMissing",
+      "group": "Performance",
+      "status": "PASSED",
+      "durationMs": 12207,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1220",
+      "name": "BulkImportPerfTest.merge_rejectsInvalidInput",
+      "group": "Performance",
+      "status": "PASSED",
+      "durationMs": 7879,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1221",
+      "name": "BulkImportPerfTest.export_handlesEmptyResult",
+      "group": "Performance",
+      "status": "PASSED",
+      "durationMs": 2873,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-1222",
+      "name": "BulkImportPerfTest.export_returns404WhenMissing",
+      "group": "Performance",
+      "status": "PASSED",
+      "durationMs": 16173,
+      "history": [
+        {
+          "buildNumber": 86,
+          "status": "PASSED"
+        }
+      ]
+    }
+  ]
+}

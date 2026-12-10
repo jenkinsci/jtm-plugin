@@ -7,7 +7,8 @@
     "test:e2e:headed": "playwright test --headed",
     "demo:record": "node demo/record-demo.mjs",
     "demo:gif": "node demo/make-gif.mjs",
-    "demo:cleanup": "node demo/record-demo.mjs --cleanup"
+    "demo:cleanup": "node demo/record-demo.mjs --cleanup",
+    "demo:record-3d": "node demo/record-3d.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.49.1",

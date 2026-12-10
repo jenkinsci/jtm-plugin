@@ -19,6 +19,8 @@ Most teams keep test cases in spreadsheets, wikis or an expensive separate tool 
 - ✅ **Run tests and tick off results** — manually in the browser, step by step, or automatically from your pipeline.
 - 🔁 **Reuse what you already have** — import test cases from CSV or JSON, and test results from JUnit XML.
 - 📊 **See the quality at a glance** — a dashboard shows what passed, what failed, how things are trending and which tests are flaky.
+- 🔍 **Find out why tests failed** — error, stack trace, test output, screenshots and logs per failed test; mark failures as analysed, note the cause with a link to the ticket, and handle all failures with the same error at once.
+- 🕹️ **Walk through a test run in 3D** *(experimental)* — every failed test is a station in a sci-fi test facility; investigate it there and the analysis lands in JTM.
 - 🚦 **Stop bad releases automatically** — a quality gate fails the build if too many tests fail.
 - 📄 **Share reports in one click** — export clean HTML or PDF reports, optionally with your own logo.
 - 🔒 **Control who can do what** — view, execute, edit and admin rights per user or group.
@@ -45,6 +47,14 @@ Most teams keep test cases in spreadsheets, wikis or an expensive separate tool 
 **Manual execution** — testers set a status and a comment per step; the result of the test case follows automatically.
 
 ![Executing the steps of a test case in a test run](docs/images/run-detail-steps.png)
+
+**Failure analysis** — every failed test shows its error, and under *Details* the stack trace, output, screenshots and logs. Note the cause next to it; ticket links become clickable chips.
+
+![Failure analysis in a test run: details with screenshots, stack trace and output, and a cause note with a linked ticket](docs/images/run-detail-analysis.png)
+
+**3D test facility** *(experimental)* — walk through a test run: open the map, jump to a failure, read its screenshot and error, and write the cause. The note is saved in JTM.
+
+![The 3D test facility: walking from the hub to a failed checkout test, opening its diagnostics with screenshot, and noting the cause with a ticket link](docs/images/facility3d-demo.gif)
 
 **Reports** — one click turns a test run into an HTML or PDF document for release sign-off.
 
@@ -79,6 +89,8 @@ This guide describes every feature of JTM in detail. Use the table of contents t
 - [Importing test cases](#importing-test-cases) (CSV, JSON, XML)
 - [Test runs](#test-runs)
 - [Executing a test run manually](#executing-a-test-run-manually)
+  - [Analysing failures](#analysing-failures)
+- [3D test facility (experimental)](#3d-test-facility-experimental)
 - [Reports and exports](#reports-and-exports)
 - [Automation: getting results from Jenkins jobs](#automation-getting-results-from-jenkins-jobs)
   - [Import JUnit XML results](#import-junit-xml-results)
@@ -99,6 +111,7 @@ This guide describes every feature of JTM in detail. Use the table of contents t
 | **Test run** | One execution of a set of test cases — a manual test session or a pipeline build. IDs look like `RUN-0001`. |
 | **Linked test cases** | The test cases planned for a run (its scope). They start as `PENDING` until someone records a result. |
 | **Result** | The outcome of one test case in one run, with optional comment, assignee, duration, error message and per-step statuses. |
+| **Analysis** | The triage of one failed or blocked result: *open* or *analysed*, plus a note on the cause (often with a ticket link). It never changes the result. |
 | **Quality gate** | A set of rules (minimum pass rate, maximum failures, …) evaluated against a run; it can fail the Jenkins build. |
 
 ### Result statuses
@@ -150,8 +163,8 @@ JTM adds a permission group **Test Management (JTM)** to Jenkins. Assign it unde
 |------------|--------|
 | **JTM/Admin** | Everything below, plus [export branding](#branding-your-reports) (company logo). |
 | **JTM/Edit** | Create, edit, import and delete test cases; create and delete projects; create test runs from the *New test run* page. |
-| **JTM/Execute** | Record results and step statuses, assign testers, link/unlink test cases to runs, delete runs, create runs via API. |
-| **JTM/View** | See the dashboard, test cases, test runs, and export reports. |
+| **JTM/Execute** | Record results and step statuses, record the analysis of failures, assign testers, link/unlink test cases to runs, delete runs, create runs and upload attachments via API. |
+| **JTM/View** | See the dashboard, test cases, test runs (including screenshots and logs) and the 3D test facility, and export reports. |
 
 Jenkins administrators (*Overall/Administer*) have all JTM permissions. Pipeline steps run with the permissions of the build (usually `SYSTEM`).
 
@@ -403,6 +416,55 @@ Recording a result also updates the test case's *last status* (shown in the cata
 
 **Add more test cases to this run** at the bottom links further test cases to the run later on. **Delete run** removes the run with all its results.
 
+### Analysing failures
+
+Every `FAILED` or `BLOCKED` result has an **Analysis**: a state (*open* / *analysed*) and a note for the cause. Writing a note marks the failure as analysed; everything is saved as you type, no save button. The analysis never changes the result itself. The header counts *Analysed* failures and *Distinct errors* (failures with exactly the same error message count once), so you see how many causes are left to look at.
+
+![Failure analysis: error and details on the left, state and cause note with a ticket chip on the right](docs/images/run-detail-analysis.png)
+
+- **Links in the note** – a ticket, chat thread or build URL in the note becomes a clickable chip under it, e.g. `https://jira.example.com/browse/PAY-123` → **PAY-123 ↗**, a GitHub/GitLab issue or pull/merge request → **#91 ↗**. Only `http(s)` links; they open in a new tab.
+- **same error ×N** highlights all failures with the same error message; **apply to all** copies state and note (with its links) to them.
+- **Copy analysis report** copies a Markdown summary of all failures, grouped by error, for a ticket or chat.
+- **Details** below the error shows the stack trace, the test output and the screenshots and logs of the failure (from the [JUnit import](#import-junit-xml-results), [`publishJTMResults`](#pipeline-step-publishjtmresults) or the [REST API](#rest-api)). Screenshots open full size in a new tab; files are served sandboxed, so an uploaded file can never run as a page.
+- The analysis is shared: everyone with *JTM/Execute* sees and edits the same state and note, in the run view and in the [3D test facility](#3d-test-facility-experimental).
+
+## 3D test facility (experimental)
+
+The 3D test facility shows a test run as a building you walk through, like a small sci-fi game. Its real job is to make failed tests quick to investigate: the hub shows the run at a glance, every test area (project or suite) is a sector, and every failed test is a red station with its error on the screen. You open a failure, read its screenshot, stack trace and logs, write down the cause — and the analysis is saved in JTM, where the rest of the team sees it in the normal run view.
+
+![The hub of a test run: run overview and sectors with failures, nearest first](docs/images/facility3d-hub.png)
+
+> ⚠️ **Experimental.** The facility may change or disappear in a later version. It is off by default; nothing of it is visible until an administrator switches it on.
+
+**Switch it on:** *Manage Jenkins → System → JTM – experimental features → 3D test facility*. Then every test run shows **Open in 3D**, and the test run list shows **3D archive** (all runs as gates; walk into one to enter it). Direct links: `/jtm/3d/` and `/jtm/runs/<id>/3d/`.
+
+**Requirements:** a browser with WebGL 2 (current Chrome, Edge, Firefox or Safari) and keyboard and mouse. Reading needs *JTM/View*, saving the analysis *JTM/Execute*.
+
+| | |
+|---|---|
+| ![Map of a run with open and analysed failures](docs/images/facility3d-map.png) | ![Diagnostics of a failed e2e test with screenshot and a cause note with a ticket link](docs/images/facility3d-diagnostics.png) |
+| **Map (M)** — every failure as a marker; click one to fly there. | **Diagnostics (E)** — error, screenshot, stack trace and logs; the cause note with clickable ticket links. |
+
+**Controls**
+
+| Key | Action |
+|-----|--------|
+| Click | Enter (captures the mouse); **Esc** releases it and opens the menu |
+| **W A S D** / arrow keys, mouse | Walk and look around (**Shift** to sprint) |
+| **E** | Open the diagnostics of the station in front of you / close them |
+| **N** | Go to the next open (not analysed) failure |
+| **I** | Mark the failure as analysed (toggle); **Shift+I** marks it and goes to the next one |
+| **C** | Write the cause in the diagnostics; links (`https://…`) become clickable chips |
+| **M** | Map of the run |
+| **H** | Back to the hub |
+| **L** | Jump to the logs in the diagnostics |
+
+In the diagnostics, *same error* lists the other failures with the same error message, and **apply to all** copies the analysis to them. *Copy triage report* in the menu (Esc) copies the Markdown report, *Open run in JTM* goes back to the normal run view.
+
+![The run archive: the newest runs as gates](docs/images/facility3d-archive.png)
+
+**How the analysis is saved:** every change is stored in the browser at once and sent to JTM in the background; changes of others appear within about 15 seconds. Without the *JTM/Execute* permission, or while Jenkins is unreachable, changes stay in the browser and the facility says so.
+
 ## Reports and exports
 
 ### Single run report
@@ -488,8 +550,10 @@ How JTM reads it:
 
 | XML | JTM |
 |-----|-----|
-| `<testcase>` with `<failure>` | `FAILED`, error message = text of `<failure>` |
-| `<testcase>` with `<error>` | `BLOCKED`, error message = text of `<error>` |
+| `<testcase>` with `<failure>` | `FAILED`; error message = text of `<failure>` up to the first stack frame (the `message` attribute if the text is empty), stack trace = the whole text |
+| `<testcase>` with `<error>` | `BLOCKED`, error message and stack trace as for `<failure>` |
+| `<system-out>` / `<system-err>` of a failed or blocked test | *Output* / *Error output* in the result details (the last 64 KB) |
+| `[[ATTACHMENT\|path]]` lines in that output | screenshots and logs of the result (see below) |
 | `<testcase>` with `<skipped/>` | `SKIPPED` |
 | `<testcase>` without any of these | `PASSED` |
 | `time` (seconds) | duration in ms |
@@ -502,7 +566,9 @@ How JTM reads it:
 2. Otherwise JTM looks for an existing test case with the **same title** (= testcase `name`, case-insensitive) **in the same project** (= *Project scope*, or testsuite `name` if empty) and reuses it. Re-running the same suite therefore does not create duplicates.
 3. Otherwise a new ID `TC-NNNN` is assigned. With *Create missing test cases* enabled, the test case is created; without it, the result is stored in the run only.
 
-The build console shows a summary, e.g. `[JTM] importJUnit Imported 4 results into run RUN-0013 (created cases: 2)`. If the file is missing or not valid XML, the build is marked **UNSTABLE**.
+**Screenshots and logs of failures:** a line `[[ATTACHMENT|path]]` in the output of a failed test — written by Playwright's JUnit reporter and by the JUnit Attachments convention — makes JTM copy that file into the run. The path may be relative to the JUnit file, relative to the workspace, or absolute inside the workspace. Kept are images (`.png`, `.jpg`, `.gif`, `.webp`) and text logs (`.txt`, `.log`) inside the workspace, up to 10 MB per file, 10 per result and 100 MB per import; other files (e.g. `trace.zip`, videos) are skipped. The run page shows them under *Details* below the error, next to the stack trace and the output. They are stored under `$JENKINS_HOME/jtm/attachments/` and deleted with the run. For Playwright use `reporter: [['junit', { outputFile: 'results/junit.xml' }]]` and `use: { screenshot: 'only-on-failure' }`.
+
+The build console shows a summary, e.g. `[JTM] importJUnit Imported 4 results into run RUN-0013 (created cases: 2, attachments: 3)`. If the file is missing or not valid XML, the build is marked **UNSTABLE**.
 
 ### Pipeline step `publishJTMResults`
 
@@ -532,7 +598,9 @@ env.JTM_RUN_ID = publishJTMResults(resultsFile: 'build/jtm-results.json')
     { "testCaseId": "TC-001", "status": "PASSED", "durationMs": 1840 },
     { "testCaseId": "TC-005", "status": "FAILED", "durationMs": 3120,
       "errorMessage": "Expected cart total 59.90 but was 0.00",
-      "stackTrace": "java.lang.AssertionError: ...\n\tat shop.CheckoutIT..." },
+      "stackTrace": "java.lang.AssertionError: ...\n\tat shop.CheckoutIT...",
+      "systemOut": "checkout started\ncart is empty",
+      "attachments": ["screenshots/checkout-failed.png", "logs/server.log"] },
     { "testCaseId": "TC-008", "status": "SKIPPED", "comment": "Not on staging" }
   ]
 }
@@ -547,6 +615,8 @@ env.JTM_RUN_ID = publishJTMResults(resultsFile: 'build/jtm-results.json')
 | `results[].status` | **yes** | `PASSED`, `FAILED`, `BLOCKED`, `SKIPPED`, `FALSE_POSITIVE`, `PENDING` (case-insensitive). Unknown values are recorded as `FAILED`. |
 | `results[].durationMs` | no | Duration in milliseconds. |
 | `results[].comment`, `errorMessage`, `stackTrace` | no | Shown in the run. |
+| `results[].systemOut`, `systemErr` | no | Output of the test, shown under *Details*; the last 64 KB are kept. |
+| `results[].attachments` | no | Workspace paths of screenshots and logs, relative to the results file's folder or to the workspace (absolute paths must lie in the workspace). Same rules as the [JUnit import](#import-junit-xml-results): images and `.txt`/`.log` only, 10 MB per file, 10 per result, 100 MB per step. Missing or refused files are skipped with a line in the build log. |
 
 Job name and build number are taken from the Jenkins build. Results for IDs that do not exist as test cases are still stored in the run.
 
@@ -634,6 +704,7 @@ All endpoints live under `https://<your-jenkins>/jtm/api/` and exchange JSON. Au
 | `POST` | `/jtm/api/testcase/{id}/delete` | Edit | Delete a test case. |
 | `POST` | `/jtm/api/testcase/{id}/status` | Execute | Set the last status: `{"id": "TC-001", "status": "PASSED", "buildNumber": 42}`. |
 | `POST` | `/jtm/api/testruns/create` | Execute | Create or update (same `id`) a test run (test run JSON, see below). |
+| `POST` | `/jtm/api/testruns/{runId}/results/{testCaseId}/attachments` | Execute | Upload a screenshot or log for one result (multipart, field `file`). Adds to the result's files; `?replace=true` removes the earlier ones first. Returns `201` with `name`, `file`, `type` (`image`/`log`), `size`, `url`. |
 | `GET` | `/jtm/api/dashboard/summary` | View | Status counts, pass rate, number of test cases, flaky tests, recent runs. |
 
 Errors are returned as `{"error": true, "status": 404, "message": "…"}`.
@@ -668,9 +739,15 @@ curl -u "$AUTH" -H 'Content-Type: application/json' -X POST "$JENKINS/jtm/api/te
     { "testCaseId": "TC-005", "status": "FAILED", "durationMs": 3120, "errorMessage": "Cart total is 0.00" }
   ]
 }'
+
+# Attach a screenshot to the failed result (the run must already contain TC-005)
+curl -u "$AUTH" -X POST -F "file=@checkout-failed.png" \
+  "$JENKINS/jtm/api/testruns/RUN-0042/results/TC-005/attachments"
 ```
 
-Test run JSON fields: `id` (optional; new `RUN-NNNN` if omitted), `n` (display name), `jobName`, `buildNumber`, `branch`, `commitId`, `release`, `environment`, `projectKey`, `status` (`RUNNING`, `PASSED`, `FAILED`, `ABORTED`, `PARTIAL`), `startedAt`/`finishedAt` (ISO-8601), `notes`, `linkedTestCaseIds`, `results[]` (`testCaseId`, `status`, `durationMs`, `comment`, `errorMessage`, `stackTrace`, `assignedTo`, `stepStatuses`, `stepComments`).
+Test run JSON fields: `id` (optional; new `RUN-NNNN` if omitted), `n` (display name), `jobName`, `buildNumber`, `branch`, `commitId`, `release`, `environment`, `projectKey`, `status` (`RUNNING`, `PASSED`, `FAILED`, `ABORTED`, `PARTIAL`), `startedAt`/`finishedAt` (ISO-8601), `notes`, `linkedTestCaseIds`, `results[]` (`testCaseId`, `status`, `durationMs`, `comment`, `errorMessage`, `stackTrace`, `systemOut`, `systemErr`, `assignedTo`, `stepStatuses`, `stepComments`). Output is cut to its last 64 KB. An `attachments` list in this JSON is ignored: files come only from the upload endpoint and the imports, and an update keeps the files already stored.
+
+Uploads accept images (`.png`, `.jpg`, `.gif`, `.webp`) and text logs (`.txt`, `.log`), up to 10 MB per file and 10 per result; anything else returns `400`, an unknown run or result `404`.
 
 Test case JSON fields (`id` is always assigned by JTM on create): `title`, `description`, `preconditions`, `expectedResult`, `type`, `priority`, `risk`, `lifecycleStatus`, `tags`, `projectKey`, `requirementId`, `jiraTicket`, `linkedJob`, `steps[]` (`orderIndex`, `action`, `expectedResult`).
 
@@ -681,6 +758,7 @@ $JENKINS_HOME/jtm/
 ├── testcases/    TC-0001.json, …      one file per test case
 ├── suites/       SUITE-0001.json, …
 ├── runs/         RUN-0001.json, …     one file per test run incl. results
+├── attachments/  <run>/<test case>/…  screenshots and logs of results (deleted with the run)
 ├── branding/     export logo
 └── audit/        YYYY-MM/audit-YYYY-MM-DD.jsonl   who changed what, when
 ```
@@ -706,6 +784,15 @@ Call `publishJTMResults` earlier in the same build, set `JTM_RUN_ID`, or pass `r
 
 **`POST /jtm/api/testruns` returns 405.**
 Use `/jtm/api/testruns/create` (or add a trailing slash) — the URL without slash is redirected, and the redirect turns the POST into a GET.
+
+**There is no *Open in 3D* button, or `/jtm/3d/` answers 404.**
+The 3D test facility is off by default: switch it on under *Manage Jenkins → System → JTM – experimental features*.
+
+**The 3D test facility stays black or says WebGL is missing.**
+Use a current Chrome, Edge, Firefox or Safari with hardware acceleration switched on (Chrome: *Settings → System → Use graphics acceleration*). Remote desktops and some VMs have no WebGL.
+
+**Screenshots of my e2e tests do not appear.**
+Only `.png`, `.jpg`, `.gif`, `.webp` and `.txt`/`.log` files inside the build workspace are copied, up to 10 MB each and 10 per result; the build log names every skipped file. For the JUnit import the test output must contain `[[ATTACHMENT|path]]` lines (Playwright's JUnit reporter writes them).
 
 **I can't see the JTM link / get "access denied".**
 Ask your Jenkins admin for at least *JTM/View* (see [Permissions](#permissions)).
@@ -757,6 +844,7 @@ With Docker, run them against a throw-away Jenkins that is created for the run a
 ```bash
 mvn package
 bash scripts/e2e-docker.sh   # report in e2e/playwright-report/, Jenkins log in e2e/jenkins.log
+E2E_ARGS='tests/result-attachments.spec.ts' bash scripts/e2e-docker.sh   # only some tests
 ```
 
 Against a running Jenkins with JTM installed:
@@ -769,6 +857,8 @@ npx playwright test
 
 Set `JENKINS_BASE_URL` (and optionally `JENKINS_USER` / `JENKINS_PASSWORD`) as in `e2e/playwright.config.ts`.
 
+`tests/result-attachments.spec.ts` creates its own jobs (freestyle with a shell step, and a pipeline), so that Jenkins needs the plugins `workflow-basic-steps` and `workflow-durable-task-step` besides JTM's dependencies (see `e2e/docker/plugins.txt`).
+
 ### README demo GIF
 
 `docs/images/jtm-demo.gif` is generated by [e2e/demo/record-demo.mjs](e2e/demo/record-demo.mjs). It creates a `Demo-Webshop` project with sample data, records the workflow, and assembles the GIF:
@@ -779,6 +869,15 @@ cd e2e
 npm run demo:record
 npm run demo:gif
 npm run demo:cleanup   # removes the demo project, its test cases and runs
+```
+
+The pictures of the 3D test facility (`docs/images/facility3d-*.png`, `facility3d-demo.gif`) and `run-detail-analysis.png` come from [e2e/demo/record-3d.mjs](e2e/demo/record-3d.mjs). It needs the 3D test facility switched on and the large sample run in JTM:
+
+```bash
+cd prototypes/3d-facility
+JTM_JENKINS=$JENKINS_BASE_URL JTM_AUTH=$JENKINS_USER:$JENKINS_TOKEN npm run seed-jtm   # run #88 with output, logs, screenshots
+cd ../../e2e
+npm run demo:record-3d   # renders on the GPU; JTM_3D_SOFTWARE=1 without one (slow, choppy GIF)
 ```
 
 ## Continuous integration

@@ -25,6 +25,7 @@ public final class AuditEntry implements Serializable {
         TEST_SUITE_DELETED,
         TEST_RUN_STARTED,
         TEST_RUN_FINISHED,
+        TEST_RESULT_TRIAGED,
         QUALITY_GATE_EVALUATED,
         PERMISSION_DENIED,
         API_ACCESS,

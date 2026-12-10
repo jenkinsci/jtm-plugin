@@ -1,0 +1,23 @@
+Request method:	POST
+Request URI:	https://staging-eu.shop.example/api/v1/payments/8812/capture
+Headers:	Authorization=Bearer ***
+		Idempotency-Key=7c1e9a0b-55d2-4c31-9f0e-2b8d7c1e9a0b
+		Accept=application/json
+		Content-Type=application/json
+Body:
+{
+    "amount": 11900,
+    "currency": "EUR"
+}
+
+HTTP/1.1 503 Service Unavailable
+Date: Fri, 04 Dec 2026 02:03:41 GMT
+Content-Type: application/json
+Retry-After: 30
+X-Request-Id: 5f0c2d1e-8a7b-4e3f-9c21-0d6e5b4a3f12
+
+{
+    "error": "upstream psp-gateway timed out",
+    "paymentId": 8812,
+    "retryable": true
+}

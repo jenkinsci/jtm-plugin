@@ -1,0 +1,183 @@
+{
+  "id": "shop-backend-main-412",
+  "name": "Nightly regression",
+  "jobName": "shop-backend/main",
+  "buildNumber": 412,
+  "branch": "main",
+  "commitId": "a4e20cb",
+  "environment": "staging-eu",
+  "status": "FAILED",
+  "startedAt": "2026-12-04T02:00:13Z",
+  "finishedAt": "2026-12-04T02:01:45.407Z",
+  "results": [
+    {
+      "testCaseId": "TC-101",
+      "name": "OrderApiTest.createOrder_returns201",
+      "group": "API Testing",
+      "status": "PASSED",
+      "durationMs": 412,
+      "history": [
+        {
+          "buildNumber": 411,
+          "status": "PASSED"
+        },
+        {
+          "buildNumber": 410,
+          "status": "PASSED"
+        },
+        {
+          "buildNumber": 409,
+          "status": "PASSED"
+        },
+        {
+          "buildNumber": 408,
+          "status": "PASSED"
+        },
+        {
+          "buildNumber": 407,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-117",
+      "name": "PaymentApiTest.capturePayment_returns200",
+      "group": "API Testing",
+      "status": "FAILED",
+      "durationMs": 30087,
+      "summary": "Payment service answered 503 Service Unavailable after a 30 s timeout instead of capturing the payment.",
+      "expected": "HTTP 200 OK\n{ \"state\": \"CAPTURED\" }",
+      "actual": "HTTP 503 Service Unavailable\n{ \"error\": \"upstream psp-gateway timed out\" }",
+      "errorMessage": "1 expectation failed.\nExpected status code <200> but was <503>.",
+      "stackTrace": "java.lang.AssertionError: 1 expectation failed.\nExpected status code <200> but was <503>.\n\n\tat io.restassured.internal.ValidatableResponseOptionsImpl.statusCode(ValidatableResponseOptionsImpl.java:89)\n\tat com.example.shop.api.PaymentApiTest.capturePayment_returns200(PaymentApiTest.java:74)\n\tat java.base/java.lang.reflect.Method.invoke(Method.java:580)\n\tat org.junit.platform.commons.util.ReflectionUtils.invokeMethod(ReflectionUtils.java:728)\n\tat org.junit.jupiter.engine.execution.MethodInvocation.proceed(MethodInvocation.java:60)",
+      "log": "02:03:11.204 INFO  POST /api/v1/payments/8812/capture\n02:03:11.205 DEBUG headers: Authorization=Bearer ***, Idempotency-Key=7c1e…\n02:03:41.291 WARN  psp-gateway: read timeout after 30000 ms\n02:03:41.292 INFO  <- 503 Service Unavailable (30087 ms)",
+      "attachments": [
+        {
+          "name": "payment-service.log",
+          "url": "attachments/TC-117/payment-service.log",
+          "type": "log",
+          "caption": "payment-service (staging-eu), 02:02–02:04"
+        },
+        {
+          "name": "http-exchange.log",
+          "url": "attachments/TC-117/http-exchange.log",
+          "type": "log",
+          "caption": "RestAssured request/response"
+        }
+      ],
+      "history": [
+        {
+          "buildNumber": 411,
+          "status": "PASSED"
+        },
+        {
+          "buildNumber": 410,
+          "status": "FAILED"
+        },
+        {
+          "buildNumber": 409,
+          "status": "PASSED"
+        },
+        {
+          "buildNumber": 408,
+          "status": "PASSED"
+        },
+        {
+          "buildNumber": 407,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-311",
+      "name": "CheckoutE2ETest.guestCheckout_showsOrderConfirmation",
+      "group": "UI Testing",
+      "status": "FAILED",
+      "durationMs": 41870,
+      "summary": "Checkout stopped on the payment step with \"Payment could not be processed\" – the order confirmation page never appeared.",
+      "expected": "URL /checkout/confirmation\nheading \"Thank you for your order!\" visible",
+      "actual": "URL /checkout/payment\nerror banner \"Payment could not be processed. Please try again later.\"",
+      "errorMessage": "TimeoutError: locator.waitFor: Timeout 30000ms exceeded.\nwaiting for getByTestId('order-confirmation') to be visible",
+      "stackTrace": "TimeoutError: locator.waitFor: Timeout 30000ms exceeded.\nCall log:\n  - waiting for getByTestId('order-confirmation') to be visible\n\n    at CheckoutPage.expectConfirmation (e2e/pages/CheckoutPage.ts:88:41)\n    at e2e/specs/checkout.spec.ts:57:24",
+      "attachmentUrl": "attachments/TC-311/failure.svg",
+      "attachments": [
+        {
+          "name": "failure.svg",
+          "url": "attachments/TC-311/failure.svg",
+          "type": "image",
+          "caption": "Failure state (after 30 s timeout)"
+        },
+        {
+          "name": "before-submit.svg",
+          "url": "attachments/TC-311/before-submit.svg",
+          "type": "image",
+          "caption": "Step 4/5 – before clicking \"Place order\""
+        },
+        {
+          "name": "browser-console.log",
+          "url": "attachments/TC-311/browser-console.log",
+          "type": "log",
+          "caption": "Chromium console + network errors"
+        }
+      ],
+      "log": "02:04:20.512 step 1/5 open /cart                       ok   (812 ms)\n02:04:21.940 step 2/5 continue as guest             ok   (1.4 s)\n02:04:24.118 step 3/5 fill address                   ok   (2.2 s)\n02:04:26.733 step 4/5 fill card + place order        ok   (2.6 s)\n02:04:56.901 step 5/5 wait for confirmation          FAIL (30.0 s)\n02:04:56.902 console: POST /api/v1/payments/9141/capture 503",
+      "history": [
+        {
+          "buildNumber": 411,
+          "status": "PASSED"
+        },
+        {
+          "buildNumber": 410,
+          "status": "FAILED"
+        },
+        {
+          "buildNumber": 409,
+          "status": "PASSED"
+        },
+        {
+          "buildNumber": 408,
+          "status": "PASSED"
+        },
+        {
+          "buildNumber": 407,
+          "status": "FAILED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-204",
+      "name": "InvoiceCalculationTest.totalIncludesVat",
+      "group": "Integration Testing",
+      "status": "FAILED",
+      "durationMs": 38,
+      "summary": "Invoice total is off by one cent – VAT is rounded per line item instead of on the invoice total.",
+      "expected": "119.00",
+      "actual": "118.99",
+      "errorMessage": "expected: <119.00> but was: <118.99>",
+      "stackTrace": "org.opentest4j.AssertionFailedError: expected: <119.00> but was: <118.99>\n\tat org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)\n\tat org.junit.jupiter.api.AssertEquals.failNotEqual(AssertEquals.java:197)\n\tat org.junit.jupiter.api.Assertions.assertEquals(Assertions.java:1145)\n\tat com.example.shop.billing.InvoiceCalculationTest.totalIncludesVat(InvoiceCalculationTest.java:42)",
+      "log": "02:05:02.118 DEBUG line[0] net=33.61 vat=6.39\n02:05:02.118 DEBUG line[1] net=33.61 vat=6.39\n02:05:02.119 DEBUG line[2] net=32.79 vat=6.20\n02:05:02.119 DEBUG total=118.99",
+      "history": [
+        {
+          "buildNumber": 411,
+          "status": "FAILED"
+        },
+        {
+          "buildNumber": 410,
+          "status": "FAILED"
+        },
+        {
+          "buildNumber": 409,
+          "status": "PASSED"
+        },
+        {
+          "buildNumber": 408,
+          "status": "PASSED"
+        },
+        {
+          "buildNumber": 407,
+          "status": "PASSED"
+        }
+      ]
+    }
+  ]
+}

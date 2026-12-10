@@ -1,0 +1,141 @@
+{
+  "id": "shop-backend-main-407",
+  "name": "Nightly regression",
+  "jobName": "shop-backend/main",
+  "buildNumber": 407,
+  "branch": "main",
+  "commitId": "a7dfd2d",
+  "environment": "staging-eu",
+  "status": "FAILED",
+  "startedAt": "2026-11-29T02:00:10Z",
+  "finishedAt": "2026-11-29T02:01:12.968Z",
+  "results": [
+    {
+      "testCaseId": "TC-101",
+      "name": "OrderApiTest.createOrder_returns201",
+      "group": "API Testing",
+      "status": "PASSED",
+      "durationMs": 412,
+      "history": [
+        {
+          "buildNumber": 406,
+          "status": "PASSED"
+        },
+        {
+          "buildNumber": 405,
+          "status": "PASSED"
+        },
+        {
+          "buildNumber": 404,
+          "status": "PASSED"
+        },
+        {
+          "buildNumber": 403,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-117",
+      "name": "PaymentApiTest.capturePayment_returns200",
+      "group": "API Testing",
+      "status": "PASSED",
+      "durationMs": 655,
+      "history": [
+        {
+          "buildNumber": 406,
+          "status": "PASSED"
+        },
+        {
+          "buildNumber": 405,
+          "status": "PASSED"
+        },
+        {
+          "buildNumber": 404,
+          "status": "PASSED"
+        },
+        {
+          "buildNumber": 403,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-311",
+      "name": "CheckoutE2ETest.guestCheckout_showsOrderConfirmation",
+      "group": "UI Testing",
+      "status": "FAILED",
+      "durationMs": 41870,
+      "summary": "Checkout stopped on the payment step with \"Payment could not be processed\" – the order confirmation page never appeared.",
+      "expected": "URL /checkout/confirmation\nheading \"Thank you for your order!\" visible",
+      "actual": "URL /checkout/payment\nerror banner \"Payment could not be processed. Please try again later.\"",
+      "errorMessage": "TimeoutError: locator.waitFor: Timeout 30000ms exceeded.\nwaiting for getByTestId('order-confirmation') to be visible",
+      "stackTrace": "TimeoutError: locator.waitFor: Timeout 30000ms exceeded.\nCall log:\n  - waiting for getByTestId('order-confirmation') to be visible\n\n    at CheckoutPage.expectConfirmation (e2e/pages/CheckoutPage.ts:88:41)\n    at e2e/specs/checkout.spec.ts:57:24",
+      "attachmentUrl": "attachments/TC-311/failure.svg",
+      "attachments": [
+        {
+          "name": "failure.svg",
+          "url": "attachments/TC-311/failure.svg",
+          "type": "image",
+          "caption": "Failure state (after 30 s timeout)"
+        },
+        {
+          "name": "before-submit.svg",
+          "url": "attachments/TC-311/before-submit.svg",
+          "type": "image",
+          "caption": "Step 4/5 – before clicking \"Place order\""
+        },
+        {
+          "name": "browser-console.log",
+          "url": "attachments/TC-311/browser-console.log",
+          "type": "log",
+          "caption": "Chromium console + network errors"
+        }
+      ],
+      "log": "02:04:20.512 step 1/5 open /cart                       ok   (812 ms)\n02:04:21.940 step 2/5 continue as guest             ok   (1.4 s)\n02:04:24.118 step 3/5 fill address                   ok   (2.2 s)\n02:04:26.733 step 4/5 fill card + place order        ok   (2.6 s)\n02:04:56.901 step 5/5 wait for confirmation          FAIL (30.0 s)\n02:04:56.902 console: POST /api/v1/payments/9141/capture 503",
+      "history": [
+        {
+          "buildNumber": 406,
+          "status": "PASSED"
+        },
+        {
+          "buildNumber": 405,
+          "status": "PASSED"
+        },
+        {
+          "buildNumber": 404,
+          "status": "SKIPPED"
+        },
+        {
+          "buildNumber": 403,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-204",
+      "name": "InvoiceCalculationTest.totalIncludesVat",
+      "group": "Integration Testing",
+      "status": "PASSED",
+      "durationMs": 31,
+      "history": [
+        {
+          "buildNumber": 406,
+          "status": "PASSED"
+        },
+        {
+          "buildNumber": 405,
+          "status": "PASSED"
+        },
+        {
+          "buildNumber": 404,
+          "status": "SKIPPED"
+        },
+        {
+          "buildNumber": 403,
+          "status": "PASSED"
+        }
+      ]
+    }
+  ]
+}

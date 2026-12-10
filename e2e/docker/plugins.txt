@@ -6,3 +6,7 @@ jackson2-api
 workflow-cps
 workflow-job
 workflow-step-api
+# Not needed by jtm: lets the e2e tests run pipelines that call publishJTMResults
+# (node, writeFile).
+workflow-basic-steps
+workflow-durable-task-step

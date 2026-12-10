@@ -1,0 +1,652 @@
+02:02:25.070 INFO  [http-nio-8080-exec-7] c.e.shop.payment.PaymentController : GET /api/v1/payments/8744 -> 200 (10 ms)
+02:02:25.113 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 1 payments
+02:02:25.257 INFO  [psp-client-2] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (39 ms)
+02:02:25.374 INFO  [http-nio-8080-exec-7] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (23 ms)
+02:02:25.430 INFO  [psp-client-2] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (55 ms)
+02:02:25.536 INFO  [http-nio-8080-exec-7] c.e.shop.payment.PaymentController : GET /api/v1/payments/8751 -> 200 (21 ms)
+02:02:25.674 INFO  [psp-client-2] c.e.shop.payment.PaymentController : GET /api/v1/payments/8793 -> 200 (4 ms)
+02:02:25.716 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 9 payments
+02:02:25.857 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=3/20 pending=0
+02:02:25.967 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=5/20 pending=0
+02:02:26.093 INFO  [http-nio-8080-exec-7] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (23 ms)
+02:02:26.155 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 1 payments
+02:02:26.287 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 9 payments
+02:02:26.373 DEBUG [http-nio-8080-exec-4] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 1 ms
+02:02:26.446 DEBUG [psp-client-2] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 6 ms
+02:02:26.509 INFO  [http-nio-8080-exec-7] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (33 ms)
+02:02:26.586 INFO  [psp-client-2] c.e.shop.payment.PaymentController : GET /api/v1/payments/8720 -> 200 (21 ms)
+02:02:26.722 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 8 payments
+02:02:26.798 INFO  [http-nio-8080-exec-7] c.e.shop.payment.PaymentController : GET /api/v1/payments/8723 -> 200 (7 ms)
+02:02:26.910 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=3/20 pending=0
+02:02:26.975 DEBUG [scheduling-1] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 6 ms
+02:02:27.113 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=6/20 pending=0
+02:02:27.201 INFO  [http-nio-8080-exec-1] c.e.shop.payment.PaymentController : GET /api/v1/payments/8807 -> 200 (16 ms)
+02:02:27.359 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 8 payments
+02:02:27.450 INFO  [http-nio-8080-exec-1] c.e.shop.payment.PaymentController : GET /api/v1/payments/8865 -> 200 (22 ms)
+02:02:27.585 INFO  [http-nio-8080-exec-4] c.e.shop.payment.PaymentController : GET /api/v1/payments/8756 -> 200 (12 ms)
+02:02:27.725 INFO  [http-nio-8080-exec-1] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (32 ms)
+02:02:27.828 DEBUG [http-nio-8080-exec-7] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 1 ms
+02:02:27.945 DEBUG [http-nio-8080-exec-7] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 2 ms
+02:02:28.056 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=4/20 pending=0
+02:02:28.168 DEBUG [http-nio-8080-exec-4] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 3 ms
+02:02:28.320 DEBUG [psp-client-2] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 6 ms
+02:02:28.428 INFO  [http-nio-8080-exec-1] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (30 ms)
+02:02:28.532 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 11 payments
+02:02:28.689 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=6/20 pending=0
+02:02:28.766 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 8 payments
+02:02:28.811 DEBUG [http-nio-8080-exec-7] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 5 ms
+02:02:28.967 INFO  [http-nio-8080-exec-7] c.e.shop.payment.PaymentController : GET /api/v1/payments/8760 -> 200 (15 ms)
+02:02:29.087 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 3 payments
+02:02:29.213 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 0 payments
+02:02:29.354 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=7/20 pending=0
+02:02:29.482 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 11 payments
+02:02:29.639 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=6/20 pending=0
+02:02:29.685 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 7 payments
+02:02:29.754 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=0/20 pending=0
+02:02:29.906 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 4 payments
+02:02:30.015 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 0 payments
+02:02:30.103 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 0 payments
+02:02:30.159 INFO  [http-nio-8080-exec-4] c.e.shop.payment.PaymentController : GET /api/v1/payments/8756 -> 200 (14 ms)
+02:02:30.250 INFO  [scheduling-1] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (43 ms)
+02:02:30.333 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=2/20 pending=0
+02:02:30.482 INFO  [http-nio-8080-exec-7] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (46 ms)
+02:02:30.611 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 3 payments
+02:02:30.668 DEBUG [http-nio-8080-exec-1] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 3 ms
+02:02:30.760 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=5/20 pending=0
+02:02:30.899 DEBUG [scheduling-1] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 3 ms
+02:02:30.981 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=4/20 pending=0
+02:02:31.111 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=2/20 pending=0
+02:02:31.247 INFO  [scheduling-1] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (55 ms)
+02:02:31.306 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 6 payments
+02:02:31.429 INFO  [http-nio-8080-exec-7] c.e.shop.payment.PaymentController : GET /api/v1/payments/8710 -> 200 (19 ms)
+02:02:31.496 DEBUG [psp-client-2] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 5 ms
+02:02:31.608 INFO  [http-nio-8080-exec-7] c.e.shop.payment.PaymentController : GET /api/v1/payments/8814 -> 200 (21 ms)
+02:02:31.665 INFO  [psp-client-2] c.e.shop.payment.PaymentController : GET /api/v1/payments/8893 -> 200 (18 ms)
+02:02:31.719 DEBUG [scheduling-1] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 6 ms
+02:02:31.863 INFO  [http-nio-8080-exec-1] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (47 ms)
+02:02:32.014 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=4/20 pending=0
+02:02:32.160 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=6/20 pending=0
+02:02:32.253 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=1/20 pending=0
+02:02:32.352 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 2 payments
+02:02:32.410 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 1 payments
+02:02:32.545 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=1/20 pending=0
+02:02:32.612 INFO  [psp-client-2] c.e.shop.payment.PaymentController : GET /api/v1/payments/8896 -> 200 (10 ms)
+02:02:32.704 INFO  [http-nio-8080-exec-1] c.e.shop.payment.PaymentController : GET /api/v1/payments/8868 -> 200 (8 ms)
+02:02:32.797 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 4 payments
+02:02:32.923 DEBUG [http-nio-8080-exec-4] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 6 ms
+02:02:33.054 INFO  [psp-client-2] c.e.shop.payment.PaymentController : GET /api/v1/payments/8736 -> 200 (9 ms)
+02:02:33.133 INFO  [psp-client-2] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (38 ms)
+02:02:33.178 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=3/20 pending=0
+02:02:33.325 INFO  [scheduling-1] c.e.shop.payment.PaymentController : GET /api/v1/payments/8718 -> 200 (17 ms)
+02:02:33.398 DEBUG [psp-client-2] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 5 ms
+02:02:33.445 INFO  [http-nio-8080-exec-1] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (29 ms)
+02:02:33.573 INFO  [http-nio-8080-exec-4] c.e.shop.payment.PaymentController : GET /api/v1/payments/8896 -> 200 (18 ms)
+02:02:33.666 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 8 payments
+02:02:33.729 INFO  [http-nio-8080-exec-7] c.e.shop.payment.PaymentController : GET /api/v1/payments/8832 -> 200 (22 ms)
+02:02:33.797 DEBUG [psp-client-2] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 4 ms
+02:02:33.869 INFO  [psp-client-2] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (46 ms)
+02:02:33.986 INFO  [http-nio-8080-exec-4] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (28 ms)
+02:02:34.118 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 1 payments
+02:02:34.167 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=6/20 pending=0
+02:02:34.284 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=3/20 pending=0
+02:02:34.414 INFO  [http-nio-8080-exec-1] c.e.shop.payment.PaymentController : GET /api/v1/payments/8775 -> 200 (13 ms)
+02:02:34.486 DEBUG [http-nio-8080-exec-1] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 1 ms
+02:02:34.617 DEBUG [http-nio-8080-exec-7] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 3 ms
+02:02:34.756 DEBUG [http-nio-8080-exec-7] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 6 ms
+02:02:34.827 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 1 payments
+02:02:34.929 DEBUG [http-nio-8080-exec-7] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 2 ms
+02:02:35.088 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 9 payments
+02:02:35.247 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 9 payments
+02:02:35.320 DEBUG [psp-client-2] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 4 ms
+02:02:35.386 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 3 payments
+02:02:35.543 DEBUG [http-nio-8080-exec-1] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 5 ms
+02:02:35.678 INFO  [http-nio-8080-exec-7] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (46 ms)
+02:02:35.739 INFO  [http-nio-8080-exec-7] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (34 ms)
+02:02:35.885 INFO  [scheduling-1] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (31 ms)
+02:02:35.998 INFO  [http-nio-8080-exec-1] c.e.shop.payment.PaymentController : GET /api/v1/payments/8710 -> 200 (17 ms)
+02:02:36.061 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=3/20 pending=0
+02:02:36.178 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=0/20 pending=0
+02:02:36.223 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 8 payments
+02:02:36.365 DEBUG [http-nio-8080-exec-4] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 6 ms
+02:02:36.439 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=1/20 pending=0
+02:02:36.590 DEBUG [http-nio-8080-exec-4] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 2 ms
+02:02:36.734 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=2/20 pending=0
+02:02:36.853 DEBUG [http-nio-8080-exec-1] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 1 ms
+02:02:36.998 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 5 payments
+02:02:37.146 DEBUG [psp-client-2] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 1 ms
+02:02:37.236 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 2 payments
+02:02:37.383 DEBUG [psp-client-2] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 3 ms
+02:02:37.494 INFO  [http-nio-8080-exec-1] c.e.shop.payment.PaymentController : GET /api/v1/payments/8859 -> 200 (5 ms)
+02:02:37.640 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=5/20 pending=0
+02:02:37.729 DEBUG [http-nio-8080-exec-1] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 2 ms
+02:02:37.862 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 2 payments
+02:02:37.910 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 6 payments
+02:02:37.991 INFO  [psp-client-2] c.e.shop.payment.PaymentController : GET /api/v1/payments/8713 -> 200 (22 ms)
+02:02:38.116 INFO  [scheduling-1] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (30 ms)
+02:02:38.224 INFO  [http-nio-8080-exec-7] c.e.shop.payment.PaymentController : GET /api/v1/payments/8826 -> 200 (16 ms)
+02:02:38.319 DEBUG [scheduling-1] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 4 ms
+02:02:38.467 INFO  [http-nio-8080-exec-4] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (23 ms)
+02:02:38.564 INFO  [psp-client-2] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (44 ms)
+02:02:38.675 DEBUG [scheduling-1] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 5 ms
+02:02:38.808 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=2/20 pending=0
+02:02:38.902 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=3/20 pending=0
+02:02:38.984 INFO  [psp-client-2] c.e.shop.payment.PaymentController : GET /api/v1/payments/8799 -> 200 (9 ms)
+02:02:39.071 DEBUG [http-nio-8080-exec-7] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 6 ms
+02:02:39.154 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 3 payments
+02:02:39.268 DEBUG [http-nio-8080-exec-7] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 1 ms
+02:02:39.334 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=7/20 pending=0
+02:02:39.393 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=7/20 pending=0
+02:02:39.506 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 7 payments
+02:02:39.594 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=4/20 pending=0
+02:02:39.663 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 10 payments
+02:02:39.703 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=0/20 pending=0
+02:02:39.830 INFO  [scheduling-1] c.e.shop.payment.PaymentController : GET /api/v1/payments/8884 -> 200 (7 ms)
+02:02:39.971 DEBUG [psp-client-2] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 2 ms
+02:02:40.026 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=3/20 pending=0
+02:02:40.120 INFO  [psp-client-2] c.e.shop.payment.PaymentController : GET /api/v1/payments/8725 -> 200 (9 ms)
+02:02:40.248 INFO  [psp-client-2] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (32 ms)
+02:02:40.392 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 7 payments
+02:02:40.538 INFO  [http-nio-8080-exec-7] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (41 ms)
+02:02:40.591 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 3 payments
+02:02:40.731 INFO  [scheduling-1] c.e.shop.payment.PaymentController : GET /api/v1/payments/8849 -> 200 (4 ms)
+02:02:40.848 INFO  [http-nio-8080-exec-7] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (52 ms)
+02:02:40.942 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 6 payments
+02:02:41.009 INFO  [psp-client-2] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (33 ms)
+02:02:41.152 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=5/20 pending=0
+02:02:41.252 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 4 payments
+02:02:41.385 DEBUG [http-nio-8080-exec-1] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 6 ms
+02:02:41.443 DEBUG [scheduling-1] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 4 ms
+02:02:41.547 INFO  [http-nio-8080-exec-1] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (33 ms)
+02:02:41.604 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 6 payments
+02:02:41.704 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=3/20 pending=0
+02:02:41.807 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 4 payments
+02:02:41.935 DEBUG [scheduling-1] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 3 ms
+02:02:42.016 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 5 payments
+02:02:42.162 INFO  [scheduling-1] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (41 ms)
+02:02:42.205 INFO  [scheduling-1] c.e.shop.payment.PaymentController : GET /api/v1/payments/8750 -> 200 (8 ms)
+02:02:42.267 DEBUG [http-nio-8080-exec-1] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 3 ms
+02:02:42.346 INFO  [psp-client-2] c.e.shop.payment.PaymentController : GET /api/v1/payments/8801 -> 200 (9 ms)
+02:02:42.470 INFO  [http-nio-8080-exec-7] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (52 ms)
+02:02:42.564 INFO  [scheduling-1] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (58 ms)
+02:02:42.680 DEBUG [http-nio-8080-exec-7] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 2 ms
+02:02:42.782 DEBUG [http-nio-8080-exec-7] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 1 ms
+02:02:42.866 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=2/20 pending=0
+02:02:42.960 INFO  [http-nio-8080-exec-4] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (45 ms)
+02:02:43.073 DEBUG [http-nio-8080-exec-4] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 4 ms
+02:02:43.222 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=7/20 pending=0
+02:02:43.346 DEBUG [http-nio-8080-exec-7] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 1 ms
+02:02:43.421 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=7/20 pending=0
+02:02:43.540 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 11 payments
+02:02:43.601 INFO  [http-nio-8080-exec-1] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (53 ms)
+02:02:43.675 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 5 payments
+02:02:43.801 DEBUG [http-nio-8080-exec-1] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 2 ms
+02:02:43.849 DEBUG [psp-client-2] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 4 ms
+02:02:44.007 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 1 payments
+02:02:44.142 INFO  [psp-client-2] c.e.shop.payment.PaymentController : GET /api/v1/payments/8839 -> 200 (6 ms)
+02:02:44.288 INFO  [scheduling-1] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (41 ms)
+02:02:44.381 DEBUG [http-nio-8080-exec-4] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 6 ms
+02:02:44.455 DEBUG [psp-client-2] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 1 ms
+02:02:44.582 INFO  [psp-client-2] c.e.shop.payment.PaymentController : GET /api/v1/payments/8756 -> 200 (15 ms)
+02:02:44.627 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=0/20 pending=0
+02:02:44.756 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 9 payments
+02:02:44.846 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=0/20 pending=0
+02:02:44.970 DEBUG [http-nio-8080-exec-7] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 1 ms
+02:02:45.024 INFO  [http-nio-8080-exec-1] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (29 ms)
+02:02:45.155 INFO  [scheduling-1] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (50 ms)
+02:02:45.274 DEBUG [scheduling-1] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 2 ms
+02:02:45.430 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 1 payments
+02:02:45.498 INFO  [psp-client-2] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (33 ms)
+02:02:45.586 INFO  [psp-client-2] c.e.shop.payment.PaymentController : GET /api/v1/payments/8890 -> 200 (22 ms)
+02:02:45.673 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=3/20 pending=0
+02:02:45.747 DEBUG [http-nio-8080-exec-4] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 1 ms
+02:02:45.865 INFO  [http-nio-8080-exec-7] c.e.shop.payment.PaymentController : GET /api/v1/payments/8819 -> 200 (16 ms)
+02:02:45.943 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 1 payments
+02:02:46.053 INFO  [scheduling-1] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (25 ms)
+02:02:46.189 INFO  [scheduling-1] c.e.shop.payment.PaymentController : GET /api/v1/payments/8769 -> 200 (22 ms)
+02:02:46.264 INFO  [psp-client-2] c.e.shop.payment.PaymentController : GET /api/v1/payments/8747 -> 200 (12 ms)
+02:02:46.320 INFO  [http-nio-8080-exec-1] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (20 ms)
+02:02:46.387 DEBUG [scheduling-1] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 1 ms
+02:02:46.546 DEBUG [psp-client-2] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 4 ms
+02:02:46.600 DEBUG [http-nio-8080-exec-1] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 1 ms
+02:02:46.752 INFO  [psp-client-2] c.e.shop.payment.PaymentController : GET /api/v1/payments/8798 -> 200 (15 ms)
+02:02:46.804 INFO  [scheduling-1] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (30 ms)
+02:02:46.852 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=4/20 pending=0
+02:02:47.007 INFO  [http-nio-8080-exec-1] c.e.shop.payment.PaymentController : GET /api/v1/payments/8849 -> 200 (9 ms)
+02:02:47.136 DEBUG [http-nio-8080-exec-1] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 3 ms
+02:02:47.201 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=4/20 pending=0
+02:02:47.266 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 8 payments
+02:02:47.318 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 9 payments
+02:02:47.376 INFO  [psp-client-2] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (55 ms)
+02:02:47.518 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 6 payments
+02:02:47.608 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 5 payments
+02:02:47.719 INFO  [http-nio-8080-exec-7] c.e.shop.payment.PaymentController : GET /api/v1/payments/8744 -> 200 (8 ms)
+02:02:47.847 INFO  [http-nio-8080-exec-7] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (27 ms)
+02:02:47.901 INFO  [scheduling-1] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (21 ms)
+02:02:47.991 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=2/20 pending=0
+02:02:48.088 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 7 payments
+02:02:48.166 INFO  [http-nio-8080-exec-4] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (21 ms)
+02:02:48.220 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 3 payments
+02:02:48.320 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 11 payments
+02:02:48.466 INFO  [http-nio-8080-exec-1] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (43 ms)
+02:02:48.611 DEBUG [http-nio-8080-exec-4] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 3 ms
+02:02:48.712 INFO  [psp-client-2] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (30 ms)
+02:02:48.827 INFO  [http-nio-8080-exec-1] c.e.shop.payment.PaymentController : GET /api/v1/payments/8886 -> 200 (13 ms)
+02:02:48.939 DEBUG [http-nio-8080-exec-7] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 3 ms
+02:02:49.030 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=3/20 pending=0
+02:02:49.082 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=5/20 pending=0
+02:02:49.126 INFO  [psp-client-2] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (54 ms)
+02:02:49.217 DEBUG [scheduling-1] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 1 ms
+02:02:49.306 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 5 payments
+02:02:49.382 DEBUG [http-nio-8080-exec-7] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 3 ms
+02:02:49.490 INFO  [http-nio-8080-exec-7] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (36 ms)
+02:02:49.630 INFO  [http-nio-8080-exec-1] c.e.shop.payment.PaymentController : GET /api/v1/payments/8834 -> 200 (7 ms)
+02:02:49.742 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 5 payments
+02:02:49.857 DEBUG [scheduling-1] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 1 ms
+02:02:49.917 DEBUG [http-nio-8080-exec-7] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 6 ms
+02:02:49.960 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=3/20 pending=0
+02:02:50.032 INFO  [http-nio-8080-exec-7] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (57 ms)
+02:02:50.176 INFO  [http-nio-8080-exec-7] c.e.shop.payment.PaymentController : GET /api/v1/payments/8782 -> 200 (21 ms)
+02:02:50.220 DEBUG [http-nio-8080-exec-1] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 6 ms
+02:02:50.284 DEBUG [scheduling-1] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 3 ms
+02:02:50.354 INFO  [http-nio-8080-exec-7] c.e.shop.payment.PaymentController : GET /api/v1/payments/8771 -> 200 (9 ms)
+02:02:50.476 DEBUG [http-nio-8080-exec-4] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 6 ms
+02:02:50.584 INFO  [scheduling-1] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (37 ms)
+02:02:50.680 INFO  [scheduling-1] c.e.shop.payment.PaymentController : GET /api/v1/payments/8728 -> 200 (22 ms)
+02:02:50.836 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 5 payments
+02:02:50.898 DEBUG [http-nio-8080-exec-4] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 4 ms
+02:02:50.974 INFO  [scheduling-1] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (45 ms)
+02:02:51.090 INFO  [scheduling-1] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (35 ms)
+02:02:51.194 INFO  [http-nio-8080-exec-7] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (59 ms)
+02:02:51.261 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 5 payments
+02:02:51.391 INFO  [http-nio-8080-exec-4] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (53 ms)
+02:02:51.438 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=1/20 pending=0
+02:02:51.499 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 9 payments
+02:02:51.646 DEBUG [http-nio-8080-exec-7] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 5 ms
+02:02:51.785 INFO  [http-nio-8080-exec-7] c.e.shop.payment.PaymentController : GET /api/v1/payments/8878 -> 200 (17 ms)
+02:02:51.924 INFO  [http-nio-8080-exec-4] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (32 ms)
+02:02:52.021 INFO  [http-nio-8080-exec-4] c.e.shop.payment.PaymentController : GET /api/v1/payments/8723 -> 200 (10 ms)
+02:02:52.137 INFO  [scheduling-1] c.e.shop.payment.PaymentController : GET /api/v1/payments/8803 -> 200 (9 ms)
+02:02:52.236 DEBUG [http-nio-8080-exec-7] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 2 ms
+02:02:52.285 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 9 payments
+02:02:52.442 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 2 payments
+02:02:52.498 INFO  [scheduling-1] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (27 ms)
+02:02:52.539 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=5/20 pending=0
+02:02:52.684 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 6 payments
+02:02:52.798 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 8 payments
+02:02:52.935 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=3/20 pending=0
+02:02:53.000 INFO  [http-nio-8080-exec-1] c.e.shop.payment.PaymentController : GET /api/v1/payments/8723 -> 200 (20 ms)
+02:02:53.116 INFO  [http-nio-8080-exec-7] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (24 ms)
+02:02:53.226 INFO  [psp-client-2] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (24 ms)
+02:02:53.320 INFO  [scheduling-1] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (59 ms)
+02:02:53.402 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=0/20 pending=0
+02:02:53.558 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=0/20 pending=0
+02:02:53.661 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=0/20 pending=0
+02:02:53.783 INFO  [psp-client-2] c.e.shop.payment.PaymentController : GET /api/v1/payments/8736 -> 200 (12 ms)
+02:02:53.885 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 5 payments
+02:02:54.003 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 8 payments
+02:02:54.132 INFO  [http-nio-8080-exec-4] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (48 ms)
+02:02:54.209 INFO  [http-nio-8080-exec-7] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (51 ms)
+02:02:54.286 INFO  [http-nio-8080-exec-4] c.e.shop.payment.PaymentController : GET /api/v1/payments/8787 -> 200 (7 ms)
+02:02:54.370 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=6/20 pending=0
+02:02:54.456 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 7 payments
+02:02:54.554 DEBUG [psp-client-2] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 6 ms
+02:02:54.643 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=5/20 pending=0
+02:02:54.714 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 2 payments
+02:02:54.828 INFO  [http-nio-8080-exec-1] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (54 ms)
+02:02:54.877 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 10 payments
+02:02:55.023 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 9 payments
+02:02:55.152 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=6/20 pending=0
+02:02:55.243 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 11 payments
+02:02:55.337 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=0/20 pending=0
+02:02:55.488 INFO  [scheduling-1] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (45 ms)
+02:02:55.538 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=2/20 pending=0
+02:02:55.595 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=6/20 pending=0
+02:02:55.737 DEBUG [http-nio-8080-exec-1] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 4 ms
+02:02:55.809 DEBUG [http-nio-8080-exec-4] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 4 ms
+02:02:55.862 DEBUG [http-nio-8080-exec-1] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 5 ms
+02:02:56.017 INFO  [http-nio-8080-exec-1] c.e.shop.payment.PaymentController : GET /api/v1/payments/8820 -> 200 (14 ms)
+02:02:56.117 INFO  [scheduling-1] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (33 ms)
+02:02:56.262 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 5 payments
+02:02:56.342 INFO  [http-nio-8080-exec-1] c.e.shop.payment.PaymentController : GET /api/v1/payments/8848 -> 200 (7 ms)
+02:02:56.501 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=4/20 pending=0
+02:02:56.627 INFO  [http-nio-8080-exec-4] c.e.shop.payment.PaymentController : GET /api/v1/payments/8811 -> 200 (16 ms)
+02:02:56.667 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=3/20 pending=0
+02:02:56.775 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 5 payments
+02:02:56.835 INFO  [http-nio-8080-exec-1] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (20 ms)
+02:02:56.967 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 5 payments
+02:02:57.029 INFO  [http-nio-8080-exec-7] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (28 ms)
+02:02:57.098 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=5/20 pending=0
+02:02:57.211 DEBUG [http-nio-8080-exec-7] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 2 ms
+02:02:57.266 DEBUG [psp-client-2] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 4 ms
+02:02:57.330 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=2/20 pending=0
+02:02:57.487 INFO  [http-nio-8080-exec-7] c.e.shop.payment.PaymentController : GET /api/v1/payments/8846 -> 200 (7 ms)
+02:02:57.548 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 11 payments
+02:02:57.652 DEBUG [http-nio-8080-exec-7] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 5 ms
+02:02:57.752 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=7/20 pending=0
+02:02:57.822 INFO  [scheduling-1] c.e.shop.payment.PaymentController : GET /api/v1/payments/8857 -> 200 (15 ms)
+02:02:57.944 INFO  [scheduling-1] c.e.shop.payment.PaymentController : GET /api/v1/payments/8807 -> 200 (21 ms)
+02:02:58.090 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 3 payments
+02:02:58.178 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 0 payments
+02:02:58.224 DEBUG [http-nio-8080-exec-1] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 4 ms
+02:02:58.295 DEBUG [scheduling-1] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 2 ms
+02:02:58.412 INFO  [http-nio-8080-exec-4] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (58 ms)
+02:02:58.493 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=1/20 pending=0
+02:02:58.547 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=3/20 pending=0
+02:02:58.662 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=2/20 pending=0
+02:02:58.716 INFO  [http-nio-8080-exec-1] c.e.shop.payment.PaymentController : GET /api/v1/payments/8857 -> 200 (7 ms)
+02:02:58.855 INFO  [http-nio-8080-exec-7] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (36 ms)
+02:02:58.908 INFO  [scheduling-1] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (48 ms)
+02:02:59.035 INFO  [scheduling-1] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (38 ms)
+02:02:59.151 INFO  [scheduling-1] c.e.shop.payment.PaymentController : GET /api/v1/payments/8855 -> 200 (6 ms)
+02:02:59.291 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=7/20 pending=0
+02:02:59.436 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 4 payments
+02:02:59.520 INFO  [scheduling-1] c.e.shop.payment.PaymentController : GET /api/v1/payments/8750 -> 200 (12 ms)
+02:02:59.629 INFO  [http-nio-8080-exec-1] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (51 ms)
+02:02:59.755 INFO  [http-nio-8080-exec-4] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (25 ms)
+02:02:59.908 INFO  [http-nio-8080-exec-7] c.e.shop.payment.PaymentController : GET /api/v1/payments/8746 -> 200 (22 ms)
+02:03:00.008 DEBUG [http-nio-8080-exec-7] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 2 ms
+02:03:00.057 INFO  [http-nio-8080-exec-4] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (58 ms)
+02:03:00.216 INFO  [psp-client-2] c.e.shop.payment.PaymentController : GET /api/v1/payments/8839 -> 200 (4 ms)
+02:03:00.320 INFO  [scheduling-1] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (41 ms)
+02:03:00.414 INFO  [psp-client-2] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (21 ms)
+02:03:00.471 DEBUG [http-nio-8080-exec-7] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 4 ms
+02:03:00.571 DEBUG [http-nio-8080-exec-1] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 5 ms
+02:03:00.677 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=5/20 pending=0
+02:03:00.777 DEBUG [scheduling-1] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 2 ms
+02:03:00.851 INFO  [http-nio-8080-exec-7] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (57 ms)
+02:03:01.006 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=6/20 pending=0
+02:03:01.137 DEBUG [http-nio-8080-exec-4] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 2 ms
+02:03:01.280 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 10 payments
+02:03:01.406 INFO  [http-nio-8080-exec-7] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (26 ms)
+02:03:01.531 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 4 payments
+02:03:01.631 INFO  [http-nio-8080-exec-4] c.e.shop.payment.PaymentController : GET /api/v1/payments/8824 -> 200 (11 ms)
+02:03:01.758 DEBUG [http-nio-8080-exec-4] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 1 ms
+02:03:01.841 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 4 payments
+02:03:01.917 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 8 payments
+02:03:02.068 DEBUG [http-nio-8080-exec-1] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 5 ms
+02:03:02.186 INFO  [http-nio-8080-exec-7] c.e.shop.payment.PaymentController : GET /api/v1/payments/8870 -> 200 (12 ms)
+02:03:02.255 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 0 payments
+02:03:02.409 INFO  [scheduling-1] c.e.shop.payment.PaymentController : GET /api/v1/payments/8851 -> 200 (15 ms)
+02:03:02.498 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 7 payments
+02:03:02.584 DEBUG [psp-client-2] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 2 ms
+02:03:02.665 DEBUG [http-nio-8080-exec-4] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 4 ms
+02:03:02.748 INFO  [http-nio-8080-exec-1] c.e.shop.payment.PaymentController : GET /api/v1/payments/8872 -> 200 (17 ms)
+02:03:02.840 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 7 payments
+02:03:02.960 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 7 payments
+02:03:03.053 INFO  [http-nio-8080-exec-1] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (50 ms)
+02:03:03.176 DEBUG [http-nio-8080-exec-1] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 6 ms
+02:03:03.230 DEBUG [http-nio-8080-exec-7] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 3 ms
+02:03:03.341 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=6/20 pending=0
+02:03:03.453 DEBUG [http-nio-8080-exec-4] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 6 ms
+02:03:03.526 WARN  [psp-client-2] c.e.shop.psp.PspGatewayClient : psp-gateway latency high: p95=4812 ms (threshold 2000 ms)
+02:03:03.526 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 7 payments
+02:03:03.599 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 5 payments
+02:03:03.738 INFO  [scheduling-1] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (58 ms)
+02:03:03.854 INFO  [psp-client-2] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (26 ms)
+02:03:03.924 INFO  [psp-client-2] c.e.shop.payment.PaymentController : GET /api/v1/payments/8792 -> 200 (21 ms)
+02:03:04.021 DEBUG [http-nio-8080-exec-4] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 6 ms
+02:03:04.141 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 2 payments
+02:03:04.191 DEBUG [scheduling-1] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 1 ms
+02:03:04.335 DEBUG [scheduling-1] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 5 ms
+02:03:04.378 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=5/20 pending=0
+02:03:04.482 DEBUG [scheduling-1] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 3 ms
+02:03:04.617 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=6/20 pending=0
+02:03:04.700 DEBUG [http-nio-8080-exec-1] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 2 ms
+02:03:04.761 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=4/20 pending=0
+02:03:04.852 INFO  [http-nio-8080-exec-4] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (38 ms)
+02:03:04.979 INFO  [psp-client-2] c.e.shop.payment.PaymentController : GET /api/v1/payments/8886 -> 200 (16 ms)
+02:03:05.121 INFO  [http-nio-8080-exec-1] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (20 ms)
+02:03:05.265 DEBUG [scheduling-1] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 4 ms
+02:03:05.405 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 11 payments
+02:03:05.495 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=4/20 pending=0
+02:03:05.548 INFO  [http-nio-8080-exec-1] c.e.shop.payment.PaymentController : GET /api/v1/payments/8839 -> 200 (3 ms)
+02:03:05.666 DEBUG [scheduling-1] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 3 ms
+02:03:05.750 INFO  [http-nio-8080-exec-1] c.e.shop.payment.PaymentController : GET /api/v1/payments/8893 -> 200 (4 ms)
+02:03:05.801 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=4/20 pending=0
+02:03:05.889 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=1/20 pending=0
+02:03:06.017 DEBUG [scheduling-1] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 1 ms
+02:03:06.080 INFO  [http-nio-8080-exec-1] c.e.shop.payment.PaymentController : GET /api/v1/payments/8861 -> 200 (6 ms)
+02:03:06.203 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 0 payments
+02:03:06.327 DEBUG [http-nio-8080-exec-7] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 1 ms
+02:03:06.367 DEBUG [scheduling-1] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 1 ms
+02:03:06.504 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=1/20 pending=0
+02:03:06.594 INFO  [http-nio-8080-exec-4] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (39 ms)
+02:03:06.740 INFO  [http-nio-8080-exec-7] c.e.shop.payment.PaymentController : GET /api/v1/payments/8840 -> 200 (7 ms)
+02:03:06.807 INFO  [psp-client-2] c.e.shop.payment.PaymentController : GET /api/v1/payments/8773 -> 200 (13 ms)
+02:03:06.889 DEBUG [http-nio-8080-exec-4] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 6 ms
+02:03:07.005 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=5/20 pending=0
+02:03:07.092 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 7 payments
+02:03:07.229 INFO  [scheduling-1] c.e.shop.payment.PaymentController : GET /api/v1/payments/8732 -> 200 (16 ms)
+02:03:07.369 INFO  [psp-client-2] c.e.shop.payment.PaymentController : GET /api/v1/payments/8826 -> 200 (6 ms)
+02:03:07.487 INFO  [http-nio-8080-exec-4] c.e.shop.payment.PaymentController : GET /api/v1/payments/8815 -> 200 (13 ms)
+02:03:07.631 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=6/20 pending=0
+02:03:07.700 DEBUG [http-nio-8080-exec-1] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 1 ms
+02:03:07.832 INFO  [scheduling-1] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (59 ms)
+02:03:07.951 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=1/20 pending=0
+02:03:08.106 DEBUG [scheduling-1] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 6 ms
+02:03:08.179 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=4/20 pending=0
+02:03:08.336 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=0/20 pending=0
+02:03:08.492 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 8 payments
+02:03:08.557 INFO  [http-nio-8080-exec-1] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (22 ms)
+02:03:08.685 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=5/20 pending=0
+02:03:08.842 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=6/20 pending=0
+02:03:08.894 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 8 payments
+02:03:08.939 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 6 payments
+02:03:09.039 INFO  [psp-client-2] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (22 ms)
+02:03:09.196 INFO  [http-nio-8080-exec-1] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (59 ms)
+02:03:09.308 INFO  [http-nio-8080-exec-1] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (27 ms)
+02:03:09.378 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 2 payments
+02:03:09.511 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=5/20 pending=0
+02:03:09.577 DEBUG [psp-client-2] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 6 ms
+02:03:09.629 DEBUG [psp-client-2] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 4 ms
+02:03:09.718 INFO  [scheduling-1] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (48 ms)
+02:03:09.849 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=1/20 pending=0
+02:03:09.910 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 2 payments
+02:03:09.989 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 11 payments
+02:03:10.097 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 11 payments
+02:03:10.154 DEBUG [http-nio-8080-exec-7] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 2 ms
+02:03:10.296 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 1 payments
+02:03:10.444 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=2/20 pending=0
+02:03:10.527 DEBUG [http-nio-8080-exec-7] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 4 ms
+02:03:10.577 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=6/20 pending=0
+02:03:10.620 DEBUG [http-nio-8080-exec-1] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 1 ms
+02:03:10.764 DEBUG [scheduling-1] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 1 ms
+02:03:10.916 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=5/20 pending=0
+02:03:11.021 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=4/20 pending=0
+02:03:11.065 DEBUG [http-nio-8080-exec-7] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 5 ms
+02:03:11.204 INFO  [http-nio-8080-exec-4] c.e.shop.payment.PaymentController : POST /api/v1/payments/8812/capture (Idempotency-Key=7c1e9a0b)
+02:03:11.204 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : -> POST https://psp-gateway.internal/v2/captures (timeout 30000 ms)
+02:03:11.204 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=3/20 pending=0
+02:03:11.333 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 2 payments
+02:03:11.411 INFO  [psp-client-2] c.e.shop.payment.PaymentController : GET /api/v1/payments/8715 -> 200 (14 ms)
+02:03:11.529 DEBUG [http-nio-8080-exec-1] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 4 ms
+02:03:11.583 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=2/20 pending=0
+02:03:11.670 DEBUG [scheduling-1] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 3 ms
+02:03:11.767 INFO  [psp-client-2] c.e.shop.payment.PaymentController : GET /api/v1/payments/8850 -> 200 (19 ms)
+02:03:11.866 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 4 payments
+02:03:12.000 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=5/20 pending=0
+02:03:12.118 INFO  [http-nio-8080-exec-4] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (51 ms)
+02:03:12.250 INFO  [http-nio-8080-exec-7] c.e.shop.payment.PaymentController : GET /api/v1/payments/8893 -> 200 (20 ms)
+02:03:12.338 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 1 payments
+02:03:12.399 INFO  [psp-client-2] c.e.shop.payment.PaymentController : GET /api/v1/payments/8747 -> 200 (11 ms)
+02:03:12.455 DEBUG [psp-client-2] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 2 ms
+02:03:12.505 INFO  [http-nio-8080-exec-1] c.e.shop.payment.PaymentController : GET /api/v1/payments/8731 -> 200 (4 ms)
+02:03:12.562 INFO  [http-nio-8080-exec-7] c.e.shop.payment.PaymentController : GET /api/v1/payments/8753 -> 200 (11 ms)
+02:03:12.626 DEBUG [http-nio-8080-exec-1] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 4 ms
+02:03:12.689 INFO  [http-nio-8080-exec-1] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (48 ms)
+02:03:12.810 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 2 payments
+02:03:12.930 INFO  [http-nio-8080-exec-7] c.e.shop.payment.PaymentController : GET /api/v1/payments/8890 -> 200 (9 ms)
+02:03:13.005 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 7 payments
+02:03:13.144 INFO  [http-nio-8080-exec-4] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (54 ms)
+02:03:13.291 INFO  [http-nio-8080-exec-1] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (32 ms)
+02:03:13.448 INFO  [scheduling-1] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (45 ms)
+02:03:13.500 INFO  [scheduling-1] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (27 ms)
+02:03:13.543 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 10 payments
+02:03:13.630 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 6 payments
+02:03:13.724 DEBUG [scheduling-1] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 2 ms
+02:03:13.769 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 4 payments
+02:03:13.811 INFO  [psp-client-2] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (39 ms)
+02:03:13.867 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=6/20 pending=0
+02:03:13.908 DEBUG [http-nio-8080-exec-4] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 5 ms
+02:03:13.991 INFO  [scheduling-1] c.e.shop.payment.PaymentController : GET /api/v1/payments/8885 -> 200 (19 ms)
+02:03:14.114 INFO  [scheduling-1] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (29 ms)
+02:03:14.240 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=3/20 pending=0
+02:03:14.381 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=5/20 pending=0
+02:03:14.452 INFO  [psp-client-2] c.e.shop.payment.PaymentController : GET /api/v1/payments/8737 -> 200 (5 ms)
+02:03:14.605 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=0/20 pending=0
+02:03:14.763 DEBUG [psp-client-2] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 4 ms
+02:03:14.906 INFO  [http-nio-8080-exec-1] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (51 ms)
+02:03:15.000 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 2 payments
+02:03:15.092 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 10 payments
+02:03:15.218 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=2/20 pending=0
+02:03:15.272 INFO  [scheduling-1] c.e.shop.payment.PaymentController : GET /api/v1/payments/8724 -> 200 (19 ms)
+02:03:15.399 INFO  [http-nio-8080-exec-7] c.e.shop.payment.PaymentController : GET /api/v1/payments/8744 -> 200 (20 ms)
+02:03:15.507 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=0/20 pending=0
+02:03:15.612 INFO  [http-nio-8080-exec-1] c.e.shop.payment.PaymentController : GET /api/v1/payments/8836 -> 200 (19 ms)
+02:03:15.759 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=1/20 pending=0
+02:03:15.810 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=0/20 pending=0
+02:03:15.886 DEBUG [scheduling-1] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 3 ms
+02:03:15.990 INFO  [http-nio-8080-exec-7] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (46 ms)
+02:03:16.148 DEBUG [psp-client-2] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 4 ms
+02:03:16.274 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=7/20 pending=0
+02:03:16.405 DEBUG [http-nio-8080-exec-1] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 5 ms
+02:03:16.507 INFO  [psp-client-2] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (43 ms)
+02:03:16.601 DEBUG [psp-client-2] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 1 ms
+02:03:16.659 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 0 payments
+02:03:16.729 INFO  [scheduling-1] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (57 ms)
+02:03:16.794 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 2 payments
+02:03:16.891 INFO  [psp-client-2] c.e.shop.payment.PaymentController : GET /api/v1/payments/8786 -> 200 (3 ms)
+02:03:16.957 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 6 payments
+02:03:17.013 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=7/20 pending=0
+02:03:17.088 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=1/20 pending=0
+02:03:17.154 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=0/20 pending=0
+02:03:17.312 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=1/20 pending=0
+02:03:17.386 WARN  [psp-client-2] c.e.shop.psp.PspGatewayClient : psp-gateway circuit breaker HALF_OPEN -> OPEN (failure rate 62%)
+02:03:17.386 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=5/20 pending=0
+02:03:17.516 INFO  [http-nio-8080-exec-1] c.e.shop.payment.PaymentController : GET /api/v1/payments/8885 -> 200 (9 ms)
+02:03:17.666 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=6/20 pending=0
+02:03:17.742 DEBUG [http-nio-8080-exec-7] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 5 ms
+02:03:17.829 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 11 payments
+02:03:17.973 INFO  [http-nio-8080-exec-4] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (59 ms)
+02:03:18.030 INFO  [http-nio-8080-exec-1] c.e.shop.payment.PaymentController : GET /api/v1/payments/8743 -> 200 (19 ms)
+02:03:18.119 DEBUG [http-nio-8080-exec-7] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 2 ms
+02:03:18.233 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 2 payments
+02:03:18.355 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=6/20 pending=0
+02:03:18.510 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=5/20 pending=0
+02:03:18.611 INFO  [psp-client-2] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (38 ms)
+02:03:18.723 INFO  [http-nio-8080-exec-7] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (25 ms)
+02:03:18.859 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=1/20 pending=0
+02:03:18.981 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=4/20 pending=0
+02:03:19.069 INFO  [http-nio-8080-exec-1] c.e.shop.payment.PaymentController : GET /api/v1/payments/8774 -> 200 (19 ms)
+02:03:19.188 INFO  [psp-client-2] c.e.shop.payment.PaymentController : GET /api/v1/payments/8893 -> 200 (10 ms)
+02:03:19.248 INFO  [scheduling-1] c.e.shop.payment.PaymentController : GET /api/v1/payments/8754 -> 200 (9 ms)
+02:03:19.385 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 1 payments
+02:03:19.525 INFO  [http-nio-8080-exec-4] c.e.shop.payment.PaymentController : GET /api/v1/payments/8751 -> 200 (10 ms)
+02:03:19.682 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=1/20 pending=0
+02:03:19.816 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=0/20 pending=0
+02:03:19.959 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=6/20 pending=0
+02:03:20.005 DEBUG [scheduling-1] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 6 ms
+02:03:20.162 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=5/20 pending=0
+02:03:20.312 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=3/20 pending=0
+02:03:20.398 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=5/20 pending=0
+02:03:20.486 DEBUG [scheduling-1] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 1 ms
+02:03:20.613 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=2/20 pending=0
+02:03:20.772 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 9 payments
+02:03:20.833 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 7 payments
+02:03:20.905 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=6/20 pending=0
+02:03:21.020 INFO  [http-nio-8080-exec-7] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (40 ms)
+02:03:21.120 INFO  [http-nio-8080-exec-1] c.e.shop.payment.PaymentController : GET /api/v1/payments/8807 -> 200 (8 ms)
+02:03:21.210 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 6 payments
+02:03:21.255 DEBUG [http-nio-8080-exec-7] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 6 ms
+02:03:21.339 INFO  [http-nio-8080-exec-1] c.e.shop.payment.PaymentController : GET /api/v1/payments/8708 -> 200 (13 ms)
+02:03:21.491 INFO  [psp-client-2] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (48 ms)
+02:03:21.646 DEBUG [http-nio-8080-exec-7] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 4 ms
+02:03:21.731 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 9 payments
+02:03:21.874 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 5 payments
+02:03:21.960 INFO  [psp-client-2] c.e.shop.payment.PaymentController : GET /api/v1/payments/8773 -> 200 (5 ms)
+02:03:22.082 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=5/20 pending=0
+02:03:22.179 INFO  [scheduling-1] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (45 ms)
+02:03:22.282 INFO  [http-nio-8080-exec-4] c.e.shop.payment.PaymentController : GET /api/v1/payments/8754 -> 200 (13 ms)
+02:03:22.354 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=1/20 pending=0
+02:03:22.466 INFO  [http-nio-8080-exec-1] c.e.shop.payment.PaymentController : GET /api/v1/payments/8821 -> 200 (18 ms)
+02:03:22.572 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 8 payments
+02:03:22.654 INFO  [http-nio-8080-exec-1] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (23 ms)
+02:03:22.737 INFO  [scheduling-1] c.e.shop.payment.PaymentController : GET /api/v1/payments/8838 -> 200 (16 ms)
+02:03:22.860 INFO  [http-nio-8080-exec-1] c.e.shop.payment.PaymentController : GET /api/v1/payments/8724 -> 200 (6 ms)
+02:03:22.910 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 3 payments
+02:03:23.067 INFO  [http-nio-8080-exec-7] c.e.shop.payment.PaymentController : GET /api/v1/payments/8734 -> 200 (15 ms)
+02:03:23.155 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=0/20 pending=0
+02:03:23.225 INFO  [http-nio-8080-exec-1] c.e.shop.payment.PaymentController : GET /api/v1/payments/8869 -> 200 (14 ms)
+02:03:23.315 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 5 payments
+02:03:23.360 INFO  [http-nio-8080-exec-7] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (31 ms)
+02:03:23.406 INFO  [http-nio-8080-exec-4] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (45 ms)
+02:03:23.448 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=1/20 pending=0
+02:03:23.564 INFO  [scheduling-1] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (59 ms)
+02:03:23.720 INFO  [http-nio-8080-exec-4] c.e.shop.payment.PaymentController : GET /api/v1/payments/8726 -> 200 (15 ms)
+02:03:23.771 INFO  [scheduling-1] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (47 ms)
+02:03:23.865 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 4 payments
+02:03:24.024 INFO  [psp-client-2] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (59 ms)
+02:03:24.082 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=7/20 pending=0
+02:03:24.179 INFO  [psp-client-2] c.e.shop.payment.PaymentController : GET /api/v1/payments/8786 -> 200 (8 ms)
+02:03:24.311 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 2 payments
+02:03:24.449 INFO  [psp-client-2] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (47 ms)
+02:03:24.563 DEBUG [http-nio-8080-exec-4] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 6 ms
+02:03:24.705 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=7/20 pending=0
+02:03:24.826 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=0/20 pending=0
+02:03:24.952 DEBUG [http-nio-8080-exec-1] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 1 ms
+02:03:25.104 DEBUG [http-nio-8080-exec-4] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 2 ms
+02:03:25.253 INFO  [http-nio-8080-exec-7] c.e.shop.payment.PaymentController : GET /api/v1/payments/8738 -> 200 (18 ms)
+02:03:25.317 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=1/20 pending=0
+02:03:25.468 INFO  [http-nio-8080-exec-1] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (31 ms)
+02:03:25.525 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=1/20 pending=0
+02:03:25.678 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 1 payments
+02:03:25.801 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 2 payments
+02:03:25.898 INFO  [http-nio-8080-exec-7] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (28 ms)
+02:03:41.290 ERROR [http-nio-8080-exec-4] c.e.shop.payment.CaptureService : capture failed for payment 8812
+com.example.shop.psp.PspGatewayTimeoutException: Read timed out after 30000 ms (POST /v2/captures)
+	at com.example.shop.psp.PspGatewayClient.capture(PspGatewayClient.java:142)
+	at com.example.shop.payment.CaptureService.capture(CaptureService.java:61)
+	at com.example.shop.payment.PaymentController.capture(PaymentController.java:88)
+Caused by: java.net.SocketTimeoutException: Read timed out
+	at java.base/sun.nio.ch.NioSocketImpl.timedRead(NioSocketImpl.java:288)
+02:03:41.290 INFO  [http-nio-8080-exec-4] c.e.shop.payment.PaymentController : POST /api/v1/payments/8812/capture -> 503 (30087 ms)
+02:03:41.290 INFO  [psp-client-2] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (47 ms)
+02:03:41.343 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=5/20 pending=0
+02:03:41.461 DEBUG [psp-client-2] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 4 ms
+02:03:41.529 INFO  [scheduling-1] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (44 ms)
+02:03:41.612 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 11 payments
+02:03:41.655 INFO  [psp-client-2] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (23 ms)
+02:03:41.726 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=6/20 pending=0
+02:03:41.823 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=7/20 pending=0
+02:03:41.916 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 3 payments
+02:03:41.978 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=0/20 pending=0
+02:03:42.053 DEBUG [psp-client-2] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 5 ms
+02:03:42.093 INFO  [http-nio-8080-exec-1] c.e.shop.payment.PaymentController : GET /api/v1/payments/8820 -> 200 (17 ms)
+02:03:42.165 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=7/20 pending=0
+02:03:42.303 INFO  [http-nio-8080-exec-1] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (21 ms)
+02:03:42.446 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=7/20 pending=0
+02:03:42.487 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=1/20 pending=0
+02:03:42.534 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=0/20 pending=0
+02:03:42.673 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 10 payments
+02:03:42.769 INFO  [http-nio-8080-exec-1] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (54 ms)
+02:03:42.848 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 10 payments
+02:03:42.897 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=3/20 pending=0
+02:03:43.037 INFO  [http-nio-8080-exec-4] c.e.shop.payment.PaymentController : GET /api/v1/payments/8864 -> 200 (17 ms)
+02:03:43.145 DEBUG [http-nio-8080-exec-4] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 4 ms
+02:03:43.294 INFO  [scheduling-1] c.e.shop.payment.PaymentController : GET /api/v1/payments/8788 -> 200 (6 ms)
+02:03:43.375 INFO  [http-nio-8080-exec-1] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (46 ms)
+02:03:43.495 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 7 payments
+02:03:43.646 DEBUG [psp-client-2] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 5 ms
+02:03:43.762 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 10 payments
+02:03:43.815 INFO  [http-nio-8080-exec-7] c.e.shop.payment.PaymentController : GET /api/v1/payments/8874 -> 200 (5 ms)
+02:03:43.950 DEBUG [psp-client-2] c.e.shop.psp.PspGatewayClient : connection pool leased=5/20 pending=0
+02:03:44.002 INFO  [scheduling-1] c.e.shop.payment.ReconciliationJob : reconciled 6 payments
+02:03:44.078 DEBUG [http-nio-8080-exec-4] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 1 ms
+02:03:44.230 INFO  [http-nio-8080-exec-4] c.e.shop.payment.PaymentController : GET /api/v1/payments/8802 -> 200 (11 ms)
+02:03:44.334 DEBUG [http-nio-8080-exec-1] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 4 ms
+02:03:44.396 INFO  [http-nio-8080-exec-4] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (48 ms)
+02:03:44.547 INFO  [scheduling-1] c.e.shop.payment.PaymentController : GET /api/v1/payments/8865 -> 200 (8 ms)
+02:03:44.605 DEBUG [http-nio-8080-exec-7] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 5 ms
+02:03:44.730 INFO  [http-nio-8080-exec-4] c.e.shop.payment.PaymentController : GET /api/v1/payments/8771 -> 200 (8 ms)
+02:03:44.881 INFO  [http-nio-8080-exec-7] c.e.shop.payment.PaymentController : POST /api/v1/payments -> 201 (36 ms)
+02:03:44.938 DEBUG [scheduling-1] c.e.shop.payment.PaymentRepository : SELECT payment WHERE id=? took 3 ms

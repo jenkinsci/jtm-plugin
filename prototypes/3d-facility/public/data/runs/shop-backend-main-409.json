@@ -1,0 +1,130 @@
+{
+  "id": "shop-backend-main-409",
+  "name": "Nightly regression",
+  "jobName": "shop-backend/main",
+  "buildNumber": 409,
+  "branch": "main",
+  "commitId": "a9dfd5f",
+  "environment": "staging-eu",
+  "status": "PASSED",
+  "startedAt": "2026-12-01T02:00:07Z",
+  "finishedAt": "2026-12-01T02:00:37.938Z",
+  "results": [
+    {
+      "testCaseId": "TC-101",
+      "name": "OrderApiTest.createOrder_returns201",
+      "group": "API Testing",
+      "status": "PASSED",
+      "durationMs": 412,
+      "history": [
+        {
+          "buildNumber": 408,
+          "status": "PASSED"
+        },
+        {
+          "buildNumber": 407,
+          "status": "PASSED"
+        },
+        {
+          "buildNumber": 406,
+          "status": "PASSED"
+        },
+        {
+          "buildNumber": 405,
+          "status": "PASSED"
+        },
+        {
+          "buildNumber": 404,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-117",
+      "name": "PaymentApiTest.capturePayment_returns200",
+      "group": "API Testing",
+      "status": "PASSED",
+      "durationMs": 655,
+      "history": [
+        {
+          "buildNumber": 408,
+          "status": "PASSED"
+        },
+        {
+          "buildNumber": 407,
+          "status": "PASSED"
+        },
+        {
+          "buildNumber": 406,
+          "status": "PASSED"
+        },
+        {
+          "buildNumber": 405,
+          "status": "PASSED"
+        },
+        {
+          "buildNumber": 404,
+          "status": "PASSED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-311",
+      "name": "CheckoutE2ETest.guestCheckout_showsOrderConfirmation",
+      "group": "UI Testing",
+      "status": "PASSED",
+      "durationMs": 9840,
+      "history": [
+        {
+          "buildNumber": 408,
+          "status": "PASSED"
+        },
+        {
+          "buildNumber": 407,
+          "status": "FAILED"
+        },
+        {
+          "buildNumber": 406,
+          "status": "PASSED"
+        },
+        {
+          "buildNumber": 405,
+          "status": "PASSED"
+        },
+        {
+          "buildNumber": 404,
+          "status": "SKIPPED"
+        }
+      ]
+    },
+    {
+      "testCaseId": "TC-204",
+      "name": "InvoiceCalculationTest.totalIncludesVat",
+      "group": "Integration Testing",
+      "status": "PASSED",
+      "durationMs": 31,
+      "history": [
+        {
+          "buildNumber": 408,
+          "status": "PASSED"
+        },
+        {
+          "buildNumber": 407,
+          "status": "PASSED"
+        },
+        {
+          "buildNumber": 406,
+          "status": "PASSED"
+        },
+        {
+          "buildNumber": 405,
+          "status": "PASSED"
+        },
+        {
+          "buildNumber": 404,
+          "status": "SKIPPED"
+        }
+      ]
+    }
+  ]
+}

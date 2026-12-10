@@ -14,13 +14,50 @@ mvn clean package -DskipTests
 # Output: target/jtm.hpi  (~2 MB)
 ```
 
+The build also bundles the experimental 3D test facility (`prototypes/3d-facility`,
+via `frontend-maven-plugin`; Node is downloaded into `target/` and cached in
+`~/.m2`). `-Djtm3d.skip=true` leaves it out; `/jtm/3d/` then answers 404.
+
+## Experimental: 3D Test Facility
+
+Off by default. Switch on in *Manage Jenkins → System → JTM – experimental
+features → 3D test facility*. There is no button; open it by link:
+
+- `/jtm/3d/` – run archive
+- `/jtm/runs/<id>/3d/` – straight into one run
+
+Needs the *View* permission of JTM and WebGL in the browser. The analysis set
+there is the same as in the run view. See `prototypes/3d-facility/README.md`.
+
 ## Run Locally
 
 ```bash
 # Start Jenkins with JTM pre-installed on http://localhost:8080
 mvn hpi:run
-# Then visit: http://localhost:8080/jtm/
+# Then visit: http://localhost:8080/jenkins/jtm/   (port busy? add -Dport=8099)
 ```
+
+## Try a Branch on the Test VM (Docker)
+
+`scripts/test-jenkins.sh` runs a separate, long-lived Jenkins with the plugin of
+your working tree on a Docker host – next to the manual Jenkins there, without
+touching it (own container `jtm-test-jenkins`, port 8091, own volume). The plugin
+is built in a Maven container on the host; no push, Java or Maven needed locally.
+
+```bash
+scripts/test-jenkins.sh --remote root@192.168.188.29          # build + start / update (~40 s; first run ~10 min)
+# → http://192.168.188.29:8091/jtm/   login admin / admin
+scripts/test-jenkins.sh --remote root@192.168.188.29 logs     # follow the log
+scripts/test-jenkins.sh --remote root@192.168.188.29 down     # stop, keep data (frees RAM for e2e jobs)
+scripts/test-jenkins.sh --remote root@192.168.188.29 reset    # stop and delete its data
+```
+
+Updating keeps the data (runs, test cases) and replaces only the plugin. The 3D
+test facility is switched on in this instance on its first start
+(`…:8091/jtm/runs/<id>/3d/`); switching it off in *Manage Jenkins* sticks. Uses the
+image of the e2e tests (`e2e/docker`), so the core version matches the manual
+Jenkins. Options: `JTM_TEST_PORT`, `JTM_TEST_USER` / `JTM_TEST_PASSWORD`,
+`JTM_TEST_MEMORY` (1g).
 
 ## Run Tests
 

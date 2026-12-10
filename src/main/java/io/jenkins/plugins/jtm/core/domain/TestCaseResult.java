@@ -1,5 +1,6 @@
 package io.jenkins.plugins.jtm.core.domain;
 
+import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
@@ -58,7 +59,61 @@ public final class TestCaseResult implements Serializable {
     @JsonProperty("stepComments")
     private List<String> stepComments;
 
+    /**
+     * Failure analysis (triage). Deliberately separate from {@link #status} and
+     * {@link #comment}: investigating a failure never changes its result, and the
+     * tester's execution comment stays untouched. {@code null} = not investigated.
+     */
+    @JsonProperty("triageState")
+    private TriageState triageState;
+
+    /** Cause / note of the analysis (free text, e.g. root cause and ticket). */
+    @JsonProperty("triageNote")
+    private String triageNote;
+
+    /** Jenkins user id of the last triage change. */
+    @JsonProperty("triageBy")
+    private String triageBy;
+
+    @JsonProperty("triageAt")
+    private Instant triageAt;
+
+    /** Test output (JUnit {@code system-out}), the end of it if long. */
+    @JsonProperty("systemOut")
+    private String systemOut;
+
+    /** Test error output (JUnit {@code system-err}), the end of it if long. */
+    @JsonProperty("systemErr")
+    private String systemErr;
+
+    /** Files of this result (screenshots, logs), see {@link ResultAttachment}. */
+    @JsonProperty("attachments")
+    private List<ResultAttachment> attachments;
+
     public enum TestResultStatus { PASSED, FAILED, BLOCKED, SKIPPED, FALSE_POSITIVE, PENDING }
+
+    /**
+     * Investigation progress of a failed result. There is no "resolved": a
+     * failure is never fixed in its own run – the next run shows that.
+     */
+    public enum TriageState {
+        NOT_INVESTIGATED, INVESTIGATED;
+
+        /**
+         * Case-insensitive; the former state RESOLVED (stored data, older
+         * clients) reads as INVESTIGATED.
+         *
+         * @throws IllegalArgumentException for any other value
+         */
+        @JsonCreator
+        public static TriageState parse(String value) {
+            String v = value == null ? "" : value.trim().toUpperCase(java.util.Locale.ROOT);
+            if ("RESOLVED".equals(v)) {
+                return INVESTIGATED;
+            }
+            return valueOf(v);
+        }
+    }
 
     public TestCaseResult() {
         this.timestamp = Instant.now();
@@ -119,5 +174,76 @@ public final class TestCaseResult implements Serializable {
 
     public void setStepComments(List<String> stepComments) {
         this.stepComments = stepComments == null ? new ArrayList<>() : new ArrayList<>(stepComments);
+    }
+
+    public TriageState getTriageState() { return triageState; }
+    public void setTriageState(TriageState triageState) { this.triageState = triageState; }
+    public String getTriageNote() { return triageNote; }
+    public void setTriageNote(String triageNote) { this.triageNote = triageNote; }
+    public String getTriageBy() { return triageBy; }
+    public void setTriageBy(String triageBy) { this.triageBy = triageBy; }
+    public Instant getTriageAt() { return triageAt; }
+    public void setTriageAt(Instant triageAt) { this.triageAt = triageAt; }
+    public String getSystemOut() { return systemOut; }
+    public void setSystemOut(String systemOut) { this.systemOut = systemOut; }
+    public String getSystemErr() { return systemErr; }
+    public void setSystemErr(String systemErr) { this.systemErr = systemErr; }
+
+    public List<ResultAttachment> getAttachments() {
+        return attachments == null ? List.of() : java.util.Collections.unmodifiableList(attachments);
+    }
+
+    public void setAttachments(List<ResultAttachment> attachments) {
+        this.attachments = attachments == null || attachments.isEmpty() ? null : new ArrayList<>(attachments);
+    }
+
+    /** Stack trace, output or attachments to show beyond the error message. */
+    @JsonIgnore
+    public boolean hasDetails() {
+        return (stackTrace != null && !stackTrace.isBlank()) || (systemOut != null && !systemOut.isBlank())
+            || (systemErr != null && !systemErr.isBlank()) || (attachments != null && !attachments.isEmpty());
+    }
+
+    @JsonIgnore
+    public List<ResultAttachment> getImageAttachments() {
+        return getAttachments().stream().filter(ResultAttachment::isImage).collect(java.util.stream.Collectors.toList());
+    }
+
+    @JsonIgnore
+    public List<ResultAttachment> getLogAttachments() {
+        return getAttachments().stream().filter(a -> !a.isImage()).collect(java.util.stream.Collectors.toList());
+    }
+
+    /** Never {@code null} (for views): missing state means not investigated. */
+    @JsonIgnore
+    public TriageState getTriageStateOrDefault() {
+        return triageState == null ? TriageState.NOT_INVESTIGATED : triageState;
+    }
+
+    /** Jelly-safe note ({@code ""} instead of {@code null}). */
+    @JsonIgnore
+    public String getTriageNoteValue() {
+        return triageNote == null ? "" : triageNote;
+    }
+
+    /** FAILED or BLOCKED: results that need an analysis. */
+    @JsonIgnore
+    public boolean isFailure() {
+        return status == TestResultStatus.FAILED || status == TestResultStatus.BLOCKED;
+    }
+
+    /** Whether any triage information is present. */
+    @JsonIgnore
+    public boolean hasTriage() {
+        return (triageState != null && triageState != TriageState.NOT_INVESTIGATED)
+            || (triageNote != null && !triageNote.isBlank());
+    }
+
+    /** Copies state, note, author and time from {@code other}. */
+    public void copyTriageFrom(TestCaseResult other) {
+        this.triageState = other.triageState;
+        this.triageNote = other.triageNote;
+        this.triageBy = other.triageBy;
+        this.triageAt = other.triageAt;
     }
 }
