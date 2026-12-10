@@ -14,8 +14,8 @@
 // The script resets the analysis of the sample run before recording and leaves one
 // failure analysed. Renders on the GPU (headless Chromium with ANGLE/EGL, ~60 fps); with
 // JTM_3D_SOFTWARE=1 on SwiftShader instead (no GPU needed, but ~20 fps and choppy frames).
-// Optional: JTM_3D_RUN (default shop-platform-nightly-full-88), JTM_3D_GIF_WIDTH (720),
-// JTM_3D_GIF_FPS (12).
+// Optional: JTM_3D_RUN (default shop-platform-nightly-full-88), JTM_3D_GIF_WIDTH (640),
+// JTM_3D_GIF_FPS (10), JTM_3D_GIF_COLORS (128).
 
 import { writeFileSync } from 'fs';
 import { dirname, join } from 'path';
@@ -32,8 +32,9 @@ const base = (process.env.JENKINS_BASE_URL || '').replace(/\/$/, '');
 const user = process.env.JENKINS_USER || '';
 const token = process.env.JENKINS_TOKEN || process.env.JENKINS_PASSWORD || '';
 const runId = process.env.JTM_3D_RUN || 'shop-platform-nightly-full-88';
-const gifWidth = Number(process.env.JTM_3D_GIF_WIDTH || 720);
-const gifFps = Number(process.env.JTM_3D_GIF_FPS || 12);
+const gifWidth = Number(process.env.JTM_3D_GIF_WIDTH || 640);
+const gifFps = Number(process.env.JTM_3D_GIF_FPS || 10);
+const gifColors = Number(process.env.JTM_3D_GIF_COLORS || 128);
 const NOTE = 'Guest checkout times out at "Place order" – PSP sandbox, see https://jira.example.com/browse/SHOP-482';
 
 if (!base || !user || !token) {
@@ -144,7 +145,7 @@ function writeGif() {
     const rgba = resize(png.data, png.width, png.height, w, h);
     const delay = Math.round(kept[i + 1].t - kept[i].t) + (i === kept.length - 2 ? 2000 : 0);
     if (!shown) {
-      const palette = quantize(rgba, 256);
+      const palette = quantize(rgba, gifColors);
       gif.writeFrame(applyPalette(rgba, palette), w, h, { palette, delay });
       shown = rgba;
       continue;
@@ -153,12 +154,12 @@ function writeGif() {
     for (let p = 0; p < w * h; p++) {
       const o = p * 4;
       const d = Math.abs(rgba[o] - shown[o]) + Math.abs(rgba[o + 1] - shown[o + 1]) + Math.abs(rgba[o + 2] - shown[o + 2]);
-      if (d > 12) {
+      if (d > 30) { // the sum over r, g and b; dark scenes hide small steps
         changed[p] = 1;
         shown[o] = rgba[o]; shown[o + 1] = rgba[o + 1]; shown[o + 2] = rgba[o + 2];
       }
     }
-    const palette = quantize(rgba, 255);
+    const palette = quantize(rgba, gifColors - 1);
     const transparentIndex = palette.length;
     palette.push([0, 0, 0]);
     const index = applyPalette(rgba, palette.slice(0, transparentIndex));
@@ -180,6 +181,68 @@ async function resume() {
   }
 }
 
+/**
+ * Autopilot: walks the player along `pts` like a person would – constant pace, turning
+ * smoothly into each corner (slower while turning), finally turning to `yaw`. Doors open
+ * on their own as the player comes near.
+ */
+async function walk(pts, { speed = 3.4, yaw } = {}) {
+  await facility(([pts, speed, endYaw]) => new Promise((resolve) => {
+    const pl = window.__facility.player;
+    const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+    const TURN = 2.4; // rad/s
+    let i = 0;
+    let last = performance.now();
+    function step(now) {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      const x = pl.x, z = pl.z;
+      let heading = pl.heading;
+      while (i < pts.length && Math.hypot(pts[i].x - x, pts[i].z - z) < 0.05) i++;
+      if (i >= pts.length) {
+        const diff = endYaw == null ? 0 : wrap(endYaw - heading);
+        if (Math.abs(diff) < 0.01) return resolve();
+        pl.teleport(x, z, heading + Math.sign(diff) * Math.min(Math.abs(diff), TURN * dt));
+        return requestAnimationFrame(step);
+      }
+      const t = pts[i];
+      const dx = t.x - x, dz = t.z - z;
+      const d = Math.hypot(dx, dz);
+      // Look along the path; shortly before a corner already into the next leg
+      let lx = dx / d, lz = dz / d;
+      const next = pts[i + 1];
+      if (next && d < 1.6) {
+        const k = 1 - d / 1.6;
+        const nx = next.x - t.x, nz = next.z - t.z, nd = Math.hypot(nx, nz) || 1;
+        lx = lx * (1 - k) + (nx / nd) * k;
+        lz = lz * (1 - k) + (nz / nd) * k;
+      }
+      const diff = wrap(Math.atan2(-lx, -lz) - heading);
+      heading += Math.sign(diff) * Math.min(Math.abs(diff), TURN * dt);
+      const pace = Math.max(0.3, Math.cos(Math.min(Math.abs(diff), Math.PI / 2)));
+      const s = Math.min(d, speed * pace * dt);
+      pl.teleport(x + (dx / d) * s, z + (dz / d) * s, heading);
+      requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }), [pts, speed, yaw ?? null]);
+}
+
+/** Turns on the spot by `delta` radians (looking around). */
+async function look(delta) {
+  const yaw = await facility(() => window.__facility.player.heading);
+  await walk([], { yaw: yaw + delta });
+}
+
+/** Clicks into the page until the pointer lock takes (the menu may not listen yet). */
+async function play() {
+  for (let i = 0; i < 10 && (await state()) !== 'playing'; i++) {
+    await page.mouse.click(640, 360);
+    await page.waitForTimeout(1000);
+  }
+  await until(async () => (await state()) === 'playing', 3000);
+}
+
 // ---------------------------------------------------------------- scenes
 
 try {
@@ -188,68 +251,77 @@ try {
     ?? run.results.find((r) => r.status === 'FAILED' && (r.attachments || []).some((a) => a.type === 'image'));
   if (!e2e) throw new Error('no failure with a screenshot in ' + runId + ' (seed it with npm run seed-jtm)');
 
-  await page.goto(`${base}/jtm/runs/${runId}/3d/`);
+  // ---- run archive: the gates of the newest runs
+  await page.goto(`${base}/jtm/3d/`);
   await until(async () => (await facility(() => window.__facility?.level && window.__facility.state)) === 'menu', 60000);
   await page.waitForTimeout(1500);
-  await page.mouse.click(640, 360);
-  await until(async () => (await state()) === 'playing');
+  await play();
+  const gate = await facility(async (id) => {
+    const runs = await window.__facility.source.listRuns();
+    return runs.slice(0, 5).findIndex((r) => r.id === id);
+  }, runId);
+  if (gate < 0) throw new Error(runId + ' is not one of the 5 newest runs, so it has no gate in the archive');
+  const gateX = [-8, -4, 0, 4, 8][gate];
+  await facility(() => window.__facility.player.teleport(0, 4, 0));
   await page.waitForTimeout(1500);
-  await still('hub');
+  await still('archive');
 
-  // ---- GIF: hub → corridor → map → failure → diagnostics → note with ticket link → analysed
+  // ---- GIF: archive → gate → hub → door → corridor → sector → terminal → diagnostics →
+  //      note with ticket link → camera flight to the next failure → map
+  await facility(() => window.__facility.player.teleport(0, 5.5, 0));
+  await page.waitForTimeout(500);
   const stop = await startRecording();
-  await page.waitForTimeout(800);
-  await page.keyboard.down('KeyW');
-  await page.waitForTimeout(2200);
-  await page.keyboard.up('KeyW');
-  await page.waitForTimeout(300);
-  await page.keyboard.press('KeyM');
-  await until(async () => (await state()) === 'map');
-  await page.waitForTimeout(2200);
-  await page.keyboard.press('KeyM');
-  await resume();
-  await facility((id) => {
-    const p = window.__facility.level.locate(id);
-    window.__facility.player.teleport(p.x, p.z, p.yaw);
-  }, e2e.testCaseId);
+  await page.waitForTimeout(700);
+  await walk([{ x: gateX * 0.55, z: 0.5 }, { x: gateX, z: -2.8 }, { x: gateX, z: -6.4 }], { speed: 3.6 });
+  await until(async () => (await facility(() => window.__facility.level?.title)) !== 'Run Archive', 30000);
+  await until(async () => ['playing', 'menu'].includes(await state()), 30000);
+  if ((await state()) === 'menu') await play();
   await page.waitForTimeout(1200);
+  await look(0.7);
+  await look(-1.4);
+  await look(0.7);
+  const target = await facility((id) => window.__facility.level.locate(id), e2e.testCaseId);
+  const path = await facility((to) => {
+    const f = window.__facility;
+    return f.level.pathTo({ x: f.player.x, z: f.player.z }, to);
+  }, target);
+  console.log('path:', path.map((p) => `(${p.x.toFixed(1)}, ${p.z.toFixed(1)})`).join(' → '));
+  await walk(path.slice(1), { speed: 3.6, yaw: target.yaw });
+  await page.waitForTimeout(900);
   await page.keyboard.press('KeyE');
   await until(async () => (await state()) === 'diagnostics');
   if ((await facility(() => window.__facility.shown)) !== e2e.testCaseId) {
     throw new Error('diagnostics shows ' + (await facility(() => window.__facility.shown)) + ', not ' + e2e.testCaseId);
   }
-  await page.waitForTimeout(2500);
+  await page.waitForTimeout(1800);
   await page.click('.diag-comment textarea');
-  await page.keyboard.type(NOTE, { delay: 30 });
-  await page.waitForTimeout(1500);
+  await page.keyboard.type(NOTE, { delay: 18 });
+  await page.waitForTimeout(1000);
   // the note alone marks the failure investigated (I would toggle it back)
   await page.locator('.diag-comment textarea').blur();
-  await page.waitForTimeout(2500);
-  await stop();
-  writeGif();
-
-  // ---- stills: diagnostics with screenshot, note and link chip
+  await page.waitForTimeout(1200);
   await still('diagnostics');
   await page.keyboard.press('KeyE');
   await resume();
+  await page.waitForTimeout(600);
+  await page.keyboard.press('KeyN');
+  await until(async () => (await state()) === 'travel', 5000).catch(() => {});
+  await until(async () => (await state()) !== 'travel', 15000);
+  await resume();
+  await page.waitForTimeout(1500);
   await page.keyboard.press('KeyM');
   await until(async () => (await state()) === 'map');
-  await page.waitForTimeout(800);
+  await page.waitForTimeout(2500);
+  await stop();
+  writeGif();
   await still('map');
   await page.keyboard.press('KeyM');
   await resume();
 
-  // ---- still: run archive with the gates of the newest runs
-  await facility(() => window.__facility.enterArchive());
-  await until(async () => (await facility(() => window.__facility.level?.title)) === 'Run Archive');
-  await until(async () => ['playing', 'menu'].includes(await state()));
-  if ((await state()) === 'menu') {
-    await page.mouse.click(640, 360);
-    await until(async () => (await state()) === 'playing');
-  }
-  await facility(() => window.__facility.player.teleport(0, 4, 0));
+  // ---- still: the hub where every run starts
+  await facility(() => window.__facility.player.teleport(0, 3.5, 0));
   await page.waitForTimeout(1500);
-  await still('archive');
+  await still('hub');
 
   // ---- run view in JTM: the analysis written in 3D, with its link chip, and the details
   await page.setViewportSize({ width: 1600, height: 1400 });
