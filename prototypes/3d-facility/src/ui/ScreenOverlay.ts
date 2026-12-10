@@ -12,6 +12,7 @@ export class ScreenOverlay {
   private readonly sub: HTMLElement;
   private readonly primary: HTMLElement;
   private readonly actions: HTMLElement;
+  private readonly keys: HTMLElement;
   onActivate: () => void = () => {};
 
   constructor(parent: HTMLElement) {
@@ -23,7 +24,7 @@ export class ScreenOverlay {
         <p data-sub></p>
         <button type="button" class="screen-btn" data-primary>Click to enter</button>
         <div class="screen-actions" data-actions></div>
-        <div class="screen-keys">
+        <div class="screen-keys" data-keys>
           <span><span class="key">W</span><span class="key">A</span><span class="key">S</span><span class="key">D</span> move</span>
           <span><span class="key">Mouse</span> look</span>
           <span><span class="key">←</span><span class="key">→</span> turn</span>
@@ -40,6 +41,7 @@ export class ScreenOverlay {
     this.sub = q(this.root, '[data-sub]');
     this.primary = q(this.root, '[data-primary]');
     this.actions = q(this.root, '[data-actions]');
+    this.keys = q(this.root, '[data-keys]');
     this.root.addEventListener('click', () => this.onActivate());
   }
 
@@ -72,6 +74,11 @@ export class ScreenOverlay {
   showHint(): void {
     this.root.classList.add('compact');
     this.root.hidden = false;
+  }
+
+  /** The key legend is pointless where there is no keyboard. */
+  setKeysVisible(visible: boolean): void {
+    this.keys.style.display = visible ? '' : 'none';
   }
 
   hide(): void {

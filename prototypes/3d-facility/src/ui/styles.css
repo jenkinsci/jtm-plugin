@@ -437,3 +437,7 @@ body { font-family: var(--sans); -webkit-font-smoothing: antialiased; }
 .st-blocked { color: var(--unstable); }
 .sync-syncing span { animation: sync-pulse 1s ease-in-out infinite alternate; }
 @keyframes sync-pulse { from { opacity: 1; } to { opacity: 0.45; } }
+
+@media (max-width: 600px) {
+  .screen h1 { font-size: 34px; }
+}

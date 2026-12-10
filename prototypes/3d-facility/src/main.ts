@@ -642,6 +642,28 @@ engine.onUpdate((dt) => {
   hud.setPrompt(f && { key: 'E', text: f.prompt, label: f.label });
 });
 
+/**
+ * Walking needs pointer lock, a mouse and a keyboard. Phones and tablets
+ * without a mouse have none of them: say so instead of a world that can't be
+ * controlled.
+ */
+function unsupportedDevice(): boolean {
+  const finePointer = window.matchMedia?.('(any-pointer: fine)').matches ?? true;
+  return !finePointer || !('requestPointerLock' in Element.prototype);
+}
+
+function showUnsupported(): void {
+  const base = jtmBase && params.get('data') !== 'sample' ? jtmBase.replace(/\/+$/, '') : undefined;
+  const jtmPage = base && (startRunId ? `${base}/runs/${encodeURIComponent(startRunId)}/` : `${base}/runs/`);
+  screen.show(
+    'Not available on this device',
+    'The 3D test facility needs a mouse and a keyboard. Open it on a desktop browser.',
+    jtmPage ? (startRunId ? 'Back to the run in JTM' : 'Back to JTM') : 'Go back',
+  );
+  screen.setKeysVisible(false);
+  screen.onActivate = () => (jtmPage ? location.assign(jtmPage) : history.back());
+}
+
 async function boot(): Promise<void> {
   setState('loading');
   try {
@@ -668,8 +690,12 @@ async function boot(): Promise<void> {
   screen.show('Test Facility', `Run archive · ${runs.length} runs · ${failing} failing`, 'Click to enter');
 }
 
-engine.start();
-void boot();
+// ?touch=force skips the check (trying it out on a touch device)
+if (unsupportedDevice() && params.get('touch') !== 'force') showUnsupported();
+else {
+  engine.start();
+  void boot();
+}
 
 // Expose for manual debugging and smoke tests.
 Object.assign(window, {
