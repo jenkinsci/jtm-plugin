@@ -1,7 +1,7 @@
 # Jenkins Test Management (JTM) — Build Instructions
 
 ## Prerequisites
-- Java 11 or higher: `java -version`
+- Java 17 or higher: `java -version`
 - Maven 3.8+: `mvn -version` (optional: use `./mvnw` from the repository root)
 - Network access to repo.jenkins-ci.org
 

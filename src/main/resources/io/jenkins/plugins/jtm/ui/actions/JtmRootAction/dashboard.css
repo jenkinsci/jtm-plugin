@@ -301,7 +301,7 @@
               var(--purple, #a78bfa) var(--q-e2) var(--q-e3),
               var(--orange, #f59e0b) var(--q-e3) var(--q-e4),
               var(--text-color-secondary, #9ca3af) var(--q-e4) var(--q-e5),
-              var(--text-color-secondary, #64748b) var(--q-e5) 360deg
+              var(--cyan, #06b6d4) var(--q-e5) 360deg
             );
           transform: perspective(560px) rotateX(17deg);
           transform-origin: 50% 45%;
@@ -387,7 +387,7 @@
         .jtm-status-seg--blocked { background: linear-gradient(180deg, var(--orange, #fbbf24), var(--orange, #f59e0b)); }
         .jtm-status-seg--pending { background: linear-gradient(180deg, var(--text-color-secondary, #d1d5db), var(--text-color-secondary, #9ca3af)); }
         .jtm-status-seg--fp { background: linear-gradient(180deg, var(--purple, #c4b5fd), var(--purple, #8b5cf6)); }
-        .jtm-status-seg--skipped { background: linear-gradient(180deg, var(--text-color-secondary, #e5e7eb), var(--text-color-secondary, #9ca3af)); }
+        .jtm-status-seg--skipped { background: linear-gradient(180deg, var(--cyan, #67e8f9), var(--cyan, #06b6d4)); }
         .jtm-status-legend {
           display: flex;
           flex-wrap: wrap;
@@ -564,20 +564,6 @@
         .jtm-data-table--dense td, .jtm-data-table--dense th { padding-top: 8px; padding-bottom: 8px; font-size: 12px; }
         .jtm-data-table__primary { font-weight: 600; }
         .jtm-data-table__link { font-weight: 500; }
-
-        .jtm-badge {
-          display: inline-block;
-          padding: 3px 9px;
-          border-radius: 999px;
-          font-size: 10px;
-          font-weight: 700;
-          letter-spacing: 0.04em;
-          text-transform: uppercase;
-        }
-        .jtm-badge--PASSED  { background: color-mix(in srgb, var(--green, #22c55e) 14%, transparent); color: var(--green, #15803d); }
-        .jtm-badge--FAILED  { background: color-mix(in srgb, var(--red, #ef4444) 14%, transparent); color: var(--red, #b91c1c); }
-        .jtm-badge--RUNNING { background: color-mix(in srgb, var(--blue, #3b82f6) 14%, transparent); color: var(--blue, #1d4ed8); }
-        .jtm-badge--ABORTED { background: color-mix(in srgb, var(--text-color-secondary, #6b7280) 14%, transparent); color: var(--text-color-secondary, #4b5563); }
 
         .jtm-mini-progress {
           height: 5px;
@@ -761,7 +747,7 @@
         .jtm-dot--blocked { background: var(--orange, #f59e0b); }
         .jtm-dot--pending { background: var(--text-color-secondary, #9ca3af); }
         .jtm-dot--fp { background: var(--purple, #8b5cf6); }
-        .jtm-dot--skipped { background: var(--text-color-secondary, #64748b); }
+        .jtm-dot--skipped { background: var(--cyan, #06b6d4); }
 
         .jtm-dash-main { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
         .jtm-dash-aside { display: flex; flex-direction: column; gap: 16px; min-width: 0; }

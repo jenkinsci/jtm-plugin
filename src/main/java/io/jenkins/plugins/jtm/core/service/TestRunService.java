@@ -19,6 +19,7 @@ import java.nio.file.Files;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.UUID;
@@ -164,7 +165,7 @@ public final class TestRunService {
             recalculateRunStatus(run);
             store.saveRun(run);
         }
-        audit(AuditEntry.Action.TEST_RUN_FINISHED, runId, user,
+        audit(AuditEntry.Action.TEST_RUN_UPDATED, runId, user,
             "Unlinked test case from run: " + testCaseId);
         return getByIdOrThrow(runId);
     }
@@ -179,7 +180,7 @@ public final class TestRunService {
                 throw new NoSuchElementException("TestRun not found: " + runId);
             }
         }
-        audit(AuditEntry.Action.TEST_RUN_FINISHED, runId, user, "Deleted test run " + runId);
+        audit(AuditEntry.Action.TEST_RUN_DELETED, runId, user, "Deleted test run " + runId);
         LOG.info("[JTM] Deleted test run " + runId);
     }
 
@@ -426,10 +427,10 @@ public final class TestRunService {
         }
 
         audit(AuditEntry.Action.TEST_RUN_FINISHED, runId, user,
-            String.format("Finished: passRate=%.1f%%, failed=%d, blocked=%d",
+            String.format(Locale.ROOT, "Finished:passRate=%.1f%%, failed=%d, blocked=%d",
                 run.getPassRate(), run.getFailedCount(), run.getBlockedCount()));
 
-        LOG.info(String.format("[JTM] Finished run %s: passRate=%.1f%%",
+        LOG.info(String.format(Locale.ROOT, "[JTM] Finished run %s: passRate=%.1f%%",
             runId, run.getPassRate()));
 
         return run;

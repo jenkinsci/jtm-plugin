@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 
 import java.io.Serializable;
 import java.time.Instant;
+import java.util.Locale;
 import java.util.Objects;
 
 /**
@@ -25,6 +26,8 @@ public final class AuditEntry implements Serializable {
         TEST_SUITE_DELETED,
         TEST_RUN_STARTED,
         TEST_RUN_FINISHED,
+        TEST_RUN_UPDATED,
+        TEST_RUN_DELETED,
         TEST_RESULT_TRIAGED,
         QUALITY_GATE_EVALUATED,
         PERMISSION_DENIED,
@@ -97,7 +100,7 @@ public final class AuditEntry implements Serializable {
 
     @Override
     public String toString() {
-        return String.format("[AUDIT] %s | %s | entity=%s(%s) | user=%s | %s",
+        return String.format(Locale.ROOT, "[AUDIT] %s | %s | entity=%s(%s) | user=%s | %s",
             timestamp, action, entityType, entityId, performedBy, details);
     }
 

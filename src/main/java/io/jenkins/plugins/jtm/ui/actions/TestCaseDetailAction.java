@@ -14,11 +14,15 @@ import org.kohsuke.stapler.StaplerResponse2;
 import org.kohsuke.stapler.verb.GET;
 import org.kohsuke.stapler.verb.POST;
 
-import jakarta.servlet.ServletException;
 import java.io.IOException;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.time.format.FormatStyle;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Detail view for a single test case — must be {@code public} so Stapler/Jelly resolve views
@@ -86,6 +90,18 @@ public final class TestCaseDetailAction implements Action {
         String user = currentUser();
         TestCaseService.get().deleteTestCase(testCase.getId(), user);
         rsp.sendRedirect2(req.getContextPath() + "/jtm/testcases/");
+    }
+
+    /** Short locale date/time of the last execution, or "—" if the case never ran. */
+    public String getLastRunDisplay() {
+        Instant lastRunAt = testCase.getLastRunAt();
+        if (lastRunAt == null) {
+            return "—";
+        }
+        return DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT)
+            .withLocale(Locale.getDefault())
+            .withZone(ZoneId.systemDefault())
+            .format(lastRunAt);
     }
 
     public boolean hasSteps() {
@@ -203,7 +219,7 @@ public final class TestCaseDetailAction implements Action {
         String user = currentUser != null && currentUser.getId() != null
             ? currentUser.getId() : "anonymous";
         try {
-            TestCase.TestCaseStatus s = TestCase.TestCaseStatus.valueOf(statusStr.toUpperCase());
+            TestCase.TestCaseStatus s = TestCase.TestCaseStatus.valueOf(statusStr.toUpperCase(Locale.ROOT));
             TestCaseService.get().updateStatus(testCase.getId(), s, user, 0, 3);
         } catch (IllegalArgumentException ignored) {
             // ignore invalid status

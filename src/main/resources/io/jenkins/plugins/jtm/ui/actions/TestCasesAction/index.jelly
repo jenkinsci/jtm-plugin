@@ -183,7 +183,6 @@
                     <th scope="col">Project</th>
                     <th scope="col">Type</th>
                     <th scope="col">Priority</th>
-                    <th scope="col"></th>
                     <th scope="col">Lifecycle</th>
                     <th scope="col">Flaky</th>
                     <th scope="col">Last run</th>
@@ -208,7 +207,6 @@
                       <td class="jtm-tc-muted jtm-tc-small">${tc.projectScope}</td>
                       <td><span class="jtm-tc-badge jtm-tc-badge--type">${tc.type}</span></td>
                       <td><span class="jtm-tc-prio jtm-tc-prio--${tc.priority}">${tc.priority}</span></td>
-                      <td></td>
                       <td><span class="jtm-tc-lifecycle jtm-tc-lifecycle--${tc.lifecycleStatus}">${tc.lifecycleStatus}</span></td>
                       <td class="jtm-tc-center">
                         <j:if test="${tc.flakyScore > 0}">
@@ -224,16 +222,20 @@
                         </j:if>
                       </td>
                       <td class="jtm-tc-row-actions">
-                        <a href="${rootURL}/jtm/testcases/${tc.id}/edit" class="jenkins-button jenkins-button--primary">Edit</a>
+                        <j:if test="${it.canEditCase(tc)}">
+                          <a href="${rootURL}/jtm/testcases/${tc.id}/edit" class="jenkins-button jenkins-button--primary">Edit</a>
+                        </j:if>
                       </td>
                     </tr>
                   </j:forEach>
                 </tbody>
               </table>
             </div>
-            <div class="jtm-tc-panel__footer jenkins-!-margin-top-2" role="group" aria-label="${%bulk.footerAria}">
-              <button type="submit" class="jenkins-button jenkins-!-destructive-color" id="jtm-tc-delete-selected">${%bulk.deleteSelected}</button>
-            </div>
+            <j:if test="${it.canEdit()}">
+              <div class="jtm-tc-panel__footer jenkins-!-margin-top-2" role="group" aria-label="${%bulk.footerAria}">
+                <button type="submit" class="jenkins-button jenkins-!-destructive-color" id="jtm-tc-delete-selected">${%bulk.deleteSelected}</button>
+              </div>
+            </j:if>
             </form>
           </section>
         </j:otherwise>

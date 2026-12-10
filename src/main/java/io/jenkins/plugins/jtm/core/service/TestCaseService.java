@@ -445,7 +445,7 @@ public final class TestCaseService {
             return def;
         }
         try {
-            return Enum.valueOf(type, raw.trim().toUpperCase());
+            return Enum.valueOf(type, raw.trim().toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException e) {
             return def;
         }

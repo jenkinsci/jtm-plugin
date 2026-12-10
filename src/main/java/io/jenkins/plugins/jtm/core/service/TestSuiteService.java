@@ -1,6 +1,5 @@
 package io.jenkins.plugins.jtm.core.service;
 
-import io.jenkins.plugins.jtm.core.domain.TestCase;
 import io.jenkins.plugins.jtm.core.domain.TestSuite;
 import io.jenkins.plugins.jtm.persistence.JtmStore;
 import io.jenkins.plugins.jtm.security.AuditEntry;
@@ -10,7 +9,6 @@ import org.apache.commons.lang3.StringUtils;
 import java.time.Instant;
 import java.util.*;
 import java.util.logging.Logger;
-import java.util.stream.Collectors;
 
 /**
  * Service managing hierarchical TestSuite operations.

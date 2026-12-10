@@ -14,8 +14,10 @@
                 href="${rootURL}/jtm/runs/newrun${it.projectUrlQuery}" title="${%task.newTestRun}"/>
         <l:task icon="symbol-add-circle-outline plugin-ionicons-api"
                 href="${rootURL}/jtm/testcases/newcase${it.projectUrlQuery}" title="${%task.newTestCase}"/>
-        <l:task icon="symbol-create-outline plugin-ionicons-api"
-                href="${rootURL}/jtm/testcases/${it.testCase.id}/edit" title="${%breadcrumb.editTestCase}"/>
+        <j:if test="${it.canEdit()}">
+          <l:task icon="symbol-create-outline plugin-ionicons-api"
+                  href="${rootURL}/jtm/testcases/${it.testCase.id}/edit" title="${%task.editTestCase}"/>
+        </j:if>
       </l:tasks>
     </l:side-panel>
 
@@ -34,7 +36,7 @@
           <h1 class="jtm-page-head__h1">${tc.title}</h1>
           <div class="jtm-detail-meta">
             <span class="jtm-meta-label">Last run</span>
-            <span class="jtm-muted-small">—</span>
+            <span class="jtm-muted-small">${it.lastRunDisplay}</span>
             <j:if test="${tc.createdBy != null and tc.createdBy != ''}">
               <span class="jtm-meta-label">Created by <strong>${tc.createdBy}</strong></span>
             </j:if>
@@ -47,9 +49,11 @@
           </div>
         </div>
         <div class="jtm-page-head__actions">
-          <a href="${rootURL}/jtm/testcases/${tc.id}/edit" class="jenkins-button jenkins-button--primary">
-            Edit test case
-          </a>
+          <j:if test="${it.canEdit()}">
+            <a href="${rootURL}/jtm/testcases/${tc.id}/edit" class="jenkins-button jenkins-button--primary">
+              Edit test case
+            </a>
+          </j:if>
           <j:if test="${it.canDelete()}">
             <form method="POST" action="${rootURL}/jtm/testcases/${tc.id}/delete" class="jtm-inline-form jtm-confirm-submit"
                   data-confirm-message="Delete test case ${tc.id} permanently? This cannot be undone.">
@@ -74,7 +78,7 @@
           <j:if test="${tc.preconditions != null and tc.preconditions != ''}">
             <div class="jtm-section">
               <h3 class="jtm-section-title">Preconditions</h3>
-              <p>${tc.preconditions}</p>
+              <p class="jtm-pre-wrap">${tc.preconditions}</p>
             </div>
           </j:if>
 
@@ -82,16 +86,20 @@
           <div class="jtm-section jtm-section--steps">
             <div class="jtm-section-head">
               <h3 class="jtm-section-title">Test steps</h3>
-              <a href="${rootURL}/jtm/testcases/${tc.id}/edit#steps" class="jenkins-button jenkins-button--primary">
-                Manage steps
-              </a>
+              <j:if test="${it.canEdit()}">
+                <a href="${rootURL}/jtm/testcases/${tc.id}/edit#steps" class="jenkins-button jenkins-button--primary">
+                  Manage steps
+                </a>
+              </j:if>
             </div>
 
             <j:choose>
               <j:when test="${tc.steps.isEmpty()}">
                 <div class="jtm-empty-inline">
-                  <p>No steps yet. Use <strong>Edit test case</strong> to add, reorder, or remove steps.</p>
-                  <a href="${rootURL}/jtm/testcases/${tc.id}/edit" class="jenkins-button">Open editor</a>
+                  <p>No steps yet.</p>
+                  <j:if test="${it.canEdit()}">
+                    <a href="${rootURL}/jtm/testcases/${tc.id}/edit" class="jenkins-button">Open editor</a>
+                  </j:if>
                 </div>
               </j:when>
               <j:otherwise>
@@ -109,7 +117,9 @@
                     </j:forEach>
                   </tbody>
                 </table>
-                <p class="jtm-hint-below">To change steps, use <a href="${rootURL}/jtm/testcases/${tc.id}/edit">Edit test case</a>.</p>
+                <j:if test="${it.canEdit()}">
+                  <p class="jtm-hint-below">To change steps, use <a href="${rootURL}/jtm/testcases/${tc.id}/edit">Edit test case</a>.</p>
+                </j:if>
               </j:otherwise>
             </j:choose>
           </div>
@@ -117,7 +127,7 @@
           <j:if test="${tc.expectedResult != null and tc.expectedResult != ''}">
             <div class="jtm-section">
               <h3 class="jtm-section-title">Overall expected result</h3>
-              <p>${tc.expectedResult}</p>
+              <p class="jtm-pre-wrap">${tc.expectedResult}</p>
             </div>
           </j:if>
 
@@ -151,7 +161,7 @@
             <dl class="jtm-dl">
               <dt>Status</dt>
               <dd>
-                <span class="jtm-badge">${tc.lastStatus.name()}</span>
+                <span class="jtm-badge jtm-badge--${tc.lastStatus.name()}">${tc.lastStatus.name()}</span>
               </dd>
               <j:if test="${tc.lastBuildNumber != null and tc.lastBuildNumber > 0}">
                 <dt>Build</dt><dd>#${tc.lastBuildNumber}</dd>
@@ -171,7 +181,7 @@
             <h3 class="jtm-section-title">Tags</h3>
             <j:choose>
               <j:when test="${tc.tags.size() == 0}">
-                <p class="jtm-muted-small">None — add tags in <a href="${rootURL}/jtm/testcases/${tc.id}/edit">edit</a>.</p>
+                <p class="jtm-muted-small">None<j:if test="${it.canEdit()}"> — add tags in <a href="${rootURL}/jtm/testcases/${tc.id}/edit">edit</a></j:if>.</p>
               </j:when>
               <j:otherwise>
                 <div class="jtm-tags">

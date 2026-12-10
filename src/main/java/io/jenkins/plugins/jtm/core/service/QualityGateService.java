@@ -7,7 +7,7 @@ import io.jenkins.plugins.jtm.persistence.RunLocks;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
+import java.util.Locale;
 import java.util.logging.Logger;
 
 /**
@@ -75,7 +75,7 @@ public final class QualityGateService {
 
         // ── Check 1: Minimum Pass Rate ─────────────────────────────────────────
         if (passRate < minPassRate) {
-            violations.add(String.format(
+            violations.add(String.format(Locale.ROOT,
                 "Pass rate %.1f%% is below minimum requirement of %.1f%%",
                 passRate, minPassRate));
         }
@@ -119,7 +119,7 @@ public final class QualityGateService {
         latest.setQualityGateDetails(buildSummary(passed, violations, warnings, passRate, latest));
         store.saveRun(latest);
 
-        LOG.info(String.format("[JTM] Quality gate for run %s: %s (pass rate: %.1f%%)",
+        LOG.info(String.format(Locale.ROOT, "[JTM] Quality gate for run %s: %s (pass rate: %.1f%%)",
             latest.getId(), passed ? "PASSED" : "FAILED", passRate));
 
         return new QualityGateResult(passed, passRate, failCount, blockedCount,
@@ -143,7 +143,7 @@ public final class QualityGateService {
                                  double passRate, TestRun run) {
         StringBuilder sb = new StringBuilder();
         sb.append(passed ? "✓ QUALITY GATE PASSED" : "✗ QUALITY GATE FAILED").append("\n");
-        sb.append(String.format("Pass Rate: %.1f%% | Passed: %d | Failed: %d | Blocked: %d | Total: %d%n",
+        sb.append(String.format(Locale.ROOT, "Pass Rate: %.1f%% | Passed: %d | Failed: %d | Blocked: %d | Total: %d%n",
             passRate, run.getPassedCount(), run.getFailedCount(),
             run.getBlockedCount(), run.getTotalCount()));
         if (!violations.isEmpty()) {
@@ -189,7 +189,7 @@ public final class QualityGateService {
         public String getRunId() { return runId; }
 
         public String getSummary() {
-            return String.format("%s | passRate=%.1f%% | failed=%d | blocked=%d",
+            return String.format(Locale.ROOT, "%s | passRate=%.1f%% | failed=%d | blocked=%d",
                 passed ? "PASSED" : "FAILED", passRate, failedCount, blockedCount);
         }
     }

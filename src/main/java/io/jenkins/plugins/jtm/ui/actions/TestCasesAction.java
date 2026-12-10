@@ -15,7 +15,6 @@ import org.kohsuke.stapler.StaplerResponse2;
 import org.kohsuke.stapler.verb.GET;
 import org.kohsuke.stapler.verb.POST;
 
-import jakarta.servlet.ServletException;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -238,7 +237,7 @@ public final class TestCasesAction implements Action {
 
     private <T extends Enum<T>> T parseEnum(String val, Class<T> type, T def) {
         if (val == null || val.isBlank()) return def;
-        try { return Enum.valueOf(type, val.toUpperCase()); }
+        try { return Enum.valueOf(type, val.toUpperCase(Locale.ROOT)); }
         catch (IllegalArgumentException e) { return def; }
     }
 

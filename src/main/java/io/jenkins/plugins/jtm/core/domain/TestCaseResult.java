@@ -10,6 +10,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 
 /**
@@ -130,8 +131,8 @@ public final class TestCaseResult implements Serializable {
 
     public String getDurationFormatted() {
         if (durationMs < 1000) return durationMs + "ms";
-        if (durationMs < 60000) return String.format("%.2fs", durationMs / 1000.0);
-        return String.format("%dm %.1fs", durationMs / 60000, (durationMs % 60000) / 1000.0);
+        if (durationMs < 60000) return String.format(Locale.ROOT, "%.2fs", durationMs / 1000.0);
+        return String.format(Locale.ROOT, "%dm %.1fs", durationMs / 60000, (durationMs % 60000) / 1000.0);
     }
 
     // Getters / Setters

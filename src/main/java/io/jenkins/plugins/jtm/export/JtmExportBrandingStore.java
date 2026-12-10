@@ -79,8 +79,77 @@ public final class JtmExportBrandingStore {
         }
     }
 
+    /**
+     * MIME type of the stored logo, always one of the supported image types. Browsers often send
+     * a generic type (e.g. {@code application/octet-stream} for .svg/.webp on Windows), so when the
+     * declared type is not a known image type, the stored file's extension decides.
+     */
     public Optional<String> getLogoMimeType() {
-        return readMeta().map(JtmExportBranding::getMimeType).filter(s -> s != null && !s.isBlank());
+        return readMeta().flatMap(m -> resolveImageMime(m.getMimeType(), m.getStoredFileName()));
+    }
+
+    private static Optional<String> resolveImageMime(String declared, String fileName) {
+        Optional<String> byType = imageMimeType(declared);
+        return byType.isPresent() ? byType : imageMimeTypeForFileName(fileName);
+    }
+
+    /** Supported image MIME type for a file name's extension, if any. */
+    static Optional<String> imageMimeTypeForFileName(String fileName) {
+        if (fileName == null) {
+            return Optional.empty();
+        }
+        String lower = fileName.toLowerCase(Locale.ROOT);
+        int dot = lower.lastIndexOf('.');
+        if (dot < 0) {
+            return Optional.empty();
+        }
+        switch (lower.substring(dot)) {
+            case ".png":
+                return Optional.of("image/png");
+            case ".jpg":
+            case ".jpeg":
+                return Optional.of("image/jpeg");
+            case ".gif":
+                return Optional.of("image/gif");
+            case ".svg":
+                return Optional.of("image/svg+xml");
+            case ".webp":
+                return Optional.of("image/webp");
+            default:
+                return Optional.empty();
+        }
+    }
+
+    /**
+     * Normalises an uploaded MIME type to one of the supported image types
+     * ({@code image/png|jpeg|gif|svg+xml|webp}); anything else is rejected.
+     */
+    public static Optional<String> imageMimeType(String mimeType) {
+        if (mimeType == null) {
+            return Optional.empty();
+        }
+        String m = mimeType.trim().toLowerCase(Locale.ROOT);
+        int semi = m.indexOf(';');
+        if (semi >= 0) {
+            m = m.substring(0, semi).trim();
+        }
+        switch (m) {
+            case "image/png":
+            case "image/gif":
+            case "image/svg+xml":
+            case "image/webp":
+                return Optional.of(m);
+            case "image/x-png":
+                return Optional.of("image/png");
+            case "image/svg":
+                return Optional.of("image/svg+xml");
+            case "image/jpeg":
+            case "image/jpg":
+            case "image/pjpeg":
+                return Optional.of("image/jpeg");
+            default:
+                return Optional.empty();
+        }
     }
 
     public boolean hasLogo() {
@@ -98,11 +167,20 @@ public final class JtmExportBrandingStore {
         Files.createDirectories(brandingDir());
         String fileName = "logo" + ext;
         Path target = brandingDir().resolve(fileName);
+        Optional<String> previous = readMeta().map(JtmExportBranding::getStoredFileName);
         Files.write(target, data);
+        // A new format (e.g. logo.png → logo.svg) must not leave the old file behind.
+        if (previous.isPresent() && !previous.get().equals(fileName)) {
+            Path dir = brandingDir();
+            Path old = dir.resolve(previous.get()).normalize();
+            if (dir.equals(old.getParent())) {
+                Files.deleteIfExists(old);
+            }
+        }
 
         JtmExportBranding m = new JtmExportBranding();
         m.setStoredFileName(fileName);
-        m.setMimeType(mimeType != null ? mimeType : "application/octet-stream");
+        m.setMimeType(resolveImageMime(mimeType, fileName).orElse("application/octet-stream"));
         m.setUploadedAt(Instant.now());
         JSON.writeValue(metaFile().toFile(), m);
     }

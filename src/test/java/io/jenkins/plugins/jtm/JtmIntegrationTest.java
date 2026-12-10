@@ -1,5 +1,8 @@
 package io.jenkins.plugins.jtm;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.MappingIterator;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import hudson.model.Result;
 import hudson.security.csrf.CrumbIssuer;
 import io.jenkins.plugins.jtm.core.domain.TestCase;
@@ -27,8 +30,13 @@ import org.jvnet.hudson.test.JenkinsRule;
 
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -537,6 +545,55 @@ public class JtmIntegrationTest {
     }
 
     @Test
+    public void pipelineStep_publishJTMResults_turkishLocale_parsesLowercaseStatus(JenkinsRule j) throws Exception {
+        TestCase tc = service.createTestCase(
+            "Turkish publish", TestCase.TestCaseType.AUTOMATED, TestCase.Priority.HIGH, "user");
+        WorkflowJob job = j.createProject(WorkflowJob.class, "jtm-publish-tr");
+        String json = "{\"results\":[{\"testCaseId\":\"" + tc.getId()
+            + "\",\"status\":\"skipped\"}]}";
+        job.setDefinition(new CpsFlowDefinition(
+            "node { writeFile file: 'results.json', text: '" + json
+                + "'; publishJTMResults resultsFile: 'results.json' }", true));
+
+        Locale previous = Locale.getDefault();
+        WorkflowRun run;
+        try {
+            // In the Turkish locale "skipped".toUpperCase() is "SKİPPED" (dotted capital I).
+            Locale.setDefault(Locale.forLanguageTag("tr-TR"));
+            run = j.assertBuildStatusSuccess(job.scheduleBuild2(0));
+        } finally {
+            Locale.setDefault(previous);
+        }
+        j.assertLogNotContains("Unknown status", run);
+        assertThat(service.getByIdOrThrow(tc.getId()).getLastStatus())
+            .isEqualTo(TestCase.TestCaseStatus.SKIPPED);
+    }
+
+    @Test
+    public void pipelineStep_publishJTMResults_missingFile_failsWithoutStackTrace(JenkinsRule j) throws Exception {
+        WorkflowJob job = j.createProject(WorkflowJob.class, "jtm-publish-missing");
+        job.setDefinition(new CpsFlowDefinition(
+            "node { publishJTMResults resultsFile: 'nope.json', failOnParseError: true }", true));
+
+        WorkflowRun run = j.assertBuildStatus(Result.FAILURE, job.scheduleBuild2(0));
+        j.assertLogContains("Results file not found: nope.json", run);
+        j.assertLogNotContains("java.lang.RuntimeException", run);
+        j.assertLogNotContains("\tat ", run);
+    }
+
+    @Test
+    public void pipelineStep_updateTestCase_unknownCase_failsWithoutStackTrace(JenkinsRule j) throws Exception {
+        WorkflowJob job = j.createProject(WorkflowJob.class, "jtm-update-missing");
+        job.setDefinition(new CpsFlowDefinition(
+            "node { updateTestCase testCaseId: 'TC-NOPE', status: 'PASSED', failOnNotFound: true }", true));
+
+        WorkflowRun run = j.assertBuildStatus(Result.FAILURE, job.scheduleBuild2(0));
+        j.assertLogContains("TestCase not found: TC-NOPE", run);
+        j.assertLogNotContains("java.lang.RuntimeException", run);
+        j.assertLogNotContains("\tat ", run);
+    }
+
+    @Test
     public void pipelineStep_updateTestCase_passed(JenkinsRule j) throws Exception {
         TestCase tc = service.createTestCase(
             "Pipeline Test", TestCase.TestCaseType.AUTOMATED, TestCase.Priority.HIGH, "user");
@@ -587,6 +644,59 @@ public class JtmIntegrationTest {
             "node { updateTestCase testCaseId: 'TC-9999', status: 'PASSED', failOnNotFound: false }", true));
 
         j.assertBuildStatusSuccess(job.scheduleBuild2(0));
+    }
+
+    // ── Audit ─────────────────────────────────────────────────────────────────
+
+    @Test
+    public void audit_unlinkAndDeleteRun_useOwnActions(JenkinsRule j) throws Exception {
+        TestRun run = makeRun(1, 0, 0, 0);
+        runService.removeLinkedTestCase(run.getId(), "TC-MOCK-PASSED-0", "alice");
+        runService.deleteRun(run.getId(), "alice");
+
+        List<JsonNode> entries = awaitAuditEntries(j, run.getId(), 2);
+        assertThat(entries).anySatisfy(e -> {
+            assertThat(e.path("action").asText()).isEqualTo("TEST_RUN_UPDATED");
+            assertThat(e.path("details").asText()).contains("Unlinked");
+        });
+        assertThat(entries).anySatisfy(e -> {
+            assertThat(e.path("action").asText()).isEqualTo("TEST_RUN_DELETED");
+            assertThat(e.path("details").asText()).contains("Deleted test run");
+        });
+        assertThat(entries).noneMatch(e -> "TEST_RUN_FINISHED".equals(e.path("action").asText()));
+    }
+
+    /** Audit entries are written asynchronously; waits until {@code expected} entries for the entity exist. */
+    private static List<JsonNode> awaitAuditEntries(JenkinsRule j, String entityId, int expected) throws Exception {
+        Path auditDir = j.jenkins.getRootDir().toPath().resolve("jtm").resolve("audit");
+        ObjectMapper json = new ObjectMapper();
+        List<JsonNode> found = new ArrayList<>();
+        for (int attempt = 0; attempt < 100; attempt++) {
+            found.clear();
+            if (Files.isDirectory(auditDir)) {
+                List<Path> files;
+                try (Stream<Path> walk = Files.walk(auditDir)) {
+                    files = walk.filter(Files::isRegularFile).collect(Collectors.toList());
+                }
+                for (Path f : files) {
+                    try (MappingIterator<JsonNode> it = json.readerFor(JsonNode.class).readValues(f.toFile())) {
+                        while (it.hasNextValue()) {
+                            JsonNode e = it.nextValue();
+                            if (entityId.equals(e.path("entityId").asText())) {
+                                found.add(e);
+                            }
+                        }
+                    } catch (java.io.IOException partiallyWritten) {
+                        // the writer is still appending; read again on the next attempt
+                    }
+                }
+            }
+            if (found.size() >= expected) {
+                return found;
+            }
+            Thread.sleep(100);
+        }
+        return found;
     }
 
     // ── Helpers — deliberately named makeRun / addRun to avoid ambiguity ──────

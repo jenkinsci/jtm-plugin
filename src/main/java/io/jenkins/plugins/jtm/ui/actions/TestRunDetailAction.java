@@ -142,6 +142,16 @@ public final class TestRunDetailAction implements Action {
         return runDetailCurrentUser();
     }
 
+    /** Unlinking cases and deleting the run need Execute; hides the buttons otherwise. */
+    public boolean canExecute() {
+        return JtmPermissions.hasPermission(JtmPermissions.TEST_EXECUTE);
+    }
+
+    /** Export branding is configured by admins only. */
+    public boolean canAdmin() {
+        return JtmPermissions.hasPermission(JtmPermissions.TEST_ADMIN);
+    }
+
     /**
      * POST …/runs/{id}/export — download a self-contained HTML or PDF report
      * (optional company logo from {@link JtmExportBrandingStore}, configured once under {@code /jtm/exportBranding}).
@@ -231,7 +241,7 @@ public final class TestRunDetailAction implements Action {
         }
         try {
             TestCaseResult.TestResultStatus st =
-                TestCaseResult.TestResultStatus.valueOf(statusStr.trim().toUpperCase());
+                TestCaseResult.TestResultStatus.valueOf(statusStr.trim().toUpperCase(Locale.ROOT));
             TestCaseResult result = new TestCaseResult(caseId, st, 0L);
             result.setExecutedBy(runDetailCurrentUser());
             Optional<TestCaseResult> prev = latestRun.getResultFor(caseId);
@@ -562,7 +572,7 @@ public final class TestRunDetailAction implements Action {
                         return;
                     }
                     try {
-                        stepStatuses.add(TestStep.StepStatus.valueOf(raw.trim().toUpperCase()));
+                        stepStatuses.add(TestStep.StepStatus.valueOf(raw.trim().toUpperCase(Locale.ROOT)));
                     } catch (IllegalArgumentException ex) {
                         stepStatuses.add(TestStep.StepStatus.NOT_RUN);
                     }
@@ -574,7 +584,7 @@ public final class TestRunDetailAction implements Action {
                     continue;
                 }
                 try {
-                    stepStatuses.add(TestStep.StepStatus.valueOf(raw.trim().toUpperCase()));
+                    stepStatuses.add(TestStep.StepStatus.valueOf(raw.trim().toUpperCase(Locale.ROOT)));
                 } catch (IllegalArgumentException e) {
                     stepStatuses.add(TestStep.StepStatus.NOT_RUN);
                 }
@@ -635,7 +645,7 @@ public final class TestRunDetailAction implements Action {
         }
         TestStep.StepStatus st;
         try {
-            st = TestStep.StepStatus.valueOf(stepStatusRaw.trim().toUpperCase());
+            st = TestStep.StepStatus.valueOf(stepStatusRaw.trim().toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException e) {
             st = TestStep.StepStatus.NOT_RUN;
         }

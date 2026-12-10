@@ -16,6 +16,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.jvnet.hudson.test.JenkinsRule;
 
+import java.util.Locale;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -145,6 +147,31 @@ public class JtmQualityGateTest {
         j.assertLogContains("QUALITY GATE FAILED", b);
         j.assertLogContains("VIOLATION: Pass rate 50.0%", b);
         j.assertLogContains("Quality Gate FAILED", b);
+        // a failed gate is an expected outcome, not a crash: no exception class or stack trace
+        j.assertLogNotContains("java.lang.RuntimeException", b);
+        j.assertLogNotContains("\tat ", b);
+    }
+
+    @Test
+    public void numbers_useDotIndependentOfDefaultLocale() {
+        Locale previous = Locale.getDefault();
+        try {
+            Locale.setDefault(Locale.GERMANY);
+            TestRun run = saveRun(
+                result(newId(), TestCaseResult.TestResultStatus.PASSED),
+                result(newId(), TestCaseResult.TestResultStatus.FAILED));
+
+            QualityGateService.QualityGateResult result =
+                QualityGateService.get().evaluateRun(run, 95.0, -1, false, false);
+
+            assertThat(result.getSummary()).contains("passRate=50.0%");
+            assertThat(result.getViolations())
+                .contains("Pass rate 50.0% is below minimum requirement of 95.0%");
+            assertThat(store.findRunById(run.getId()).orElseThrow().getQualityGateDetails())
+                .contains("Pass Rate: 50.0%");
+        } finally {
+            Locale.setDefault(previous);
+        }
     }
 
     @Test

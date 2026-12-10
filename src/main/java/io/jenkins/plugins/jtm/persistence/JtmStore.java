@@ -4,10 +4,6 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
-import hudson.Extension;
-import hudson.XmlFile;
-import hudson.model.Saveable;
-import hudson.model.listeners.SaveableListener;
 import io.jenkins.plugins.jtm.core.domain.*;
 import io.jenkins.plugins.jtm.security.AuditEntry;
 import jenkins.model.Jenkins;
@@ -49,7 +45,7 @@ import java.util.stream.Collectors;
  *       project-registry.json
  *       audit/
  *         2024-01/
- *           audit-2024-01-15.json
+ *           audit-2024-01-15.jsonl
  * </pre>
  *
  * <p>Designed for scalability up to 10,000+ test cases via:
@@ -704,7 +700,7 @@ public final class JtmStore {
     public void appendAuditEntry(AuditEntry entry) {
         Runnable task = () -> {
             try {
-                String month = entry.getTimestamp().toString().substring(0, 7).replace("-", "-");
+                String month = entry.getTimestamp().toString().substring(0, 7);
                 File auditDir = new File(getAuditDir(), month);
                 String day = entry.getTimestamp().toString().substring(0, 10);
                 File auditFile = new File(auditDir, "audit-" + day + ".jsonl");

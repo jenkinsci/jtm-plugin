@@ -13,7 +13,6 @@ import io.jenkins.plugins.jtm.export.JtmExportBrandingStore;
 import io.jenkins.plugins.jtm.importer.ImportTextEncoding;
 import io.jenkins.plugins.jtm.importer.JtmDelimitedImportParser;
 import io.jenkins.plugins.jtm.importer.JtmTestCaseImportParser;
-import io.jenkins.plugins.jtm.core.service.QualityGateService;
 import io.jenkins.plugins.jtm.persistence.JtmStore;
 import io.jenkins.plugins.jtm.persistence.RunLocks;
 import io.jenkins.plugins.jtm.postbuild.JUnitXmlImportParser;
@@ -534,7 +533,7 @@ public final class JtmRootAction implements UnprotectedRootAction {
             return def;
         }
         try {
-            return Enum.valueOf(type, val.trim().toUpperCase());
+            return Enum.valueOf(type, val.trim().toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException e) {
             return def;
         }

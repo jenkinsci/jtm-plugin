@@ -1,6 +1,7 @@
 package io.jenkins.plugins.jtm.pipeline.steps;
 
 import com.google.common.collect.ImmutableSet;
+import hudson.AbortException;
 import hudson.Extension;
 import hudson.model.Result;
 import hudson.model.Run;
@@ -14,6 +15,7 @@ import org.kohsuke.stapler.DataBoundConstructor;
 import org.kohsuke.stapler.DataBoundSetter;
 
 import java.io.Serializable;
+import java.util.Locale;
 import java.util.Set;
 
 /**
@@ -109,13 +111,13 @@ public final class EnforceQualityGateStep extends Step implements Serializable {
                 runId = build.getEnvironment(listener).get("JTM_RUN_ID");
             }
             if (runId == null || runId.isBlank()) {
-                throw new IllegalArgumentException(
+                throw new AbortException(
                     "No JTM run id found for this build. Provide enforceQualityGate(runId: ...), " +
                     "run publishJTMResults in the same build, or set JTM_RUN_ID.");
             }
 
             listener.getLogger().println(logPrefix + " Evaluating run: " + runId);
-            listener.getLogger().printf(
+            listener.getLogger().printf(Locale.ROOT,
                 logPrefix + " Config: minPassRate=%.1f%%, maxFailures=%d," +
                 " blockOnBlocked=%s, blockOnCritical=%s%n",
                 step.minPassRate, step.maxFailures,
@@ -130,12 +132,12 @@ public final class EnforceQualityGateStep extends Step implements Serializable {
             // Print detailed results
             listener.getLogger().println(logPrefix + " ──────────────────────────────────");
             if (result.isPassed()) {
-                listener.getLogger().printf(
+                listener.getLogger().printf(Locale.ROOT,
                     logPrefix + " ✓ QUALITY GATE PASSED%n" +
                     logPrefix + "   Pass Rate: %.1f%% | Failed: %d | Blocked: %d%n",
                     result.getPassRate(), result.getFailedCount(), result.getBlockedCount());
             } else {
-                listener.getLogger().printf(
+                listener.getLogger().printf(Locale.ROOT,
                     logPrefix + " ✗ QUALITY GATE FAILED%n" +
                     logPrefix + "   Pass Rate: %.1f%% | Failed: %d | Blocked: %d%n",
                     result.getPassRate(), result.getFailedCount(), result.getBlockedCount());
@@ -152,7 +154,7 @@ public final class EnforceQualityGateStep extends Step implements Serializable {
                 String runUrl = String.valueOf(build.getUrl()) + "jtm/runs/" + runId;
                 String rootUrl = Jenkins.get().getRootUrl();
                 String dashboardUrl = (rootUrl != null) ? rootUrl + runUrl : runUrl;
-                throw new RuntimeException(
+                throw new AbortException(
                     "Quality Gate FAILED: " + result.getSummary() + "\n" +
                     "See JTM dashboard for details: " +
                     dashboardUrl);
