@@ -24,7 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
 
       - name: Set up JDK
         uses: actions/setup-java@v5
@@ -37,7 +37,7 @@ jobs:
         run: mvn -B -ntp ${{ matrix.maven_args }}
 
       - name: Upload HPI (artifact)
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: jtm-hpi-jdk${{ matrix.jdk }}
           path: target/*.hpi
@@ -52,10 +52,10 @@ jobs:
       JENKINS_PASSWORD: ${{ secrets.JENKINS_PASSWORD }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
 
       - name: Setup Node.js
-        uses: actions/setup-node@v5
+        uses: actions/setup-node@v7
         with:
           node-version: 20
           cache: npm
