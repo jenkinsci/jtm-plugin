@@ -303,9 +303,9 @@ public final class TestRunDetailAction implements Action {
         return sameErrorClusters;
     }
 
-    /** Whether the experimental 3D test facility is switched on (shows its link). */
-    public boolean isFacility3dEnabled() {
-        return io.jenkins.plugins.jtm.ui.facility3d.Facility3d.isEnabled();
+    /** Whether the 3D test facility is built into the plugin (shows its link). */
+    public boolean isFacility3dAvailable() {
+        return io.jenkins.plugins.jtm.ui.facility3d.Facility3d.isAvailable();
     }
 
     /** Links in the analysis note of {@code r}, shown as chips under the note. */
@@ -562,15 +562,11 @@ public final class TestRunDetailAction implements Action {
     }
 
     /**
-     * GET …/runs/{id}/3d/ — the 3D test facility started in this run
-     * (experimental, 404 unless switched on).
+     * GET …/runs/{id}/3d/ — the 3D test facility started in this run.
      */
     @GET
     public void do3d(StaplerRequest2 req, StaplerResponse2 rsp) throws IOException {
         JtmPermissions.checkPermission(JtmPermissions.TEST_VIEW);
-        if (!io.jenkins.plugins.jtm.ui.facility3d.Facility3d.isEnabled()) {
-            throw org.kohsuke.stapler.HttpResponses.notFound();
-        }
         io.jenkins.plugins.jtm.ui.facility3d.Facility3d.servePage(req, rsp, currentRun().getId());
     }
 

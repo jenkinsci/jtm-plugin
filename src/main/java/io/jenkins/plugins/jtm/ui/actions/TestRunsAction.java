@@ -291,8 +291,8 @@ public class TestRunsAction implements Action {
         return JtmStore.get().findRunById(id).map(TestRunDetailAction::new).orElse(null);
     }
 
-    /** Whether the experimental 3D test facility is switched on (shows its link). */
-    public boolean isFacility3dEnabled() {
-        return io.jenkins.plugins.jtm.ui.facility3d.Facility3d.isEnabled();
+    /** Whether the 3D test facility is built into the plugin (shows its link). */
+    public boolean isFacility3dAvailable() {
+        return io.jenkins.plugins.jtm.ui.facility3d.Facility3d.isAvailable();
     }
 }

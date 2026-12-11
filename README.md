@@ -20,7 +20,7 @@ Most teams keep test cases in spreadsheets, wikis or an expensive separate tool 
 - 🔁 **Reuse what you already have** — import test cases from CSV or JSON, and test results from JUnit XML.
 - 📊 **See the quality at a glance** — a dashboard shows what passed, what failed, how things are trending and which tests are flaky.
 - 🔍 **Find out why tests failed** — error, stack trace, test output, screenshots and logs per failed test; mark failures as analysed, note the cause with a link to the ticket, and handle all failures with the same error at once.
-- 🕹️ **Walk through a test run in 3D** *(experimental)* — every failed test is a station in a sci-fi test facility; investigate it there and the analysis lands in JTM.
+- 🕹️ **Walk through a test run in 3D** — every failed test is a station in a sci-fi test facility; investigate it there and the analysis lands in JTM.
 - 🚦 **Stop bad releases automatically** — a quality gate fails the build if too many tests fail.
 - 📄 **Share reports in one click** — export clean HTML or PDF reports, optionally with your own logo.
 - 🔒 **Control who can do what** — view, execute, edit and admin rights per user or group.
@@ -52,7 +52,7 @@ Most teams keep test cases in spreadsheets, wikis or an expensive separate tool 
 
 ![Failure analysis in a test run: details with screenshots, stack trace and output, and a cause note with a linked ticket](docs/images/run-detail-analysis.png)
 
-**3D test facility** *(experimental)* — walk through a test run: step through the gate of a run, follow the corridor into the sector of a failed test, read its screenshot and error at the terminal, and write the cause. The note is saved in JTM. Then fly to the next failure, or open the map.
+**3D test facility** — walk through a test run: step through the gate of a run, follow the corridor into the sector of a failed test, read its screenshot and error at the terminal, and write the cause. The note is saved in JTM. Then fly to the next failure, or open the map.
 
 ![The 3D test facility: from the run archive through the gate of run #88, across the hub and the main corridor into the UI Testing sector, to the terminal of a failed checkout test; its diagnostics with screenshot, a note with a ticket link, a flight to the next failure and the map](docs/images/facility3d-demo.gif)
 
@@ -90,7 +90,7 @@ This guide describes every feature of JTM in detail. Use the table of contents t
 - [Test runs](#test-runs)
 - [Executing a test run manually](#executing-a-test-run-manually)
   - [Analysing failures](#analysing-failures)
-- [3D test facility (experimental)](#3d-test-facility-experimental)
+- [3D test facility](#3d-test-facility)
 - [Reports and exports](#reports-and-exports)
 - [Automation: getting results from Jenkins jobs](#automation-getting-results-from-jenkins-jobs)
   - [Import JUnit XML results](#import-junit-xml-results)
@@ -426,17 +426,15 @@ Every `FAILED` or `BLOCKED` result has an **Analysis**: a state (*open* / *analy
 - **same error ×N** highlights all failures with the same error message; **apply to all** copies state and note (with its links) to them.
 - **Copy analysis report** copies a Markdown summary of all failures, grouped by error, for a ticket or chat.
 - **Details** below the error shows the stack trace, the test output and the screenshots and logs of the failure (from the [JUnit import](#import-junit-xml-results), [`publishJTMResults`](#pipeline-step-publishjtmresults) or the [REST API](#rest-api)). Screenshots open full size in a new tab; files are served sandboxed, so an uploaded file can never run as a page.
-- The analysis is shared: everyone with *JTM/Execute* sees and edits the same state and note, in the run view and in the [3D test facility](#3d-test-facility-experimental).
+- The analysis is shared: everyone with *JTM/Execute* sees and edits the same state and note, in the run view and in the [3D test facility](#3d-test-facility).
 
-## 3D test facility (experimental)
+## 3D test facility
 
 The 3D test facility shows a test run as a building you walk through, like a small sci-fi game. Its real job is to make failed tests quick to investigate: the hub shows the run at a glance, every test area (project or suite) is a sector, and every failed test is a red station with its error on the screen. You open a failure, read its screenshot, stack trace and logs, write down the cause — and the analysis is saved in JTM, where the rest of the team sees it in the normal run view.
 
 ![The hub of a test run: run overview and sectors with failures, nearest first](docs/images/facility3d-hub.png)
 
-> ⚠️ **Experimental.** The facility may change or disappear in a later version. It is off by default; nothing of it is visible until an administrator switches it on.
-
-**Switch it on:** *Manage Jenkins → System → JTM – experimental features → 3D test facility*. Then every test run shows **Open in 3D**, and the test run list shows **3D archive** (all runs as gates; walk into one to enter it). Direct links: `/jtm/3d/` and `/jtm/runs/<id>/3d/`.
+**Open it:** every test run shows **Open in 3D**, and the test run list shows **3D archive** (all runs as gates; walk into one to enter it). Direct links: `/jtm/3d/` and `/jtm/runs/<id>/3d/`.
 
 **Requirements:** a browser with WebGL 2 (current Chrome, Edge, Firefox or Safari) and keyboard and mouse. Reading needs *JTM/View*, saving the analysis *JTM/Execute*.
 
@@ -786,7 +784,7 @@ Call `publishJTMResults` earlier in the same build, set `JTM_RUN_ID`, or pass `r
 Use `/jtm/api/testruns/create` (or add a trailing slash) — the URL without slash is redirected, and the redirect turns the POST into a GET.
 
 **There is no *Open in 3D* button, or `/jtm/3d/` answers 404.**
-The 3D test facility is off by default: switch it on under *Manage Jenkins → System → JTM – experimental features*.
+The plugin was built without the 3D test facility (`-Djtm3d.skip=true`). Build it without that flag.
 
 **The 3D test facility stays black or says WebGL is missing.**
 Use a current Chrome, Edge, Firefox or Safari with hardware acceleration switched on (Chrome: *Settings → System → Use graphics acceleration*). Remote desktops and some VMs have no WebGL.

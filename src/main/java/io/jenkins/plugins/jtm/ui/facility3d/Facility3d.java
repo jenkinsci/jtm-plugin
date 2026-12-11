@@ -12,7 +12,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.regex.Pattern;
 
 /**
- * Serves the 3D test facility (experimental): the Vite build of
+ * Serves the 3D test facility: the Vite build of
  * {@code prototypes/3d-facility}, put on the classpath by the Maven build
  * ({@code npm run build:plugin}).
  * <ul>
@@ -20,8 +20,8 @@ import java.util.regex.Pattern;
  *   <li>{@code /jtm/runs/{id}/3d/} – the same page, started in that run</li>
  * </ul>
  * The page gets {@code <base href>} pointing at {@code /jtm/3d/} plus its settings
- * as meta tags (no inline script). 404 while the switch in
- * {@link JtmExperimentalConfiguration} is off.
+ * as meta tags (no inline script). 404 if the plugin was built without it
+ * ({@code -Djtm3d.skip}).
  */
 public final class Facility3d {
 
@@ -30,9 +30,9 @@ public final class Facility3d {
 
     private Facility3d() {}
 
-    public static boolean isEnabled() {
-        JtmExperimentalConfiguration c = JtmExperimentalConfiguration.get();
-        return c != null && c.isFacility3d();
+    /** Whether the facility is built into this plugin (not left out with {@code -Djtm3d.skip}). */
+    public static boolean isAvailable() {
+        return Facility3d.class.getResource(RESOURCES + "index.html") != null;
     }
 
     /** {@code /jtm/3d/…}: the page (rest "" or "/") or one of its assets. */
@@ -47,7 +47,6 @@ public final class Facility3d {
 
     /** The page, started in {@code runId} (null: run archive). */
     public static void servePage(StaplerRequest2 req, StaplerResponse2 rsp, String runId) throws IOException {
-        requireEnabled();
         JtmPermissions.checkPermission(JtmPermissions.TEST_VIEW);
         String rest = StringUtils.defaultString(req.getRestOfPath());
         if (!rest.isEmpty() && !rest.equals("/")) {
@@ -77,7 +76,6 @@ public final class Facility3d {
     }
 
     private static void serveAsset(String rest, StaplerResponse2 rsp) throws IOException {
-        requireEnabled();
         JtmPermissions.checkPermission(JtmPermissions.TEST_VIEW);
         if (!ASSET.matcher(rest).matches()) {
             throw HttpResponses.notFound();
@@ -93,12 +91,6 @@ public final class Facility3d {
             rsp.setHeader("Cache-Control", "private, max-age=31536000, immutable");
             rsp.setContentLength(bytes.length);
             rsp.getOutputStream().write(bytes);
-        }
-    }
-
-    private static void requireEnabled() {
-        if (!isEnabled()) {
-            throw HttpResponses.notFound();
         }
     }
 
