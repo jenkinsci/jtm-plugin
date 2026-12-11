@@ -10,8 +10,10 @@ import io.jenkins.plugins.jtm.core.service.TestRunService;
 import io.jenkins.plugins.jtm.export.ExportRow;
 import io.jenkins.plugins.jtm.export.JtmExportBrandingStore;
 import io.jenkins.plugins.jtm.export.TestRunExportService;
+import io.jenkins.plugins.jtm.persistence.JtmAttachmentStore;
 import io.jenkins.plugins.jtm.persistence.JtmStore;
 import io.jenkins.plugins.jtm.security.JtmPermissions;
+import jenkins.security.stapler.StaplerAccessibleType;
 import org.apache.commons.lang3.StringUtils;
 import org.kohsuke.stapler.StaplerRequest2;
 import org.kohsuke.stapler.StaplerResponse2;
@@ -19,7 +21,9 @@ import org.kohsuke.stapler.interceptor.RequirePOST;
 import org.kohsuke.stapler.verb.GET;
 import org.kohsuke.stapler.verb.POST;
 
+import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.util.LinkedHashMap;
 import java.util.NoSuchElementException;
 import java.nio.charset.StandardCharsets;
@@ -473,24 +477,66 @@ public final class TestRunDetailAction implements Action {
     /**
      * GET …/runs/{id}/attachment/{testCaseId}/{file} — a screenshot or log of a
      * result, as copied by the JUnit import. Sandboxed: never runs as a page.
+     * Stapler hands over each path segment as one token (no slashes in it);
+     * {@link JtmAttachmentStore#find} accepts plain file names only.
      */
-    @GET
-    public void doAttachment(StaplerRequest2 req, StaplerResponse2 rsp) throws IOException {
+    public Attachments getAttachment() {
         JtmPermissions.checkPermission(JtmPermissions.TEST_VIEW);
-        String[] parts = StringUtils.removeStart(StringUtils.defaultString(req.getRestOfPath()), "/").split("/", -1);
-        java.io.File f = parts.length == 2
-            ? io.jenkins.plugins.jtm.persistence.JtmAttachmentStore.find(currentRun().getId(), parts[0], parts[1]) : null;
-        if (f == null) {
-            rsp.sendError(404, "no such attachment");
-            return;
+        return new Attachments(currentRun().getId());
+    }
+
+    /** {@code …/attachment/}: the results of one run. */
+    @StaplerAccessibleType
+    public static final class Attachments {
+        private final String runId;
+
+        Attachments(String runId) {
+            this.runId = runId;
         }
-        rsp.setStatus(200);
-        rsp.setContentType(io.jenkins.plugins.jtm.persistence.JtmAttachmentStore.contentType(f.getName()));
-        rsp.setHeader("X-Content-Type-Options", "nosniff");
-        rsp.setHeader("Content-Security-Policy", "sandbox; default-src 'none'; img-src 'self'; style-src 'unsafe-inline'");
-        rsp.setHeader("Cache-Control", "private, max-age=86400");
-        rsp.setContentLengthLong(f.length());
-        java.nio.file.Files.copy(f.toPath(), rsp.getOutputStream());
+
+        /** {@code …/attachment/{testCaseId}/}. */
+        public ResultAttachments getDynamic(String testCaseId) {
+            return new ResultAttachments(runId, testCaseId);
+        }
+    }
+
+    /** {@code …/attachment/{testCaseId}/}: the files of one result. */
+    @StaplerAccessibleType
+    public static final class ResultAttachments {
+        private final String runId;
+        private final String testCaseId;
+
+        ResultAttachments(String runId, String testCaseId) {
+            this.runId = runId;
+            this.testCaseId = testCaseId;
+        }
+
+        /** {@code …/attachment/{testCaseId}/{file}}; null (404) when there is no such file. */
+        public StoredAttachment getDynamic(String file) {
+            File f = JtmAttachmentStore.find(runId, testCaseId, file);
+            return f == null ? null : new StoredAttachment(f);
+        }
+    }
+
+    /** One stored file, served by {@link #doIndex}. */
+    @StaplerAccessibleType
+    public static final class StoredAttachment {
+        private final File file;
+
+        StoredAttachment(File file) {
+            this.file = file;
+        }
+
+        @GET
+        public void doIndex(StaplerRequest2 req, StaplerResponse2 rsp) throws IOException {
+            rsp.setStatus(200);
+            rsp.setContentType(JtmAttachmentStore.contentType(file.getName()));
+            rsp.setHeader("X-Content-Type-Options", "nosniff");
+            rsp.setHeader("Content-Security-Policy", "sandbox; default-src 'none'; img-src 'self'; style-src 'unsafe-inline'");
+            rsp.setHeader("Cache-Control", "private, max-age=86400");
+            rsp.setContentLengthLong(file.length());
+            Files.copy(file.toPath(), rsp.getOutputStream());
+        }
     }
 
     /** "Details · 2 screenshots · output" for the collapsed details of a failure. */

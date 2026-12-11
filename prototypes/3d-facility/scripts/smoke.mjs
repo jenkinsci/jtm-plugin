@@ -21,7 +21,14 @@ if (shots) mkdirSync(shots, { recursive: true });
 const server = await preview({ preview: { port: 0, strictPort: false, open: false }, logLevel: 'warn' });
 const url = server.resolvedUrls.local[0];
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+// SMOKE_VIEWPORT=960x600: fewer pixels per frame for slow CI hosts (software WebGL)
+const [VW, VH] = (process.env.SMOKE_VIEWPORT ?? '1440x900').split('x').map(Number);
+const [CX, CY] = [Math.round(VW / 2), Math.round(VH / 2)];
+// SMOKE_TIME_FACTOR=4: every wait is that much longer (few fps → slow walking, slow loads)
+const F = Number(process.env.SMOKE_TIME_FACTOR ?? 1) || 1;
+const T = (ms) => ms * F;
+const page = await browser.newPage({ viewport: { width: VW, height: VH } });
+page.setDefaultTimeout(T(30000));
 // Lets a test simulate a real browser refusing pointer lock (e.g. after Esc).
 await page.addInitScript(() => {
   const orig = Element.prototype.requestPointerLock;
@@ -39,13 +46,23 @@ const check = (ok, msg) => {
   console.log(`${ok ? '✓' : '✗'} ${msg}`);
   if (!ok) failures++;
 };
-const shot = async (name) => shots && page.screenshot({ path: join(shots, `${name}.png`) });
+/** Screenshots are for diagnosis only: one that takes too long (slow software WebGL) is
+ *  skipped and logged, it does not fail the smoke test. */
+const snap = async (pg, name) => {
+  if (!shots) return;
+  try {
+    await pg.screenshot({ path: join(shots, `${name}.png`), timeout: T(60000) });
+  } catch (e) {
+    console.log(`  (screenshot ${name} skipped: ${String(e.message).split('\n')[0]})`);
+  }
+};
+const shot = (name) => snap(page, name);
 const info = () =>
   page.evaluate(() => {
     const f = window.__facility;
     return { state: f.state, level: f.level?.title, x: f.player.x, z: f.player.z, area: f.level?.areaAt(f.player.x, f.player.z) };
   });
-const until = async (pred, ms = 20000) => {
+const until = async (pred, ms = T(20000)) => {
   const t0 = Date.now();
   while (Date.now() - t0 < ms) {
     if (await pred(await info())) return true;
@@ -59,7 +76,7 @@ const waitPrompt = (text) =>
   page.waitForFunction((t) => {
     const p = document.querySelector('.hud-prompt');
     return p && !p.hidden && p.textContent.includes(t);
-  }, text, { timeout: 10000 }).then(() => true, () => false);
+  }, text, { timeout: T(10000) }).then(() => true, () => false);
 /** Teleports to the standing spot of a test / console (Level.locate). */
 const goTo = (id) =>
   page.evaluate((id) => {
@@ -77,8 +94,22 @@ const walkUntil = async (pred) => {
 try {
   await page.goto(url);
   await until((i) => i.state === 'menu');
+  // How fast this machine renders (software WebGL): explains timeouts on slow CI hosts
+  const gl = await page.evaluate(async () => {
+    const c = document.createElement('canvas').getContext('webgl2');
+    const ext = c?.getExtension('WEBGL_debug_renderer_info');
+    const renderer = ext ? c.getParameter(ext.UNMASKED_RENDERER_WEBGL) : c ? c.getParameter(c.RENDERER) : 'no WebGL2';
+    let frames = 0;
+    const t0 = performance.now();
+    await new Promise((done) => {
+      const tick = () => (++frames, performance.now() - t0 < 2000 ? requestAnimationFrame(tick) : done());
+      requestAnimationFrame(tick);
+    });
+    return { renderer, fps: Math.round((frames * 1000) / (performance.now() - t0)) };
+  });
+  console.log(`  ${VW}×${VH}, WebGL: ${gl.renderer}, ~${gl.fps} fps, ${(await import('node:os')).availableParallelism()} CPUs`);
   await shot('01-start');
-  await page.mouse.click(720, 450);
+  await page.mouse.click(CX, CY);
   check(await until((i) => i.state === 'playing'), 'enter run archive (pointer lock)');
   check((await info()).level === 'Run Archive', 'starts in the run archive');
   await shot('02-archive');
@@ -146,11 +177,11 @@ try {
   await page.waitForTimeout(300);
   check(await page.locator('.diag').first().isVisible(), 'typing "capture" (contains E) in the filter keeps diagnostics open');
   await page.keyboard.press('Escape');
-  check(await until((i) => i.state === 'playing' || i.state === 'menu', 3000), 'Esc closes diagnostics');
+  check(await until((i) => i.state === 'playing' || i.state === 'menu', T(3000)), 'Esc closes diagnostics');
 
   // UI failure: screenshot present and loaded
-  await page.mouse.click(720, 450);
-  await until((i) => i.state === 'playing', 10000);
+  await page.mouse.click(CX, CY);
+  await until((i) => i.state === 'playing', T(10000));
   await goTo('TC-311');
   check(await waitPrompt('guestCheckout'), 'e2e station prompt shown');
   await page.keyboard.press('KeyE');
@@ -162,7 +193,7 @@ try {
   check(imgOk, 'e2e screenshot loads in diagnostics');
   await shot('08-e2e');
   await page.keyboard.press('KeyE');
-  await until((i) => i.state !== 'diagnostics', 3000);
+  await until((i) => i.state !== 'diagnostics', T(3000));
 
   // Large run: sectors, run index list, list → details → list
   await page.evaluate(() => window.__facility.enterRun('shop-platform-nightly-full-88'));
@@ -174,8 +205,8 @@ try {
   });
   check(located.fails === 22 && located.located === 22, `every failure has a location (${located.located}/${located.fails})`);
   if ((await info()).state !== 'playing') {
-    await page.mouse.click(720, 450);
-    await until((i) => i.state === 'playing', 10000);
+    await page.mouse.click(CX, CY);
+    await until((i) => i.state === 'playing', T(10000));
   }
   await page.waitForTimeout(800);
   await shot('09-large-hub');
@@ -201,8 +232,8 @@ try {
   check(await page.locator('.screen.compact').isVisible(), 'Esc with refused pointer lock shows the compact "click to continue" hint');
   check(await page.locator('.hud').isVisible(), 'HUD stays visible behind the hint');
   await page.evaluate(() => (window.__denyLock = false));
-  await page.mouse.click(720, 450);
-  check(await until((i) => i.state === 'playing', 10000), 'one click continues');
+  await page.mouse.click(CX, CY);
+  check(await until((i) => i.state === 'playing', T(10000)), 'one click continues');
 
   // Walk the whole corridor to the far end and look at a sector
   const sectorPose = await page.evaluate(() => window.__facility.level.locate('sector:Payment'));
@@ -242,7 +273,7 @@ try {
     const p = await page.evaluate((id) => window.__facility.level.locate(id), t0);
     const i = await info();
     return i.state === 'playing' && Math.hypot(i.x - p.x, i.z - p.z) < 0.05;
-  }, 20000), 'N flies to the next open failure');
+  }, T(20000)), 'N flies to the next open failure');
   check(await waitPrompt('Open diagnostics'), 'standing at the failure station after N');
   await page.keyboard.press('KeyE');
   await page.waitForTimeout(400);
@@ -270,7 +301,7 @@ try {
   // Details close, the camera flies to the next station, details open again
   check(await page.evaluate((n) => window.__facility.travels > n, travels0), 'N in diagnostics starts the camera fly-over');
   await shot('14b-fly-over');
-  await until((i) => i.state === 'diagnostics', 20000);
+  await until((i) => i.state === 'diagnostics', T(20000));
   await page.waitForTimeout(200);
   const title2 = await page.locator('.diag-title h2').innerText();
   const t1 = await shown();
@@ -281,10 +312,10 @@ try {
   await page.waitForTimeout(200);
   check((await tri(t1)) === 'INVESTIGATED', 'button marks the next failure as investigated');
   await page.keyboard.press('KeyE');
-  await until((i) => i.state !== 'diagnostics', 3000);
+  await until((i) => i.state !== 'diagnostics', T(3000));
   if ((await info()).state !== 'playing') {
-    await page.mouse.click(720, 450);
-    await until((i) => i.state === 'playing', 10000);
+    await page.mouse.click(CX, CY);
+    await until((i) => i.state === 'playing', T(10000));
   }
   check((await page.locator('[data-triage]').first().innerText()).includes('2/22'), 'HUD shows triage 2/22');
   await page.waitForTimeout(300);
@@ -302,19 +333,19 @@ try {
     const p = await page.evaluate((id) => window.__facility.level.locate(id), t2);
     const i = await info();
     return i.state === 'playing' && Math.hypot(i.x - p.x, i.z - p.z) < 0.05;
-  }, 20000), 'Enter on the map goes to the next open failure (skips triaged ones)');
+  }, T(20000)), 'Enter on the map goes to the next open failure (skips triaged ones)');
   await page.keyboard.press('KeyM');
   await page.waitForTimeout(300);
   await page.keyboard.press('Escape');
-  check(await until((i) => i.state === 'playing' || i.state === 'menu', 3000), 'Esc closes the map');
+  check(await until((i) => i.state === 'playing' || i.state === 'menu', T(3000)), 'Esc closes the map');
   if ((await info()).state !== 'playing') {
-    await page.mouse.click(720, 450);
-    await until((i) => i.state === 'playing', 10000);
+    await page.mouse.click(CX, CY);
+    await until((i) => i.state === 'playing', T(10000));
   }
 
   // H: back to the hub
   await page.keyboard.press('KeyH');
-  check(await until((i) => i.state === 'playing' && i.area === 'Central Hub', 20000), 'H returns to the hub');
+  check(await until((i) => i.state === 'playing' && i.area === 'Central Hub', T(20000)), 'H returns to the hub');
 
   // Result list shows triage, "open" filter
   await goTo('run-index');
@@ -335,14 +366,14 @@ try {
   check((await tri(t0)) === 'INVESTIGATED' && (await tri(t1)) === 'INVESTIGATED', 'triage survives a page reload');
 
   // ---------------------------------------------------------- iteration 5: UX review fixes
-  await page.mouse.click(720, 450);
-  await until((i) => i.state === 'playing', 10000);
+  await page.mouse.click(CX, CY);
+  await until((i) => i.state === 'playing', T(10000));
   await page.evaluate((id) => window.__facility.enterRun(id), RUN88);
   check(await until((i) => i.state === 'playing' && i.level?.startsWith('#88 ')), 'back in run #88');
   check(await page.waitForFunction(() => {
     const t = document.querySelector('.hud-toast');
     return t && !t.hidden && t.textContent.includes('distinct errors');
-  }, null, { timeout: 5000 }).then(() => true, () => false), 'entering a run shows the N / M onboarding hint');
+  }, null, { timeout: T(5000) }).then(() => true, () => false), 'entering a run shows the N / M onboarding hint');
 
   // Same error: TC-1008 shares "status code <200> but was <500>" with 4 other failures
   await goTo('TC-1008');
@@ -367,28 +398,28 @@ try {
   // Shift+I: mark investigated and go to the next open failure in one key
   const before = await shown();
   await page.keyboard.press('Shift+KeyI');
-  await until((i) => i.state === 'travel', 2000);
-  await until((i) => i.state === 'diagnostics', 20000);
+  await until((i) => i.state === 'travel', T(2000));
+  await until((i) => i.state === 'diagnostics', T(20000));
   await page.waitForTimeout(200);
   check((await tri(before)) === 'INVESTIGATED' && (await shown()) !== before && (await info()).state === 'diagnostics', 'Shift+I marks investigated and shows the next open failure');
   const nextShown = await shown();
   check(!cluster.includes(nextShown) && (await tri(nextShown)) === 'NOT_INVESTIGATED', 'next failure is an open one (cluster skipped)');
   // Mouse: "next open failure" button (regression: clicks in the triage bar were swallowed)
   await page.click('.diag-next[data-next]');
-  await until((i) => i.state === 'travel', 2000);
+  await until((i) => i.state === 'travel', T(2000));
   await page.keyboard.press('KeyN'); // N during the fly-over skips it
-  check(await until((i) => i.state === 'diagnostics', 4000), 'N during the fly-over skips to the target');
+  check(await until((i) => i.state === 'diagnostics', T(4000)), 'N during the fly-over skips to the target');
   await page.waitForTimeout(200);
   check((await shown()) !== nextShown, 'clicking "next open failure" works');
   await page.keyboard.press('KeyE');
-  await until((i) => i.state !== 'diagnostics', 3000);
+  await until((i) => i.state !== 'diagnostics', T(3000));
 
   // Report
   const report = await page.evaluate(() => window.__facility.report());
   check(report.includes('### 5× 1 expectation failed.') && report.includes(CAUSE) && /22 failures · 14 distinct errors/.test(report), 'triage report groups by error and contains the notes');
   if ((await info()).state !== 'playing') {
-    await page.mouse.click(720, 450);
-    await until((i) => i.state === 'playing', 10000);
+    await page.mouse.click(CX, CY);
+    await until((i) => i.state === 'playing', T(10000));
   }
   await goTo('run-index');
   await waitPrompt('Open run index');
@@ -412,7 +443,7 @@ try {
       .map((r) => [r.testCaseId, { testCaseId: r.testCaseId, status: r.status, triageState: 'NOT_INVESTIGATED', triageNote: null, triageBy: null, triageAt: null }]));
     const posts = [];
     let down = false;
-    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const ctx = await browser.newContext({ viewport: { width: VW, height: VH } });
     const p2 = await ctx.newPage();
     p2.on('pageerror', (e) => pageErrors.push(`[jtm] ${e}`));
     await p2.route('**/jenkins/crumbIssuer/api/json', (r) => r.fulfill({ json: { crumbRequestField: 'Jenkins-Crumb', crumb: 'c1' } }));
@@ -434,7 +465,7 @@ try {
 
     const f = (fn, arg) => p2.evaluate(fn, arg);
     const syncText = () => p2.locator('[data-sync]').textContent().catch(() => '');
-    const waitSync = async (re, ms = 15000) => {
+    const waitSync = async (re, ms = T(15000)) => {
       const t0 = Date.now();
       while (Date.now() - t0 < ms) {
         if (re.test(await syncText())) return true;
@@ -443,11 +474,11 @@ try {
       return false;
     };
     await p2.goto(url + '?jtm=/jenkins/jtm&data=sample'); // fake JTM serves the analysis only
-    await p2.waitForFunction(() => window.__facility?.state === 'menu', null, { timeout: 20000 });
-    await p2.mouse.click(720, 450);
-    await p2.waitForFunction(() => window.__facility.state === 'playing', null, { timeout: 20000 });
+    await p2.waitForFunction(() => window.__facility?.state === 'menu', null, { timeout: T(20000) });
+    await p2.mouse.click(CX, CY);
+    await p2.waitForFunction(() => window.__facility.state === 'playing', null, { timeout: T(20000) });
     await f((id) => window.__facility.enterRun(id), RUN88);
-    await p2.waitForFunction(() => window.__facility.state === 'playing' && window.__facility.level?.title.startsWith('#88 '), null, { timeout: 20000 });
+    await p2.waitForFunction(() => window.__facility.state === 'playing' && window.__facility.level?.title.startsWith('#88 '), null, { timeout: T(20000) });
     check(await waitSync(/synced/), 'JTM: HUD shows the triage is synced');
     check(await f(([r, id]) => window.__facility.triage.comment(r, id) === 'fixed by alice' && window.__facility.triage.get(r, id) === 'INVESTIGATED', [RUN88, alice]),
       'JTM: analysis of another user is shown (state + note)');
@@ -455,7 +486,7 @@ try {
     const markNext = async () => {
       const id = await f(() => window.__facility.next);
       await p2.keyboard.press('KeyN');
-      await p2.waitForFunction(() => window.__facility.state === 'playing', null, { timeout: 20000 }).catch(async (e) => {
+      await p2.waitForFunction(() => window.__facility.state === 'playing', null, { timeout: T(20000) }).catch(async (e) => {
         console.log('  state after N:', JSON.stringify(await f(() => ({ s: window.__facility.state, lock: !!document.pointerLockElement, focus: document.hasFocus() }))));
         throw e;
       });
@@ -466,7 +497,7 @@ try {
         const el = document.querySelector('.hud-prompt');
         return f.state === 'playing' && Math.hypot(f.player.x - p.x, f.player.z - p.z) < 0.05 &&
           el && !el.hidden && el.textContent.includes('Open diagnostics');
-      }, id, { timeout: 20000 });
+      }, id, { timeout: T(20000) });
       await p2.keyboard.press('KeyI');
       await p2.waitForTimeout(150);
       return id;
@@ -479,15 +510,42 @@ try {
     down = true;
     const offline = await markNext();
     check(await waitSync(/offline · 1 pending/), 'JTM: offline change stays pending');
-    if (shots) await p2.screenshot({ path: join(shots, '19-jtm-offline.png') });
+    await snap(p2, '19-jtm-offline');
     down = false;
-    check(await waitSync(/synced/, 20000) && jtm.get(offline).triageState === 'INVESTIGATED', 'JTM: pending change is sent after reconnecting');
+    check(await waitSync(/synced/, T(20000)) && jtm.get(offline).triageState === 'INVESTIGATED', 'JTM: pending change is sent after reconnecting');
 
     Object.assign(jtm.get(offline), { triageState: 'RESOLVED', triageNote: 'dup of SHOP-1', triageBy: 'bob' });
     await f((id) => window.__facility.sync.pull(id), RUN88);
     check(await f(([r, id]) => window.__facility.triage.get(r, id) === 'INVESTIGATED', [RUN88, offline]), 'JTM: change by another user arrives on pull (old RESOLVED → investigated)');
     check((await p2.locator('.hud-toast').textContent()).includes('by bob'), 'JTM: toast names who changed it');
     check(jtm.get(offline).triageNote === 'dup of SHOP-1' && posts.every((x) => x.testCaseId !== alice), 'JTM: remote changes are not echoed back');
+    await ctx.close();
+  }
+
+  // --- Touch-only device (phone): no world, a hint and a way back instead ---------
+  {
+    console.log('— touch-only device');
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+    const p3 = await ctx.newPage();
+    p3.on('pageerror', (e) => pageErrors.push(String(e)));
+    // The way back leads to JTM: answer it here instead of the dev proxy to a Jenkins
+    await p3.route('**/jenkins/jtm/runs/**', (r) => r.fulfill({ contentType: 'text/html', body: '<title>JTM</title>' }));
+    await p3.goto(url + '?jtm=/jenkins/jtm&run=r1');
+    await p3.waitForFunction(() => document.querySelector('.screen [data-title]')?.textContent === 'Not available on this device', null, { timeout: T(20000) })
+      .then(() => check(true, 'touch-only: "Not available on this device" instead of the facility'),
+        () => check(false, 'touch-only: "Not available on this device" instead of the facility'));
+    await p3.waitForTimeout(1500); // the archive would be loaded and shown by now
+    check(await p3.evaluate(() => !window.__facility.level && document.querySelector('.screen [data-title]').textContent === 'Not available on this device'),
+      'touch-only: the facility does not start');
+    check((await p3.locator('.screen [data-primary]').textContent()) === 'Back to the run in JTM' && (await p3.locator('.screen [data-keys]').isHidden()),
+      'touch-only: offers the way back to the run, no key help');
+    await p3.locator('.screen [data-primary]').click();
+    await p3.waitForURL('**/jenkins/jtm/runs/r1/', { timeout: T(10000) }).then(() => check(true, 'touch-only: button leads back to the run in JTM'),
+      () => check(false, `touch-only: button leads back to the run in JTM (at ${p3.url()})`));
+
+    await p3.goto(url + '?data=sample&touch=force');
+    await p3.waitForFunction(() => document.querySelector('.screen [data-title]')?.textContent === 'Test Facility' && !!window.__facility.level, null, { timeout: T(20000) })
+      .then(() => check(true, 'touch-only: ?touch=force starts it anyway'), () => check(false, 'touch-only: ?touch=force starts it anyway'));
     await ctx.close();
   }
 

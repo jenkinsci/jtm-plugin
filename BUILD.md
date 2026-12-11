@@ -16,7 +16,9 @@ mvn clean package -DskipTests
 
 The build also bundles the experimental 3D test facility (`prototypes/3d-facility`,
 via `frontend-maven-plugin`; Node is downloaded into `target/` and cached in
-`~/.m2`). `-Djtm3d.skip=true` leaves it out; `/jtm/3d/` then answers 404.
+`~/.m2`) and runs its unit tests (Vitest) with the Java tests; `-DskipTests` skips both.
+`-Djtm3d.skip=true` leaves it out; `/jtm/3d/` then answers 404. The browser smoke test of
+the facility (`npm run smoke` in `prototypes/3d-facility`) runs as the GitLab job `smoke-3d`.
 
 ## Experimental: 3D Test Facility
 
