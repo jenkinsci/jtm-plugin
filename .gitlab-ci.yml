@@ -1,8 +1,11 @@
 # GitLab CI — Jenkins plugin (HPI) build
 # Maven project at repository root (pom.xml)
 #
-# Pipeline order: build-job → e2e-playwright + e2e-upgrade → deploy-jenkins →
+# Pipeline order: build-job + smoke-3d → e2e-playwright + e2e-upgrade → deploy-jenkins →
 # publish-github-pr (main) → release-github (main, manual).
+#
+# build-job also runs the unit tests of the 3D app (vitest, via Maven). smoke-3d walks
+# through the 3D test facility in headless Chromium (prototypes/3d-facility, npm run smoke).
 #
 # e2e-playwright runs on the runner of the test host (192.168.188.29, tag "jtm-docker",
 # shell executor with Docker; the manual Jenkins runs there too, as container
@@ -89,6 +92,29 @@ e2e-playwright:
     reports:
       junit: e2e/test-results/junit.xml
 
+# 3D test facility in headless Chromium with software WebGL: archive, run, stations,
+# diagnostics, triage, JTM sync and the hint on touch-only devices. Needs no Jenkins and no
+# HPI, so it starts with build-job. Runs in the Playwright container on the test host
+# (scripts/smoke-3d-docker.sh); the image must match the Playwright version in
+# prototypes/3d-facility/package-lock.json.
+smoke-3d:
+  stage: test
+  tags:
+    - jtm-docker
+  needs: []
+  timeout: 45m
+  cache:
+    key: npm-3d-${CI_COMMIT_REF_SLUG}
+    paths:
+      - .npm
+  script:
+    - bash scripts/smoke-3d-docker.sh
+  artifacts:
+    when: always
+    expire_in: 14 days
+    paths:
+      - smoke-3d-shots/
+
 # Upgrade from the last release with existing data. Automatic on main and on the agent's
 # branches (before it merges), a button elsewhere.
 e2e-upgrade:
@@ -158,6 +184,7 @@ publish-github-pr:
   needs:
     - build-job
     - e2e-playwright
+    - smoke-3d
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
   script:

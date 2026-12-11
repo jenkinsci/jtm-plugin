@@ -28,3 +28,7 @@ e2e/node_modules/
 
 # Local Maven repo override (some CI setups)
 .m2/
+
+# GitLab job smoke-3d (npm cache, screenshots)
+/.npm/
+/smoke-3d-shots/
