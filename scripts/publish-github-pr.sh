@@ -127,6 +127,16 @@ fi
 last_synced="$(git log --format=%B -n 500 "$github_main" \
   | sed -n 's/^GitLab-Commit: \([0-9a-f]\{40\}\)$/\1/p' | head -n 1)"
 
+# A pipeline of an older commit (finished late, or retried) after a newer one was
+# already published: GitHub is ahead, and a snapshot would only revert it.
+if [[ -n "$last_synced" && "$last_synced" != "$source_sha" ]] \
+  && git cat-file -e "${last_synced}^{commit}" 2>/dev/null \
+  && git merge-base --is-ancestor "$source_sha" "$last_synced"; then
+  echo "GitHub main already has the newer GitLab commit ${last_synced}," \
+    "which includes ${source_sha}; nothing to publish."
+  exit 0
+fi
+
 if git merge-base --is-ancestor "$github_main" "$source_sha"; then
   list_from="${last_synced:-$github_main}"
 elif [[ -n "$last_synced" ]] \
