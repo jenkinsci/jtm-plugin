@@ -701,7 +701,7 @@ All endpoints live under `https://<your-jenkins>/jtm/api/` and exchange JSON. Au
 | `POST` | `/jtm/api/testcase/{id}/update` | Edit | Update a test case. |
 | `POST` | `/jtm/api/testcase/{id}/delete` | Edit | Delete a test case. |
 | `POST` | `/jtm/api/testcase/{id}/status` | Execute | Set the last status: `{"id": "TC-001", "status": "PASSED", "buildNumber": 42}`. |
-| `POST` | `/jtm/api/testruns/create` | Execute | Create or update (same `id`) a test run (test run JSON, see below). |
+| `POST` | `/jtm/api/testruns` | Execute | Create or update (same `id`) a test run (test run JSON, see below). `/jtm/api/testruns/create` is an alias. |
 | `POST` | `/jtm/api/testruns/{runId}/results/{testCaseId}/attachments` | Execute | Upload a screenshot or log for one result (multipart, field `file`). Adds to the result's files; `?replace=true` removes the earlier ones first. Returns `201` with `name`, `file`, `type` (`image`/`log`), `size`, `url`. |
 | `GET` | `/jtm/api/dashboard/summary` | View | Status counts, pass rate, number of test cases, flaky tests, recent runs. |
 
@@ -725,7 +725,7 @@ curl -u "$AUTH" -H 'Content-Type: application/json' -X POST "$JENKINS/jtm/api/te
 }'
 
 # Create a test run with results
-curl -u "$AUTH" -H 'Content-Type: application/json' -X POST "$JENKINS/jtm/api/testruns/create" -d '{
+curl -u "$AUTH" -H 'Content-Type: application/json' -X POST "$JENKINS/jtm/api/testruns" -d '{
   "n": "Nightly regression #112",
   "jobName": "webshop-nightly", "buildNumber": 112,
   "branch": "main", "release": "2.4.0", "environment": "staging",
@@ -779,9 +779,6 @@ Select *All projects* — runs from `publishJTMResults` have no project.
 
 **The quality gate fails with "No JTM run id found".**
 Call `publishJTMResults` earlier in the same build, set `JTM_RUN_ID`, or pass `runId:` explicitly.
-
-**`POST /jtm/api/testruns` returns 405.**
-Use `/jtm/api/testruns/create` (or add a trailing slash) — the URL without slash is redirected, and the redirect turns the POST into a GET.
 
 **There is no *Open in 3D* button, or `/jtm/3d/` answers 404.**
 The plugin was built without the 3D test facility (`-Djtm3d.skip=true`). Build it without that flag.

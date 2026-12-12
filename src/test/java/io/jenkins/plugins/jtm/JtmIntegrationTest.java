@@ -202,6 +202,32 @@ public class JtmIntegrationTest {
     }
 
     @Test
+    public void api_testrunsWithoutTrailingSlash_createsRun(JenkinsRule j) throws Exception {
+        CrumbIssuer issuer = j.jenkins.getCrumbIssuer();
+        assertThat(issuer).isNotNull();
+        JenkinsRule.WebClient wc = j.createWebClient();
+        wc.getOptions().setThrowExceptionOnFailingStatusCode(false);
+        wc.getOptions().setRedirectEnabled(false);
+
+        String payload = "{"
+            + "\"id\":\"RUN-API-0002\","
+            + "\"name\":\"No Slash API Run\","
+            + "\"jobName\":\"api-job\","
+            + "\"buildNumber\":43,"
+            + "\"results\":[]"
+            + "}";
+
+        WebRequest req = new WebRequest(new URL(j.getURL() + "jtm/api/testruns"), HttpMethod.POST);
+        req.setAdditionalHeader("Content-Type", "application/json");
+        req.setAdditionalHeader(issuer.getCrumbRequestField(), issuer.getCrumb());
+        req.setRequestBody(payload);
+
+        WebResponse rsp = wc.loadWebResponse(req);
+        assertThat(rsp.getStatusCode()).isEqualTo(201);
+        assertThat(store.findRunById("RUN-API-0002")).isPresent();
+    }
+
+    @Test
     public void api_updateStatus_missingRequiredField_returns400(JenkinsRule j) throws Exception {
         CrumbIssuer issuer = j.jenkins.getCrumbIssuer();
         assertThat(issuer).isNotNull();
