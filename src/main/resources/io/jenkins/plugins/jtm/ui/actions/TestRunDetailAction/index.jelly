@@ -24,9 +24,9 @@
           <h1 class="jtm-run-detail-hero__title">${run.name}</h1>
         </div>
         <div class="jtm-run-detail-actions">
-          <j:if test="${it.facility3dEnabled}">
+          <j:if test="${it.facility3dAvailable}">
             <a href="${rootURL}/jtm/runs/${run.id}/3d/" class="jenkins-button jtm-open-3d"
-               title="Walk through this run in the 3D test facility (experimental)">
+               title="Walk through this run in the 3D test facility">
               <l:icon src="symbol-cube-outline plugin-ionicons-api"/>Open in 3D</a>
           </j:if>
           <form method="POST" action="${rootURL}/jtm/runs/${run.id}/export" class="jtm-run-action-form">

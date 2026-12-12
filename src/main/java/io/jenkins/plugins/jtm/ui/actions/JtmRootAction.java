@@ -334,7 +334,7 @@ public final class JtmRootAction implements UnprotectedRootAction {
     }
 
     /**
-     * GET /jtm/3d/… — 3D test facility (experimental, 404 unless switched on).
+     * GET /jtm/3d/… — 3D test facility.
      */
     @GET
     public void do3d(StaplerRequest2 req, StaplerResponse2 rsp) throws IOException {

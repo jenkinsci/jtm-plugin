@@ -57,9 +57,9 @@
               </j:choose>
             </span>
           </div>
-          <j:if test="${it.facility3dEnabled}">
+          <j:if test="${it.facility3dAvailable}">
             <a href="${rootURL}/jtm/3d/" class="jenkins-button jtm-open-3d"
-               tooltip="All runs as gates in the 3D test facility (experimental)">
+               tooltip="All runs as gates in the 3D test facility">
               <l:icon src="symbol-cube-outline plugin-ionicons-api"/>3D archive</a>
           </j:if>
           <a href="${rootURL}/jtm/runs/newrun${it.projectUrlQuery}"

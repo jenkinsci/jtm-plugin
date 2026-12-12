@@ -14,16 +14,15 @@ mvn clean package -DskipTests
 # Output: target/jtm.hpi  (~2 MB)
 ```
 
-The build also bundles the experimental 3D test facility (`prototypes/3d-facility`,
+The build also bundles the 3D test facility (`prototypes/3d-facility`,
 via `frontend-maven-plugin`; Node is downloaded into `target/` and cached in
 `~/.m2`) and runs its unit tests (Vitest) with the Java tests; `-DskipTests` skips both.
-`-Djtm3d.skip=true` leaves it out; `/jtm/3d/` then answers 404. The browser smoke test of
+`-Djtm3d.skip=true` leaves it out; its links are then hidden and `/jtm/3d/` answers 404. The browser smoke test of
 the facility (`npm run smoke` in `prototypes/3d-facility`) runs as the GitLab job `smoke-3d`.
 
-## Experimental: 3D Test Facility
+## 3D Test Facility
 
-Off by default. Switch on in *Manage Jenkins → System → JTM – experimental
-features → 3D test facility*. There is no button; open it by link:
+Always on. Every test run shows *Open in 3D*, the test run list *3D archive*:
 
 - `/jtm/3d/` – run archive
 - `/jtm/runs/<id>/3d/` – straight into one run
