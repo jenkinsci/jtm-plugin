@@ -446,6 +446,14 @@ public final class JtmRootAction implements UnprotectedRootAction {
             rsp.sendRedirect2(req.getContextPath() + "/jtm/testcases/");
             return;
         }
+        String title = trim(req.getParameter("title"));
+        String titleError = title == null ? "title_required"
+            : title.length() > TestCaseService.MAX_TITLE_LENGTH ? "title_too_long" : null;
+        if (titleError != null) {
+            rsp.sendRedirect2(req.getContextPath() + "/jtm/testcases/"
+                + URLEncoder.encode(id, StandardCharsets.UTF_8) + "/edit?error=" + titleError);
+            return;
+        }
         String user = currentUser();
         java.util.List<TestStep> steps = JtmStepFormParser.parseSteps(req);
         java.util.List<String> tags = parseTagsParam(req.getParameter("tags"));
@@ -465,7 +473,7 @@ public final class JtmRootAction implements UnprotectedRootAction {
         }
         TestCaseService.get().updateTestCaseContent(
             id,
-            req.getParameter("title"),
+            title,
             req.getParameter("description"),
             req.getParameter("preconditions"),
             req.getParameter("expectedResult"),
