@@ -306,6 +306,20 @@ public class JtmIntegrationTest {
     }
 
     @Test
+    public void addResult_syncsRunBuildNumberAndFlakyIncrease() {
+        TestCase tc = service.createTestCase("Sync build tc", TestCase.TestCaseType.MANUAL, TestCase.Priority.MEDIUM, "u");
+        TestRun run = runService.createAdHocRun(
+            "Sync build run", "manual", 7, "", "", List.of(tc.getId()), "u", "");
+
+        runService.addResult(run.getId(), new TestCaseResult(tc.getId(), TestCaseResult.TestResultStatus.PASSED, 10L), true);
+        runService.addResult(run.getId(), new TestCaseResult(tc.getId(), TestCaseResult.TestResultStatus.FAILED, 10L), true);
+
+        TestCase synced = service.findById(tc.getId()).orElseThrow();
+        assertThat(synced.getLastBuildNumber()).isEqualTo(7);
+        assertThat(synced.getFlakyScore()).isEqualTo(8);
+    }
+
+    @Test
     public void findById_existing() {
         TestCase tc = service.createTestCase("Find Me", TestCase.TestCaseType.MANUAL, TestCase.Priority.LOW, "user");
         assertThat(service.findById(tc.getId()))

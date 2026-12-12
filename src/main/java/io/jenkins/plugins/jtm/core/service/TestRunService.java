@@ -215,6 +215,9 @@ public final class TestRunService {
 
     // ── Add Results ───────────────────────────────────────────────────────────
 
+    /** Flaky score added when a synced result flips the test case status. */
+    static final int FLAKY_INCREASE = 8;
+
     /**
      * Adds a single result to an active run and optionally syncs the TestCase status.
      */
@@ -232,7 +235,7 @@ public final class TestRunService {
             }
 
             if (updateTestCase) {
-                syncTestCaseStatus(result, 0, 5);
+                syncTestCaseStatus(result, run.getBuildNumber(), FLAKY_INCREASE);
             }
 
             return run;
@@ -255,7 +258,7 @@ public final class TestRunService {
                 }
                 run.addResult(result);
                 if (updateTestCases) {
-                    syncTestCaseStatus(result, buildNumber, 8);
+                    syncTestCaseStatus(result, buildNumber, FLAKY_INCREASE);
                 }
             }
 
