@@ -30,6 +30,9 @@ public final class TestCaseService {
 
     private static final Logger LOG = Logger.getLogger(TestCaseService.class.getName());
 
+    /** Maximum length of a (trimmed) test case title. */
+    public static final int MAX_TITLE_LENGTH = 500;
+
     // ── Singleton ─────────────────────────────────────────────────────────────
     private static final TestCaseService INSTANCE = new TestCaseService();
 
@@ -558,8 +561,9 @@ public final class TestCaseService {
         if (StringUtils.isBlank(title)) {
             throw new IllegalArgumentException("TestCase title must not be blank");
         }
-        if (title.trim().length() > 500) {
-            throw new IllegalArgumentException("TestCase title too long (max 500 chars)");
+        if (title.trim().length() > MAX_TITLE_LENGTH) {
+            throw new IllegalArgumentException(
+                "TestCase title too long (max " + MAX_TITLE_LENGTH + " chars)");
         }
     }
 

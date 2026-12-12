@@ -60,6 +60,10 @@ public final class TestCaseDetailAction implements Action {
         return testCase;
     }
 
+    public int getMaxTitleLength() {
+        return TestCaseService.MAX_TITLE_LENGTH;
+    }
+
     public boolean canEdit() {
         return JtmPermissions.canEditTestCase(testCase);
     }
