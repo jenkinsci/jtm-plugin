@@ -112,6 +112,11 @@ smoke-3d:
   resource_group: jtm-test-host
   needs: []
   timeout: 45m
+  # Software WebGL on the test host is sometimes too slow for a wait, even with the test
+  # host to itself (pipeline 293). One automatic retry; a real failure still fails twice.
+  retry:
+    max: 1
+    when: script_failure
   cache:
     key: npm-3d-${CI_COMMIT_REF_SLUG}
     paths:
