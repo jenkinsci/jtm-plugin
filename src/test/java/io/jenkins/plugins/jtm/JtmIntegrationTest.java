@@ -643,6 +643,20 @@ public class JtmIntegrationTest {
     }
 
     @Test
+    public void pipelineStep_updateTestCase_logsDuration(JenkinsRule j) throws Exception {
+        TestCase tc = service.createTestCase(
+            "Pipeline Duration", TestCase.TestCaseType.AUTOMATED, TestCase.Priority.HIGH, "user");
+
+        WorkflowJob job = j.createProject(WorkflowJob.class, "jtm-update-duration");
+        job.setDefinition(new CpsFlowDefinition(
+            "node { updateTestCase testCaseId: '" + tc.getId() + "', status: 'PASSED', durationMs: 1234 }",
+            true));
+
+        WorkflowRun run = j.assertBuildStatusSuccess(job.scheduleBuild2(0));
+        j.assertLogContains("Duration: 1234ms", run);
+    }
+
+    @Test
     public void pipelineStep_updateTestCase_lowercaseStatus(JenkinsRule j) throws Exception {
         TestCase tc = service.createTestCase(
             "Pipeline Lowercase", TestCase.TestCaseType.AUTOMATED, TestCase.Priority.HIGH, "user");
