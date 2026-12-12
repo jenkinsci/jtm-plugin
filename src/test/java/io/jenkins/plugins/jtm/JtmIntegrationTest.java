@@ -570,6 +570,23 @@ public class JtmIntegrationTest {
     }
 
     @Test
+    public void pipelineStep_publishJTMResults_unknownFields_areIgnored(JenkinsRule j) throws Exception {
+        TestCase tc = service.createTestCase(
+            "Unknown fields", TestCase.TestCaseType.AUTOMATED, TestCase.Priority.HIGH, "user");
+        WorkflowJob job = j.createProject(WorkflowJob.class, "jtm-publish-unknown-fields");
+        String json = "{\"generator\":\"custom\",\"results\":[{\"testCaseId\":\"" + tc.getId()
+            + "\",\"status\":\"PASSED\",\"retries\":2}]}";
+        job.setDefinition(new CpsFlowDefinition(
+            "node { writeFile file: 'results.json', text: '" + json
+                + "'; publishJTMResults resultsFile: 'results.json', failOnParseError: true }", true));
+
+        WorkflowRun run = j.assertBuildStatusSuccess(job.scheduleBuild2(0));
+        j.assertLogContains("Published 1 results", run);
+        assertThat(service.getByIdOrThrow(tc.getId()).getLastStatus())
+            .isEqualTo(TestCase.TestCaseStatus.PASSED);
+    }
+
+    @Test
     public void pipelineStep_publishJTMResults_missingFile_failsWithoutStackTrace(JenkinsRule j) throws Exception {
         WorkflowJob job = j.createProject(WorkflowJob.class, "jtm-publish-missing");
         job.setDefinition(new CpsFlowDefinition(

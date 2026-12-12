@@ -140,6 +140,63 @@ public class JtmResultAttachmentsTest {
         assertThat(r.getSystemOut()).startsWith("… (").hasSizeLessThan(66 * 1024);
     }
 
+    @Test
+    public void replacingOrUnlinkingResult_removesItsFiles(JenkinsRule j) throws Exception {
+        TestCase tc = TestCaseService.get().createTestCase(
+            "Basket", TestCase.TestCaseType.AUTOMATED, TestCase.Priority.HIGH, "user");
+        TestRun run = TestRunService.get().createAdHocRun("Cleanup run", "manual", 1, "", "n", List.of(tc.getId()), "u", "");
+        TestRunService.get().addResult(run.getId(),
+            new TestCaseResult(tc.getId(), TestCaseResult.TestResultStatus.FAILED, 10), false);
+        TestRunService.get().addAttachment(run.getId(), tc.getId(), "first.log",
+            new java.io.ByteArrayInputStream("1".getBytes(StandardCharsets.UTF_8)), false, "u");
+        assertThat(JtmAttachmentStore.find(run.getId(), tc.getId(), "0-first.log")).isFile();
+
+        // a new result without files (e.g. manual status change) replaces the old one
+        TestRunService.get().addResult(run.getId(),
+            new TestCaseResult(tc.getId(), TestCaseResult.TestResultStatus.PASSED, 10), false);
+        assertThat(JtmAttachmentStore.find(run.getId(), tc.getId(), "0-first.log")).isNull();
+
+        TestRunService.get().addAttachment(run.getId(), tc.getId(), "second.log",
+            new java.io.ByteArrayInputStream("2".getBytes(StandardCharsets.UTF_8)), false, "u");
+        assertThat(JtmAttachmentStore.find(run.getId(), tc.getId(), "0-second.log")).isFile();
+        TestRunService.get().removeLinkedTestCase(run.getId(), tc.getId(), "u");
+        assertThat(JtmAttachmentStore.resultDir(run.getId(), tc.getId())).doesNotExist();
+    }
+
+    @Test
+    public void restUpsert_dropsFilesOfResultsLeftOut(JenkinsRule j) throws Exception {
+        TestCase tc = TestCaseService.get().createTestCase(
+            "Wishlist", TestCase.TestCaseType.AUTOMATED, TestCase.Priority.HIGH, "user");
+        TestRun run = TestRunService.get().createAdHocRun("Upsert drop", "manual", 1, "", "n", List.of(tc.getId()), "u", "");
+        TestRunService.get().addAttachment(run.getId(), tc.getId(), "gone.log",
+            new java.io.ByteArrayInputStream("g".getBytes(StandardCharsets.UTF_8)), false, "u");
+
+        JenkinsRule.WebClient wc = j.createWebClient();
+        wc.getOptions().setThrowExceptionOnFailingStatusCode(false);
+        WebRequest req = new WebRequest(new URL(j.getURL() + "jtm/api/testruns/create"), HttpMethod.POST);
+        req.setAdditionalHeader("Content-Type", "application/json");
+        req.setRequestBody("{\"id\":\"" + run.getId() + "\",\"name\":\"Upsert drop\",\"results\":[]}");
+        crumb(j, req);
+        assertThat(wc.getPage(req).getWebResponse().getStatusCode()).isEqualTo(201);
+        assertThat(JtmAttachmentStore.resultDir(run.getId(), tc.getId())).doesNotExist();
+    }
+
+    @Test
+    public void restUpsert_nullResults_isBadRequest(JenkinsRule j) throws Exception {
+        JenkinsRule.WebClient wc = j.createWebClient();
+        wc.getOptions().setThrowExceptionOnFailingStatusCode(false);
+        wc.getOptions().setPrintContentOnFailingStatusCode(false);
+        for (String results : List.of("null", "[null]")) {
+            WebRequest req = new WebRequest(new URL(j.getURL() + "jtm/api/testruns/create"), HttpMethod.POST);
+            req.setAdditionalHeader("Content-Type", "application/json");
+            req.setRequestBody("{\"name\":\"Broken\",\"results\":" + results + "}");
+            crumb(j, req);
+            WebResponse rsp = wc.getPage(req).getWebResponse();
+            assertThat(rsp.getStatusCode()).as(rsp.getContentAsString()).isEqualTo(400);
+            assertThat(rsp.getContentAsString()).contains("results must be a list");
+        }
+    }
+
     private static void crumb(JenkinsRule j, WebRequest req) {
         var issuer = j.jenkins.getCrumbIssuer();
         req.setAdditionalHeader(issuer.getCrumbRequestField(), issuer.getCrumb());

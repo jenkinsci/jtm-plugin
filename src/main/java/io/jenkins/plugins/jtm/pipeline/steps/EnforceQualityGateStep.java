@@ -151,9 +151,10 @@ public final class EnforceQualityGateStep extends Step implements Serializable {
             // Fail build if configured
             if (!result.isPassed() && step.blockOnFailure) {
                 build.setResult(Result.FAILURE);
-                String runUrl = String.valueOf(build.getUrl()) + "jtm/runs/" + runId;
+                // The run detail page lives under the root action, not under the build
+                String runUrl = "jtm/runs/" + runId + "/";
                 String rootUrl = Jenkins.get().getRootUrl();
-                String dashboardUrl = (rootUrl != null) ? rootUrl + runUrl : runUrl;
+                String dashboardUrl = (rootUrl != null) ? rootUrl + runUrl : "/" + runUrl;
                 throw new AbortException(
                     "Quality Gate FAILED: " + result.getSummary() + "\n" +
                     "See JTM dashboard for details: " +

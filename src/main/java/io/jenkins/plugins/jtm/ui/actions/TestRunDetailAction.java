@@ -54,6 +54,9 @@ public final class TestRunDetailAction implements Action {
     @Override public String getDisplayName()   { return currentRun().getName(); }
     @Override public String getUrlName()       { return runId; }
 
+    /** Job URL relative to the Jenkins root, or null when the job does not exist (see {@link JobLinks}). */
+    public String getJobUrl(String jobName) { return JobLinks.url(jobName); }
+
     public TestRun getTestRun() { return currentRun(); }
 
     /** Test case picker for “link result” form (same data as list page). */

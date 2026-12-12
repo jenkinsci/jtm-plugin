@@ -59,6 +59,15 @@ public class JtmDelimitedImportParserTest {
     }
 
     @Test
+    public void headerNamesAreTrimmed() {
+        String csv = "﻿id, title , description\nTC-1, Hello , World";
+        JtmTestCaseImportParser.ImportCaseDto dto = JtmDelimitedImportParser.parseCsv(csv).testCases.get(0);
+        assertThat(dto.id).isEqualTo("TC-1");
+        assertThat(dto.title).isEqualTo("Hello");
+        assertThat(dto.description).isEqualTo("World");
+    }
+
+    @Test
     public void missingTrailingColumns_areNull() {
         String csv = "id,title,description\nTC-1,Only title";
         JtmTestCaseImportParser.ImportCaseDto dto = JtmDelimitedImportParser.parseCsv(csv).testCases.get(0);

@@ -161,9 +161,14 @@ public final class TestRunService {
         JtmPermissions.checkPermission(JtmPermissions.TEST_EXECUTE);
         synchronized (lockForRun(runId)) {
             TestRun run = getByIdOrThrow(runId);
+            boolean hadFiles = run.getResultFor(StringUtils.trim(testCaseId))
+                .map(r -> !r.getAttachments().isEmpty()).orElse(false);
             run.removeLinkedTestCaseId(testCaseId);
             recalculateRunStatus(run);
             store.saveRun(run);
+            if (hadFiles) {
+                JtmAttachmentStore.retainOnly(runId, testCaseId.trim(), List.of());
+            }
         }
         audit(AuditEntry.Action.TEST_RUN_UPDATED, runId, user,
             "Unlinked test case from run: " + testCaseId);
@@ -218,9 +223,13 @@ public final class TestRunService {
         synchronized (lockForRun(runId)) {
             TestRun run = getByIdOrThrow(runId);
 
+            boolean replacesFiles = replacesAttachments(run, result);
             run.addResult(result);
             recalculateRunStatus(run);
             store.saveRun(run);
+            if (replacesFiles) {
+                JtmAttachmentStore.retainOnly(runId, result.getTestCaseId(), result.getAttachments());
+            }
 
             if (updateTestCase) {
                 syncTestCaseStatus(result, 0, 5);
@@ -239,7 +248,11 @@ public final class TestRunService {
         synchronized (lockForRun(runId)) {
             TestRun run = getByIdOrThrow(runId);
 
+            List<String> replacedWithFiles = new ArrayList<>();
             for (TestCaseResult result : results) {
+                if (replacesAttachments(run, result)) {
+                    replacedWithFiles.add(result.getTestCaseId());
+                }
                 run.addResult(result);
                 if (updateTestCases) {
                     syncTestCaseStatus(result, buildNumber, 8);
@@ -248,6 +261,10 @@ public final class TestRunService {
 
             recalculateRunStatus(run);
             store.saveRun(run);
+            for (String testCaseId : replacedWithFiles) {
+                run.getResultFor(testCaseId).ifPresent(kept ->
+                    JtmAttachmentStore.retainOnly(runId, testCaseId, kept.getAttachments()));
+            }
             return run;
         }
     }
@@ -437,6 +454,13 @@ public final class TestRunService {
     }
 
     // ── Private Helpers ───────────────────────────────────────────────────────
+
+    /** Whether writing {@code result} replaces another stored result of the run that has files. */
+    private static boolean replacesAttachments(TestRun run, TestCaseResult result) {
+        return run.getResultFor(result.getTestCaseId())
+            .filter(prev -> prev != result && !prev.getAttachments().isEmpty())
+            .isPresent();
+    }
 
     private void syncTestCaseStatus(TestCaseResult result, int buildNumber, int flakyIncrease) {
         try {

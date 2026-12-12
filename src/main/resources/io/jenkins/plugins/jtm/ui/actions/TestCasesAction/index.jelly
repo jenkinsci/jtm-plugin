@@ -217,7 +217,11 @@
                         <j:if test="${tc.lastBuildNumber != null}">
                           #${tc.lastBuildNumber}
                           <j:if test="${tc.linkedJob != null}">
-                            (<a href="${rootURL}/job/${tc.linkedJob}">${tc.linkedJob}</a>)
+                            <j:set var="jobUrl" value="${it.getJobUrl(tc.linkedJob)}"/>
+                            <j:choose>
+                              <j:when test="${jobUrl != null}">(<a href="${rootURL}/${jobUrl}">${tc.linkedJob}</a>)</j:when>
+                              <j:otherwise>(${tc.linkedJob})</j:otherwise>
+                            </j:choose>
                           </j:if>
                         </j:if>
                       </td>

@@ -344,7 +344,11 @@
                             <a class="jtm-data-table__primary" href="${rootURL}/jtm/runs/${run.id}/">${run.name}</a>
                           </td>
                           <td>
-                            <a href="${rootURL}/job/${run.jobName}" class="jtm-data-table__link">${run.jobName}</a>
+                            <j:set var="jobUrl" value="${it.getJobUrl(run.jobName)}"/>
+                            <j:choose>
+                              <j:when test="${jobUrl != null}"><a href="${rootURL}/${jobUrl}" class="jtm-data-table__link">${run.jobName}</a></j:when>
+                              <j:otherwise>${run.jobName}</j:otherwise>
+                            </j:choose>
                           </td>
                           <td>
                             <div class="jtm-mini-progress" aria-hidden="true">

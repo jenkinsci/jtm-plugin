@@ -284,7 +284,7 @@ public final class JtmImportJUnitRecorder extends Notifier implements SimpleBuil
         if (StringUtils.isNotBlank(resolvedRunId)) {
             return TestRunService.get().getByIdOrThrow(resolvedRunId);
         }
-        String jobName = build.getParent().getName();
+        String jobName = build.getParent().getFullName();
         int buildNum = build.getNumber();
         String branch = "";
         String notes = "Imported from JUnit file: " + resolvedJunitFile;

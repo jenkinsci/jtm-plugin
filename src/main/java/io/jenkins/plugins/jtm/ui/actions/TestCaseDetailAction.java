@@ -51,6 +51,11 @@ public final class TestCaseDetailAction implements Action {
         return testCase.getId();
     }
 
+    /** Job URL relative to the Jenkins root, or null when the job does not exist (see {@link JobLinks}). */
+    public String getJobUrl(String jobName) {
+        return JobLinks.url(jobName);
+    }
+
     public TestCase getTestCase() {
         return testCase;
     }

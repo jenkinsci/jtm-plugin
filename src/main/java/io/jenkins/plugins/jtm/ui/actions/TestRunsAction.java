@@ -37,6 +37,9 @@ public class TestRunsAction implements Action {
     @Override public String getDisplayName()   { return "Test Runs"; }
     @Override public String getUrlName()       { return "runs"; }
 
+    /** Job URL relative to the Jenkins root, or null when the job does not exist (see {@link JobLinks}). */
+    public String getJobUrl(String jobName) { return JobLinks.url(jobName); }
+
     private static final Set<String> RUNS_RESERVED_SEGMENTS = Set.of("newrun", "exportBatch", "deleteBatch", "json");
 
     /** Matches the recent-runs list cap; batch export cannot exceed this many run IDs. */
@@ -61,7 +64,7 @@ public class TestRunsAction implements Action {
      * Always lists all cases (findAll(null)); do not apply the UI project filter here.
      */
     public List<TestCase> getTestCasesForPicker() {
-        JtmPermissions.checkPermission(JtmPermissions.TEST_EDIT);
+        JtmPermissions.checkPermission(JtmPermissions.TEST_EXECUTE);
         return TestCaseService.get().findAll(null);
     }
 
@@ -92,7 +95,7 @@ public class TestRunsAction implements Action {
     }
 
     public List<String> getProjectScopeSelectOptions() {
-        JtmPermissions.checkPermission(JtmPermissions.TEST_EDIT);
+        JtmPermissions.checkPermission(JtmPermissions.TEST_EXECUTE);
         return JtmStore.get().findDistinctProjectScopesIncluding(getProjectScopeSelection());
     }
 
@@ -192,7 +195,7 @@ public class TestRunsAction implements Action {
 
     @GET
     public HttpResponse doNewrun(StaplerRequest2 req, StaplerResponse2 rsp) {
-        JtmPermissions.checkPermission(JtmPermissions.TEST_EDIT);
+        JtmPermissions.checkPermission(JtmPermissions.TEST_EXECUTE);
         return HttpResponses.forwardToView(this, "newrunPage.jelly");
     }
 

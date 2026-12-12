@@ -235,7 +235,12 @@ public final class TestRun implements Serializable {
     public Instant getFinishedAt() { return finishedAt; }
     public void setFinishedAt(Instant finishedAt) { this.finishedAt = finishedAt; }
     public List<TestCaseResult> getResults() { return Collections.unmodifiableList(results); }
-    public void setResults(List<TestCaseResult> results) { this.results = new ArrayList<>(results); }
+    public void setResults(List<TestCaseResult> results) {
+        if (results == null || results.stream().anyMatch(Objects::isNull)) {
+            throw new IllegalArgumentException("results must be a list of results, not null");
+        }
+        this.results = new ArrayList<>(results);
+    }
     public String getNotes() { return notes; }
     public void setNotes(String notes) { this.notes = notes; }
     public Boolean getQualityGatePassed() { return qualityGatePassed; }

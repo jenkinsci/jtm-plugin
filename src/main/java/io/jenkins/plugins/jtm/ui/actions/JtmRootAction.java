@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import hudson.Extension;
+import hudson.Util;
 import hudson.model.UnprotectedRootAction;
 import hudson.util.MultipartFormDataParser;
 import io.jenkins.plugins.jtm.core.domain.*;
@@ -13,6 +14,7 @@ import io.jenkins.plugins.jtm.export.JtmExportBrandingStore;
 import io.jenkins.plugins.jtm.importer.ImportTextEncoding;
 import io.jenkins.plugins.jtm.importer.JtmDelimitedImportParser;
 import io.jenkins.plugins.jtm.importer.JtmTestCaseImportParser;
+import io.jenkins.plugins.jtm.persistence.JtmAttachmentStore;
 import io.jenkins.plugins.jtm.persistence.JtmStore;
 import io.jenkins.plugins.jtm.persistence.RunLocks;
 import io.jenkins.plugins.jtm.postbuild.JUnitXmlImportParser;
@@ -82,6 +84,11 @@ public final class JtmRootAction implements UnprotectedRootAction {
     }
 
     // ── Jelly View Accessors ──────────────────────────────────────────────────
+
+    /** Job URL relative to the Jenkins root, or null when the job does not exist (see {@link JobLinks}). */
+    public String getJobUrl(String jobName) {
+        return JobLinks.url(jobName);
+    }
 
     /** Used by index.jelly to display statistics. */
     public DashboardData getDashboardData() {
@@ -676,10 +683,19 @@ public final class JtmRootAction implements UnprotectedRootAction {
                     r.setSystemOut(WorkspaceAttachments.output(r.getSystemOut()));
                     r.setSystemErr(WorkspaceAttachments.output(r.getSystemErr()));
                 }
-                store.findRunById(id).ifPresent(existing -> mergeApiStepStatusesFromExisting(existing, run));
+                Optional<TestRun> existing = store.findRunById(id);
+                existing.ifPresent(prev -> mergeApiStepStatusesFromExisting(prev, run));
                 store.saveRun(run);
+                // Results left out of the upsert are gone, and so are their files
+                existing.ifPresent(prev -> prev.getResults().stream()
+                    .filter(r -> !r.getAttachments().isEmpty() && run.getResultFor(r.getTestCaseId()).isEmpty())
+                    .forEach(r -> JtmAttachmentStore.retainOnly(id, r.getTestCaseId(), List.of())));
             }
             sendJson(rsp, 201, run);
+        } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+            sendError(rsp, 400, "Invalid run JSON: " + e.getOriginalMessage());
+        } catch (IllegalArgumentException e) {
+            sendError(rsp, 400, e.getMessage());
         } catch (Exception e) {
             sendError(rsp, 500, e.getMessage());
         }
@@ -706,7 +722,8 @@ public final class JtmRootAction implements UnprotectedRootAction {
             body.put("file", a.getFile());
             body.put("type", a.isImage() ? "image" : "log");
             body.put("size", a.getSize());
-            body.put("url", req.getContextPath() + "/jtm/runs/" + runId + "/attachment/" + testCaseId + "/" + a.getFile());
+            body.put("url", req.getContextPath() + "/jtm/runs/" + Util.rawEncode(runId) + "/attachment/"
+                + Util.rawEncode(testCaseId) + "/" + Util.rawEncode(a.getFile()));
             sendJson(rsp, 201, body);
         } catch (NoSuchElementException e) {
             sendError(rsp, 404, e.getMessage());
