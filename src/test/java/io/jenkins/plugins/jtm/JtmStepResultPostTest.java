@@ -1,6 +1,7 @@
 package io.jenkins.plugins.jtm;
 
 import hudson.security.csrf.CrumbIssuer;
+import io.jenkins.plugins.jtm.core.domain.ResultAttachment;
 import io.jenkins.plugins.jtm.core.domain.TestCase;
 import io.jenkins.plugins.jtm.core.domain.TestCaseResult;
 import io.jenkins.plugins.jtm.core.domain.TestRun;
@@ -142,6 +143,96 @@ public class JtmStepResultPostTest {
         assertThat(res.getStepStatuses()).containsExactly(
             TestStep.StepStatus.NOT_RUN,
             TestStep.StepStatus.PASSED);
+    }
+
+    /** A manual status change must keep the imported error details and attachments. */
+    @Test
+    public void addResult_post_keepsImportedErrorDetails(JenkinsRule j) throws Exception {
+        TestCase tc = service.createTestCase(
+            "Imported failure", TestCase.TestCaseType.AUTOMATED, TestCase.Priority.MEDIUM,
+            "", List.of(), List.of(), "u");
+        TestRun run = runService.createAdHocRun(
+            "Run import", "manual", 1, "", "n", List.of(tc.getId()), "u", "");
+        runService.addResult(run.getId(), importedFailure(tc.getId()), false);
+
+        WebResponse wr = post(j, run.getId(), "addResult",
+            new NameValuePair("testCaseId", tc.getId()),
+            new NameValuePair("resultStatus", "FALSE_POSITIVE"));
+        assertThat(wr.getStatusCode()).isLessThan(400);
+
+        TestCaseResult res = store.findRunById(run.getId()).orElseThrow().getResultFor(tc.getId()).orElseThrow();
+        assertThat(res.getStatus()).isEqualTo(TestCaseResult.TestResultStatus.FALSE_POSITIVE);
+        assertImportedDetailsKept(res);
+    }
+
+    @Test
+    public void setStepStatus_post_keepsImportedErrorDetails(JenkinsRule j) throws Exception {
+        TestCase tc = service.createTestCase(
+            "Imported failure with step", TestCase.TestCaseType.MANUAL, TestCase.Priority.MEDIUM,
+            "", List.of(), List.of(new TestStep(0, "Only", "e")), "u");
+        TestRun run = runService.createAdHocRun(
+            "Run import step", "manual", 1, "", "n", List.of(tc.getId()), "u", "");
+        runService.addResult(run.getId(), importedFailure(tc.getId()), false);
+
+        WebResponse wr = post(j, run.getId(), "setStepStatus",
+            new NameValuePair("testCaseId", tc.getId()),
+            new NameValuePair("stepIndex", "0"),
+            new NameValuePair("stepStatus", "PASSED"));
+        assertThat(wr.getStatusCode()).isEqualTo(200);
+
+        TestCaseResult res = store.findRunById(run.getId()).orElseThrow().getResultFor(tc.getId()).orElseThrow();
+        assertThat(res.getStepStatuses()).containsExactly(TestStep.StepStatus.PASSED);
+        assertImportedDetailsKept(res);
+    }
+
+    @Test
+    public void addStepResult_post_keepsImportedErrorDetails(JenkinsRule j) throws Exception {
+        TestCase tc = service.createTestCase(
+            "Imported failure with steps", TestCase.TestCaseType.MANUAL, TestCase.Priority.MEDIUM,
+            "", List.of(), List.of(new TestStep(0, "Only", "e")), "u");
+        TestRun run = runService.createAdHocRun(
+            "Run import steps", "manual", 1, "", "n", List.of(tc.getId()), "u", "");
+        runService.addResult(run.getId(), importedFailure(tc.getId()), false);
+
+        WebResponse wr = post(j, run.getId(), "addStepResult",
+            new NameValuePair("testCaseId", tc.getId()),
+            new NameValuePair("stepStatus", "PASSED"));
+        assertThat(wr.getStatusCode()).isLessThan(400);
+
+        TestCaseResult res = store.findRunById(run.getId()).orElseThrow().getResultFor(tc.getId()).orElseThrow();
+        assertThat(res.getStatus()).isEqualTo(TestCaseResult.TestResultStatus.PASSED);
+        assertImportedDetailsKept(res);
+    }
+
+    private static TestCaseResult importedFailure(String caseId) {
+        TestCaseResult r = new TestCaseResult(caseId, TestCaseResult.TestResultStatus.FAILED, 1234L);
+        r.setErrorMessage("expected:<1> but was:<2>");
+        r.setStackTrace("java.lang.AssertionError at Foo.java:1");
+        r.setSystemOut("out");
+        r.setSystemErr("err");
+        r.setAttachments(List.of(new ResultAttachment("shot.png", "abc/shot.png", ResultAttachment.Kind.IMAGE, 10L)));
+        return r;
+    }
+
+    private static void assertImportedDetailsKept(TestCaseResult res) {
+        assertThat(res.getDurationMs()).isEqualTo(1234L);
+        assertThat(res.getErrorMessage()).isEqualTo("expected:<1> but was:<2>");
+        assertThat(res.getStackTrace()).isEqualTo("java.lang.AssertionError at Foo.java:1");
+        assertThat(res.getSystemOut()).isEqualTo("out");
+        assertThat(res.getSystemErr()).isEqualTo("err");
+        assertThat(res.getAttachments()).extracting(ResultAttachment::getName).containsExactly("shot.png");
+    }
+
+    private static WebResponse post(JenkinsRule j, String runId, String action, NameValuePair... params)
+            throws Exception {
+        CrumbIssuer issuer = j.jenkins.getCrumbIssuer();
+        WebRequest req = new WebRequest(new URL(j.getURL() + "jtm/runs/" + runId + "/" + action), HttpMethod.POST);
+        req.setEncodingType(FormEncodingType.URL_ENCODED);
+        List<NameValuePair> pairs = new ArrayList<>();
+        pairs.add(new NameValuePair(issuer.getCrumbRequestField(), issuer.getCrumb()));
+        pairs.addAll(List.of(params));
+        req.setRequestParameters(pairs);
+        return j.createWebClient().loadWebResponse(req);
     }
 
     @Test

@@ -253,6 +253,7 @@ public final class TestRunDetailAction implements Action {
             result.setExecutedBy(runDetailCurrentUser());
             Optional<TestCaseResult> prev = latestRun.getResultFor(caseId);
             if (prev.isPresent()) {
+                result.copyExecutionDetailsFrom(prev.get());
                 result.setStepStatuses(new ArrayList<>(prev.get().getStepStatuses()));
                 result.setStepComments(new ArrayList<>(prev.get().getStepComments()));
             }
@@ -648,7 +649,10 @@ public final class TestRunDetailAction implements Action {
         result.setStepStatuses(stepStatuses);
         Optional<TestCaseResult> prev = latestRun.getResultFor(caseId);
         result.setStepComments(mergeStepCommentsFromRequest(req, stepStatuses.size(), prev));
-        prev.ifPresent(p -> result.setComment(p.getComment()));
+        prev.ifPresent(p -> {
+            result.copyExecutionDetailsFrom(p);
+            result.setComment(p.getComment());
+        });
         // When steps are set in a run, the step assignment should jump to the current user.
         result.setAssignedTo(runDetailCurrentUser());
         TestRunService.get().addResult(runId, result, true);
@@ -721,7 +725,10 @@ public final class TestRunDetailAction implements Action {
         result.setExecutedBy(runDetailCurrentUser());
         result.setStepStatuses(statuses);
         result.setStepComments(comments);
-        prevOpt.ifPresent(p -> result.setComment(p.getComment()));
+        prevOpt.ifPresent(p -> {
+            result.copyExecutionDetailsFrom(p);
+            result.setComment(p.getComment());
+        });
         // When steps are set in a run, the step assignment should jump to the current user.
         result.setAssignedTo(runDetailCurrentUser());
         // Same path as other result updates (persist + optional test-case sync).

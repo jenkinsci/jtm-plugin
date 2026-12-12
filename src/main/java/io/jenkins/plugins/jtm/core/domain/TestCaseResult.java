@@ -247,4 +247,19 @@ public final class TestCaseResult implements Serializable {
         this.triageBy = other.triageBy;
         this.triageAt = other.triageAt;
     }
+
+    /**
+     * Copies the execution details recorded by an import or pipeline (duration,
+     * error message, stack trace, output, attachments) from {@code other}, so a
+     * manual status change does not discard them.
+     */
+    public void copyExecutionDetailsFrom(TestCaseResult other) {
+        this.durationMs = other.durationMs;
+        this.errorMessage = other.errorMessage;
+        this.stackTrace = other.stackTrace;
+        this.systemOut = other.systemOut;
+        this.systemErr = other.systemErr;
+        this.attachmentUrl = other.attachmentUrl;
+        setAttachments(other.attachments);
+    }
 }
