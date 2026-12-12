@@ -11,8 +11,14 @@
 # shell executor with Docker; the manual Jenkins runs there too, as container
 # "jenkins-manual"): every job starts its own throw-away Jenkins container with
 # the freshly built HPI, runs Playwright against it and removes it again
-# (scripts/e2e-docker.sh, image in e2e/docker). Tests may reset JTM data freely; parallel
-# pipelines do not interfere.
+# (scripts/e2e-docker.sh, image in e2e/docker). Tests may reset JTM data freely; their
+# data never collides between pipelines.
+#
+# Resource groups queue the heavy jobs across pipelines: one build-job at a time on the
+# untagged runner (runner01-build), one of smoke-3d, e2e-playwright and e2e-upgrade at a
+# time on the test host (jtm-test-host). When several branches are pushed at once, the
+# jobs wait ("waiting for resource", not counted against the timeout) instead of
+# slowing each other down until they time out and leave stray processes behind.
 #
 # deploy-jenkins installs the tested HPI on the manual test Jenkins (JENKINS_URL), whose
 # data the tests never touch: automatically on ai/issue-* branches, i.e. before the agent
@@ -58,6 +64,7 @@ cache:
 build-job:
   stage: build
   image: maven:3.9.6-eclipse-temurin-17
+  resource_group: runner01-build
   script:
     - mvn --batch-mode --no-transfer-progress clean package
   artifacts:
@@ -77,6 +84,7 @@ e2e-playwright:
   # run there.
   tags:
     - jtm-docker
+  resource_group: jtm-test-host
   needs:
     - build-job
   timeout: 45m
@@ -101,6 +109,7 @@ smoke-3d:
   stage: test
   tags:
     - jtm-docker
+  resource_group: jtm-test-host
   needs: []
   timeout: 45m
   cache:
@@ -121,6 +130,7 @@ e2e-upgrade:
   stage: test
   tags:
     - jtm-docker
+  resource_group: jtm-test-host
   needs:
     - build-job
   timeout: 30m
