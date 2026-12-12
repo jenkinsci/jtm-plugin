@@ -34,8 +34,21 @@
 
     const batchForm = visibleById("jtm-runs-batch-export");
     const delBtn = visibleById("jtm-runs-delete-selected");
+    const exportAction = batchForm ? batchForm.getAttribute("action") : null;
+    const exportMethod = batchForm ? batchForm.getAttribute("method") : null;
+    const restoreExportTarget = () => {
+      if (exportAction !== null) {
+        batchForm.setAttribute("action", exportAction);
+      }
+      if (exportMethod !== null) {
+        batchForm.setAttribute("method", exportMethod);
+      }
+    };
     if (batchForm) {
+      // A page restored from the back-forward cache keeps the delete target; reset it.
+      window.addEventListener("pageshow", restoreExportTarget);
       batchForm.addEventListener("submit", (ev) => {
+        restoreExportTarget();
         let any = false;
         document.querySelectorAll(".jtm-runs-row-check").forEach((cb) => {
           if (cb.checked) {
@@ -73,6 +86,7 @@
         }
         batchForm.submit();
         window.setTimeout(() => {
+          restoreExportTarget();
           if (oldFormat) {
             oldFormat.disabled = oldDisabled;
           }
