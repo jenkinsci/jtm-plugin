@@ -153,15 +153,34 @@ public final class TestSuiteService {
             suite = store.findSuiteById(id)
                 .orElseThrow(() -> new NoSuchElementException("Suite not found: " + id));
 
-            // Remove from parent's children list
-            if (suite.getParentId() != null) {
-                store.findSuiteById(suite.getParentId()).ifPresent(parent -> {
-                    List<String> children = new ArrayList<>(parent.getChildSuiteIds());
-                    children.remove(id);
-                    parent.setChildSuiteIds(children);
-                    store.saveSuite(parent);
+            Optional<TestSuite> parent = suite.getParentId() == null
+                ? Optional.empty()
+                : store.findSuiteById(suite.getParentId());
+            String newParentId = parent.map(TestSuite::getId).orElse(null);
+
+            // Re-attach child suites to the deleted suite's parent (or make them roots),
+            // otherwise they would reference a missing parent and become invisible.
+            List<String> orphans = new ArrayList<>();
+            for (String childId : suite.getChildSuiteIds()) {
+                store.findSuiteById(childId).ifPresent(child -> {
+                    child.setParentId(newParentId);
+                    child.setUpdatedAt(Instant.now());
+                    store.saveSuite(child);
+                    orphans.add(childId);
                 });
             }
+
+            // Replace this suite in the parent's children list by its own children
+            parent.ifPresent(p -> {
+                List<String> children = new ArrayList<>(p.getChildSuiteIds());
+                int index = children.indexOf(id);
+                children.remove(id);
+                orphans.removeAll(children);
+                children.addAll(index >= 0 ? index : children.size(), orphans);
+                p.setChildSuiteIds(children);
+                p.setUpdatedAt(Instant.now());
+                store.saveSuite(p);
+            });
 
             store.deleteSuite(id);
         }

@@ -93,4 +93,38 @@ public class TestSuiteServiceTest {
         assertThat(service.findById(child.getId())).isEmpty();
         assertThat(service.findById(root.getId()).orElseThrow().getChildSuiteIds()).isEmpty();
     }
+
+    @Test
+    public void deleteSuite_reattachesChildrenToParent() {
+        TestSuite root = service.createSuite("Root", null, "qa");
+        TestSuite first = service.createSuite("First", root.getId(), "qa");
+        TestSuite middle = service.createSuite("Middle", root.getId(), "qa");
+        TestSuite last = service.createSuite("Last", root.getId(), "qa");
+        TestSuite childA = service.createSuite("A", middle.getId(), "qa");
+        TestSuite childB = service.createSuite("B", middle.getId(), "qa");
+        service.assignTestCase(childA.getId(), "TC-A", "qa");
+
+        service.deleteSuite(middle.getId(), "qa");
+
+        assertThat(service.findById(root.getId()).orElseThrow().getChildSuiteIds())
+            .containsExactly(first.getId(), childA.getId(), childB.getId(), last.getId());
+        assertThat(service.findById(childA.getId()).orElseThrow().getParentId()).isEqualTo(root.getId());
+        assertThat(service.findById(childB.getId()).orElseThrow().getParentId()).isEqualTo(root.getId());
+        assertThat(service.getSuitePath(childA.getId())).isEqualTo("Root > A");
+        assertThat(service.getAllTestCaseIds(root.getId())).containsExactly("TC-A");
+    }
+
+    @Test
+    public void deleteRootSuite_promotesChildrenToRoots() {
+        TestSuite root = service.createSuite("Root", null, "qa");
+        TestSuite child = service.createSuite("Child", root.getId(), "qa");
+        TestSuite grandChild = service.createSuite("GrandChild", child.getId(), "qa");
+
+        service.deleteSuite(root.getId(), "qa");
+
+        TestSuite reloaded = service.findById(child.getId()).orElseThrow();
+        assertThat(reloaded.isRoot()).isTrue();
+        assertThat(reloaded.getChildSuiteIds()).containsExactly(grandChild.getId());
+        assertThat(service.findRoots()).extracting(TestSuite::getId).contains(child.getId());
+    }
 }
