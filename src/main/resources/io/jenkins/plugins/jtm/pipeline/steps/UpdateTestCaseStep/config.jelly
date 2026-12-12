@@ -9,7 +9,7 @@
   <f:entry title="Comment" field="comment">
     <f:textarea/>
   </f:entry>
-  <f:entry title="Duration (ms)" field="durationMs" description="Optional execution time in milliseconds; -1 means unset.">
+  <f:entry title="Duration (ms)" field="durationMs" description="Optional execution time in milliseconds, written to the build log; -1 means unset.">
     <f:number min="-1" clazz="number-required"/>
   </f:entry>
   <f:entry title="Fail if not found" field="failOnNotFound">

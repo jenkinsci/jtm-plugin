@@ -157,6 +157,11 @@ public final class UpdateTestCaseStep extends Step implements Serializable {
                         logPrefix + "   Comment: " + step.comment);
                 }
 
+                if (step.durationMs >= 0) {
+                    listener.getLogger().println(
+                        logPrefix + "   Duration: " + step.durationMs + "ms");
+                }
+
                 if (updated.isFlaky()) {
                     listener.getLogger().println(
                         logPrefix + " ⚠ Warning: " + step.testCaseId +
