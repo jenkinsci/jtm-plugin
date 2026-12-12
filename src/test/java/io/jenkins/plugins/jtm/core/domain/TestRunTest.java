@@ -169,6 +169,15 @@ public class TestRunTest {
     }
 
     @Test
+    public void setResults_rejectsNullListAndNullEntries() {
+        TestRun r = run();
+        assertThatThrownBy(() -> r.setResults(null)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> r.setResults(Arrays.asList(result("A", TestResultStatus.PASSED), null)))
+            .isInstanceOf(IllegalArgumentException.class);
+        assertThat(r.getResults()).isEmpty();
+    }
+
+    @Test
     public void linkedIds_deduplicateTrimAndIgnoreBlank() {
         TestRun r = run();
         r.setLinkedTestCaseIds(Arrays.asList("A", "B", "A"));

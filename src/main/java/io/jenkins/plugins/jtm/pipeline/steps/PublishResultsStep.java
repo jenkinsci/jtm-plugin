@@ -1,5 +1,6 @@
 package io.jenkins.plugins.jtm.pipeline.steps;
 
+import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.google.common.collect.ImmutableSet;
@@ -144,8 +145,10 @@ public final class PublishResultsStep extends Step implements Serializable {
             }
 
             String json = resultsFilePath.readToString();
+            // Result files are written by external tools; tolerate extra fields.
             ObjectMapper mapper = new ObjectMapper()
-                .registerModule(new JavaTimeModule());
+                .registerModule(new JavaTimeModule())
+                .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
 
             ResultsPayload payload;
             try {
@@ -161,7 +164,7 @@ public final class PublishResultsStep extends Step implements Serializable {
             JtmStore store = JtmStore.get();
             TestRun run = new TestRun(
                 store.generateRunId(),
-                build.getParent().getName(),
+                build.getParent().getFullName(),
                 build.getNumber()
             );
             run.setName(payload.runName != null ? payload.runName : run.getName());

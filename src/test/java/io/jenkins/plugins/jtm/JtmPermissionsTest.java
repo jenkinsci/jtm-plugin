@@ -39,6 +39,7 @@ public class JtmPermissionsTest {
     /** Only Overall/Read, like anonymous users on instances with anonymous read access. */
     private static final String READER = "reader";
     private static final String EDITOR = "editor";
+    private static final String EXECUTOR = "executor";
     private static final String JTM_ADMIN = "jtmadmin";
 
     private TestCase existing;
@@ -55,6 +56,7 @@ public class JtmPermissionsTest {
         j.jenkins.setAuthorizationStrategy(new MockAuthorizationStrategy()
             .grant(Jenkins.READ).everywhere().to(READER)
             .grant(Jenkins.READ, JtmPermissions.TEST_EDIT).everywhere().to(EDITOR)
+            .grant(Jenkins.READ, JtmPermissions.TEST_EXECUTE).everywhere().to(EXECUTOR)
             .grant(Jenkins.READ, JtmPermissions.TEST_ADMIN).everywhere().to(JTM_ADMIN));
     }
 
@@ -180,6 +182,19 @@ public class JtmPermissionsTest {
     public void createForm_deniedWithoutEditPermission(JenkinsRule j) throws Exception {
         assertThat(get(j, NOBODY, "jtm/testcases/newcase")).isEqualTo(403);
         assertThat(get(j, EDITOR, "jtm/testcases/newcase")).isEqualTo(200);
+    }
+
+    @Test
+    public void newRunForm_requiresSamePermissionAsSavingRun(JenkinsRule j) throws Exception {
+        assertThat(get(j, NOBODY, "jtm/runs/newrun")).isEqualTo(403);
+        assertThat(post(j, NOBODY, "jtm/saverun",
+            List.of(new NameValuePair("name", "Denied run")))).isEqualTo(403);
+
+        assertThat(get(j, EXECUTOR, "jtm/runs/newrun")).isEqualTo(200);
+        assertThat(post(j, EXECUTOR, "jtm/saverun",
+            List.of(new NameValuePair("name", "Executor run")))).isEqualTo(200);
+        assertThat(JtmStore.get().findRecentRuns(100))
+            .anyMatch(r -> "Executor run".equals(r.getName()));
     }
 
     @Test

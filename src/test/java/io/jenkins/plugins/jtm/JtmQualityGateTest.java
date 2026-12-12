@@ -153,6 +153,20 @@ public class JtmQualityGateTest {
     }
 
     @Test
+    public void step_failingRun_dashboardLinkPointsToRunPage(JenkinsRule j) throws Exception {
+        TestRun run = saveRun(result(newId(), TestCaseResult.TestResultStatus.FAILED));
+        WorkflowRun b = j.assertBuildStatus(Result.FAILURE,
+            pipeline(j, "gate-link", "enforceQualityGate runId: '" + run.getId() + "', minPassRate: 90")
+                .scheduleBuild2(0));
+
+        String runPath = "jtm/runs/" + run.getId() + "/";
+        j.assertLogContains("See JTM dashboard for details: " + j.getURL() + runPath, b);
+        j.assertLogNotContains("job/gate-link/1/jtm/runs/", b);
+        // the linked page must exist (no 404)
+        j.createWebClient().goTo(runPath);
+    }
+
+    @Test
     public void numbers_useDotIndependentOfDefaultLocale() {
         Locale previous = Locale.getDefault();
         try {

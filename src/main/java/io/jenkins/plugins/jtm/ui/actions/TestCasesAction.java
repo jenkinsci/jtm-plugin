@@ -40,6 +40,9 @@ public final class TestCasesAction implements Action {
     @Override public String getDisplayName()   { return "Test Cases"; }
     @Override public String getUrlName()       { return "testcases"; }
 
+    /** Job URL relative to the Jenkins root, or null when the job does not exist (see {@link JobLinks}). */
+    public String getJobUrl(String jobName) { return JobLinks.url(jobName); }
+
     // ── Data for index.jelly ──────────────────────────────────────────────────
     private transient Set<String> linkedTestCaseIds;
     private transient String linkedScopeProject;

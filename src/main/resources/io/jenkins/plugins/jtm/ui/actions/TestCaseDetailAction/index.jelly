@@ -151,7 +151,11 @@
               </j:if>
               <j:if test="${tc.linkedJob != null and tc.linkedJob != ''}">
                 <dt>Linked job</dt>
-                <dd><a href="${rootURL}/job/${tc.linkedJob}">${tc.linkedJob}</a></dd>
+                <j:set var="jobUrl" value="${it.getJobUrl(tc.linkedJob)}"/>
+                <dd><j:choose>
+                  <j:when test="${jobUrl != null}"><a href="${rootURL}/${jobUrl}">${tc.linkedJob}</a></j:when>
+                  <j:otherwise>${tc.linkedJob}</j:otherwise>
+                </j:choose></dd>
               </j:if>
             </dl>
           </div>

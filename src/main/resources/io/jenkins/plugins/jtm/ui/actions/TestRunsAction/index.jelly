@@ -137,7 +137,11 @@
                       <td><a href="${rootURL}/jtm/runs/${run.id}/" class="jtm-runs-mono">${run.id}</a></td>
                       <td><a href="${rootURL}/jtm/runs/${run.id}/" class="jtm-runs-table__primary">${run.name}</a></td>
                       <td class="jtm-runs-muted jtm-runs-small">${run.projectScope}</td>
-                      <td><a href="${rootURL}/job/${run.jobName}" class="jtm-runs-table__link">${run.jobName}</a></td>
+                      <j:set var="jobUrl" value="${it.getJobUrl(run.jobName)}"/>
+                      <td><j:choose>
+                        <j:when test="${jobUrl != null}"><a href="${rootURL}/${jobUrl}" class="jtm-runs-table__link">${run.jobName}</a></j:when>
+                        <j:otherwise>${run.jobName}</j:otherwise>
+                      </j:choose></td>
                       <td><span class="jtm-runs-build">#${run.buildNumber}</span></td>
                       <td class="jtm-runs-muted">${run.branch}</td>
                       <td>

@@ -34,7 +34,9 @@ public final class JtmDelimitedImportParser {
             return b;
         }
 
-        List<String> header = splitCsvLine(lines[0]);
+        List<String> header = splitCsvLine(lines[0].replace("﻿", "")).stream()
+            .map(String::trim)
+            .collect(Collectors.toList());
         List<JtmTestCaseImportParser.ImportCaseDto> out = new ArrayList<>();
         for (int i = 1; i < lines.length; i++) {
             String line = lines[i];

@@ -67,7 +67,8 @@
           </j:if>
         </div>
         <div class="jtm-run-summary-card__meta">
-          <span class="jtm-run-meta-chip">Job <a href="${rootURL}/job/${run.jobName}">${run.jobName}</a> <strong class="jtm-run-meta-chip__build">#${run.buildNumber}</strong></span>
+          <j:set var="jobUrl" value="${it.getJobUrl(run.jobName)}"/>
+          <span class="jtm-run-meta-chip">Job <j:choose><j:when test="${jobUrl != null}"><a href="${rootURL}/${jobUrl}">${run.jobName}</a></j:when><j:otherwise>${run.jobName}</j:otherwise></j:choose> <strong class="jtm-run-meta-chip__build">#${run.buildNumber}</strong></span>
           <j:if test="${run.branch != null}">
             <span class="jtm-run-meta-chip">Branch <strong>${run.branch}</strong></span>
           </j:if>

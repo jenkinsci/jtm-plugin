@@ -6,7 +6,10 @@ import org.apache.commons.io.FileUtils;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.Collection;
+import java.util.HashSet;
 import java.util.Locale;
+import java.util.Set;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.regex.Pattern;
@@ -86,6 +89,36 @@ public final class JtmAttachmentStore {
     /** Removes the files of one result (before a re-import stores new ones). */
     public static void clearResult(String runId, String testCaseId) {
         delete(resultDir(runId, testCaseId));
+    }
+
+    /**
+     * Removes the stored files of one result that {@code keep} no longer names
+     * (result replaced or removed); the folder goes when nothing is kept.
+     */
+    public static void retainOnly(String runId, String testCaseId, Collection<ResultAttachment> keep) {
+        if (!canStore(runId, testCaseId)) {
+            return;
+        }
+        File dir = resultDir(runId, testCaseId);
+        if (keep == null || keep.isEmpty()) {
+            delete(dir);
+            return;
+        }
+        Set<String> names = new HashSet<>();
+        keep.forEach(a -> names.add(a.getFile()));
+        File[] files = dir.listFiles();
+        if (files == null) {
+            return;
+        }
+        for (File f : files) {
+            if (!names.contains(f.getName())) {
+                try {
+                    FileUtils.forceDelete(f);
+                } catch (IOException e) {
+                    LOG.log(Level.WARNING, "[JTM] could not delete attachment " + f, e);
+                }
+            }
+        }
     }
 
     public static void deleteRun(String runId) {
