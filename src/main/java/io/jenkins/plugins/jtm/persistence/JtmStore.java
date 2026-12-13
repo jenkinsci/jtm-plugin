@@ -92,6 +92,10 @@ public final class JtmStore {
 
     private static final int MAX_PROJECT_SCOPE_LEN = 120;
 
+    /** Newest run first; runs without a start time last. */
+    private static final Comparator<TestRun> NEWEST_FIRST = Comparator.comparing(
+        TestRun::getStartedAt, Comparator.nullsLast(Comparator.reverseOrder()));
+
     private final ObjectMapper objectMapper;
     private volatile ExecutorService writeExecutor;
 
@@ -613,9 +617,7 @@ public final class JtmStore {
             return runIndex.values().stream()
                 .filter(r -> jobFilter == null || jobFilter.isEmpty()
                     || (r.getJobName() != null && r.getJobName().equalsIgnoreCase(jobFilter)))
-                .sorted(Comparator.comparing(
-                    TestRun::getStartedAt,
-                    Comparator.nullsLast(Comparator.naturalOrder())).reversed())
+                .sorted(NEWEST_FIRST)
                 .skip((long) page * pageSize)
                 .limit(pageSize)
                 .map(this::copyRun)
@@ -635,9 +637,7 @@ public final class JtmStore {
         try {
             return runIndex.values().stream()
                 .filter(r -> matchesProject(r, projectScopeFilter))
-                .sorted(Comparator.comparing(
-                    TestRun::getStartedAt,
-                    Comparator.nullsLast(Comparator.naturalOrder())).reversed())
+                .sorted(NEWEST_FIRST)
                 .limit(limit)
                 .map(this::copyRun)
                 .collect(Collectors.toList());
