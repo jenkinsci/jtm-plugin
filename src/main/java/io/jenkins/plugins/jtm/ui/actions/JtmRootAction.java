@@ -631,8 +631,13 @@ public final class JtmRootAction implements UnprotectedRootAction {
         }
     }
 
-    /** POST /jtm/api/testcase/{id}/status */
-    void serveApiUpdateStatus(StaplerRequest2 req, StaplerResponse2 rsp)
+    /**
+     * POST /jtm/api/testcase/{id}/status
+     *
+     * <p>The test case is identified by the path {@code id}; an {@code id} in the body is
+     * optional and must match it. The acting user is always the authenticated user.
+     */
+    void serveApiUpdateStatus(String id, StaplerRequest2 req, StaplerResponse2 rsp)
         throws IOException, ServletException {
         try {
             @SuppressWarnings("unchecked") Map<String, Object> body =
@@ -640,11 +645,11 @@ public final class JtmRootAction implements UnprotectedRootAction {
             if (body == null) {
                 throw new IllegalArgumentException("Request body is required");
             }
-            String id = requireString(body, "id");
+            if (body.containsKey("id") && !id.equals(requireString(body, "id"))) {
+                throw new IllegalArgumentException("id in body does not match id in URL");
+            }
             String statusStr = requireString(body, "status");
-            String user = body.containsKey("updatedBy")
-                ? optionalString(body.get("updatedBy"), "updatedBy")
-                : getApiUser(req);
+            String user = getApiUser(req);
             int buildNumber = parseBuildNumber(body.get("buildNumber"));
 
             TestCase.TestCaseStatus newStatus = TestCase.TestCaseStatus.valueOf(
@@ -827,17 +832,6 @@ public final class JtmRootAction implements UnprotectedRootAction {
             throw new IllegalArgumentException(key + " is required");
         }
         return out;
-    }
-
-    private String optionalString(Object raw, String key) {
-        if (raw == null) {
-            return getApiUser(null);
-        }
-        if (!(raw instanceof String)) {
-            throw new IllegalArgumentException(key + " must be a string");
-        }
-        String out = ((String) raw).trim();
-        return out.isEmpty() ? getApiUser(null) : out;
     }
 
     private void sendJsonSafe(StaplerResponse2 rsp, int status, Object data, String logMessage) {
