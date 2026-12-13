@@ -157,6 +157,23 @@ public class TestRunTest {
     }
 
     @Test
+    public void resultWithoutTestCaseId_doesNotBreakLookupOrUpsert() {
+        TestRun r = run();
+        TestCaseResult withoutId = result("tmp", TestResultStatus.FAILED);
+        withoutId.setTestCaseId(null);
+        r.addResult(withoutId);
+
+        assertThat(r.getResultFor("A")).isEmpty();
+        assertThat(r.getResultFor(null)).isEmpty();
+
+        r.addResult(result("A", TestResultStatus.FAILED));
+        r.addResult(result("A", TestResultStatus.PASSED));
+        assertThat(r.getResults()).hasSize(2).contains(withoutId);
+        assertThat(r.getResultFor("A")).get()
+            .extracting(TestCaseResult::getStatus).isEqualTo(TestResultStatus.PASSED);
+    }
+
+    @Test
     public void results_areUnmodifiableAndSetterCopies() {
         TestRun r = run();
         List<TestCaseResult> src = new java.util.ArrayList<>();
