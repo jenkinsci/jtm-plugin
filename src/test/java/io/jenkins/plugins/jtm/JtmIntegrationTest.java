@@ -251,6 +251,56 @@ public class JtmIntegrationTest {
     }
 
     @Test
+    public void api_updateStatus_usesPathIdAndIgnoresClientUpdatedBy(JenkinsRule j) throws Exception {
+        TestCase target = service.createTestCase("Status Target", TestCase.TestCaseType.AUTOMATED, TestCase.Priority.MEDIUM, "u");
+        TestCase other = service.createTestCase("Status Other", TestCase.TestCaseType.AUTOMATED, TestCase.Priority.MEDIUM, "u");
+        CrumbIssuer issuer = j.jenkins.getCrumbIssuer();
+        assertThat(issuer).isNotNull();
+        JenkinsRule.WebClient wc = j.createWebClient();
+        wc.getOptions().setThrowExceptionOnFailingStatusCode(false);
+
+        String payload = "{\"status\":\"PASSED\",\"buildNumber\":7,\"updatedBy\":\"mallory\"}";
+        WebRequest req = new WebRequest(
+            new URL(j.getURL() + "jtm/api/testcase/" + target.getId() + "/status"), HttpMethod.POST);
+        req.setAdditionalHeader("Content-Type", "application/json");
+        req.setAdditionalHeader(issuer.getCrumbRequestField(), issuer.getCrumb());
+        req.setRequestBody(payload);
+
+        WebResponse rsp = wc.loadWebResponse(req);
+        assertThat(rsp.getStatusCode()).isEqualTo(200);
+        TestCase updated = service.findById(target.getId()).orElseThrow();
+        assertThat(updated.getLastStatus()).isEqualTo(TestCase.TestCaseStatus.PASSED);
+        assertThat(updated.getUpdatedBy()).isNotEqualTo("mallory");
+        assertThat(updated.getLastRunBy()).isNotEqualTo("mallory");
+        assertThat(service.findById(other.getId()).orElseThrow().getLastStatus())
+            .isEqualTo(other.getLastStatus());
+    }
+
+    @Test
+    public void api_updateStatus_bodyIdMismatch_returns400(JenkinsRule j) throws Exception {
+        TestCase target = service.createTestCase("Mismatch Target", TestCase.TestCaseType.AUTOMATED, TestCase.Priority.MEDIUM, "u");
+        TestCase other = service.createTestCase("Mismatch Other", TestCase.TestCaseType.AUTOMATED, TestCase.Priority.MEDIUM, "u");
+        CrumbIssuer issuer = j.jenkins.getCrumbIssuer();
+        assertThat(issuer).isNotNull();
+        JenkinsRule.WebClient wc = j.createWebClient();
+        wc.getOptions().setThrowExceptionOnFailingStatusCode(false);
+
+        String payload = "{\"id\":\"" + other.getId() + "\",\"status\":\"FAILED\"}";
+        WebRequest req = new WebRequest(
+            new URL(j.getURL() + "jtm/api/testcase/" + target.getId() + "/status"), HttpMethod.POST);
+        req.setAdditionalHeader("Content-Type", "application/json");
+        req.setAdditionalHeader(issuer.getCrumbRequestField(), issuer.getCrumb());
+        req.setRequestBody(payload);
+
+        WebResponse rsp = wc.loadWebResponse(req);
+        assertThat(rsp.getStatusCode()).isEqualTo(400);
+        assertThat(service.findById(other.getId()).orElseThrow().getLastStatus())
+            .isEqualTo(other.getLastStatus());
+        assertThat(service.findById(target.getId()).orElseThrow().getLastStatus())
+            .isEqualTo(target.getLastStatus());
+    }
+
+    @Test
     public void ui_testCasesFilter_type_manual_onlyShowsManual(JenkinsRule j) throws Exception {
         service.createTestCase("Manual Only Case", TestCase.TestCaseType.MANUAL, TestCase.Priority.MEDIUM, "u");
         service.createTestCase("Automated Should Be Hidden", TestCase.TestCaseType.AUTOMATED, TestCase.Priority.MEDIUM, "u");

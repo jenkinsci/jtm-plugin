@@ -700,7 +700,7 @@ All endpoints live under `https://<your-jenkins>/jtm/api/` and exchange JSON. Au
 | `POST` | `/jtm/api/testcases/create` | Edit | Create a test case (test case JSON, see below). Returns `201`. |
 | `POST` | `/jtm/api/testcase/{id}/update` | Edit | Update a test case. |
 | `POST` | `/jtm/api/testcase/{id}/delete` | Edit | Delete a test case. |
-| `POST` | `/jtm/api/testcase/{id}/status` | Execute | Set the last status: `{"id": "TC-001", "status": "PASSED", "buildNumber": 42}`. |
+| `POST` | `/jtm/api/testcase/{id}/status` | Execute | Set the last status of the test case `{id}`: `{"status": "PASSED", "buildNumber": 42}`. An `id` in the body is optional and must match the URL; the change is always recorded for the authenticated user. |
 | `POST` | `/jtm/api/testruns` | Execute | Create or update (same `id`) a test run (test run JSON, see below). `/jtm/api/testruns/create` is an alias. |
 | `POST` | `/jtm/api/testruns/{runId}/results/{testCaseId}/attachments` | Execute | Upload a screenshot or log for one result (multipart, field `file`). Adds to the result's files; `?replace=true` removes the earlier ones first. Returns `201` with `name`, `file`, `type` (`image`/`log`), `size`, `url`. |
 | `GET` | `/jtm/api/dashboard/summary` | View | Status counts, pass rate, number of test cases, flaky tests, recent runs. |

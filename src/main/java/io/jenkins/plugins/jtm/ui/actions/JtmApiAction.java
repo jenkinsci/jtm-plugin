@@ -345,19 +345,21 @@ public final class JtmApiAction implements Action {
         @RequirePOST
         public void doStatus(StaplerRequest2 req, StaplerResponse2 rsp) throws IOException, ServletException {
             JtmPermissions.checkPermission(JtmPermissions.TEST_EXECUTE);
-            root.serveApiUpdateStatus(req, rsp);
+            root.serveApiUpdateStatus(id, req, rsp);
         }
 
         public JtmApiTestcaseStatus getStatus() {
-            return new JtmApiTestcaseStatus(root);
+            return new JtmApiTestcaseStatus(root, id);
         }
     }
 
     static final class JtmApiTestcaseStatus implements Action {
         private final JtmRootAction root;
+        private final String id;
 
-        JtmApiTestcaseStatus(JtmRootAction root) {
+        JtmApiTestcaseStatus(JtmRootAction root, String id) {
             this.root = root;
+            this.id = id;
         }
 
         @Override
@@ -378,7 +380,7 @@ public final class JtmApiAction implements Action {
         @RequirePOST
         public void doIndex(StaplerRequest2 req, StaplerResponse2 rsp) throws IOException, ServletException {
             JtmPermissions.checkPermission(JtmPermissions.TEST_EXECUTE);
-            root.serveApiUpdateStatus(req, rsp);
+            root.serveApiUpdateStatus(id, req, rsp);
         }
     }
 }
