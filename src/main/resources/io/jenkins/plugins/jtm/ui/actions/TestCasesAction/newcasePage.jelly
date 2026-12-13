@@ -57,6 +57,10 @@
             <f:textarea name="description" rows="4" placeholder="Optional: describe what this test case verifies…"/>
           </f:entry>
 
+          <f:entry title="Preconditions">
+            <f:textarea name="preconditions" rows="3" placeholder="Optional: what must be true before running this test case…"/>
+          </f:entry>
+
           <f:entry title="Tags">
             <f:textbox name="tags" placeholder="e.g. login, auth, smoke (comma-separated)"/>
           </f:entry>

@@ -76,6 +76,18 @@ public final class TestCaseService {
                                    TestCase.Priority priority,
                                    String description, List<String> tags, List<TestStep> rawSteps,
                                    String createdByUser, String projectScope) {
+        return createTestCase(title, type, priority, description, "", tags, rawSteps,
+            createdByUser, projectScope);
+    }
+
+    /**
+     * Creates a new test case including description, preconditions, tags, and steps.
+     */
+    public TestCase createTestCase(String title, TestCase.TestCaseType type,
+                                   TestCase.Priority priority,
+                                   String description, String preconditions,
+                                   List<String> tags, List<TestStep> rawSteps,
+                                   String createdByUser, String projectScope) {
         JtmPermissions.checkPermission(JtmPermissions.TEST_EDIT);
         validateTitle(title);
 
@@ -87,6 +99,7 @@ public final class TestCaseService {
             .id(id)
             .title(title.trim())
             .description(StringUtils.defaultString(description))
+            .preconditions(StringUtils.defaultString(preconditions))
             .type(type != null ? type : TestCase.TestCaseType.MANUAL)
             .priority(priority != null ? priority : TestCase.Priority.MEDIUM)
             .risk(TestCase.Risk.MEDIUM)

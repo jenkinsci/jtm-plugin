@@ -156,6 +156,7 @@ public final class TestCasesAction implements Action {
         String typeStr     = req.getParameter("type");
         String priorityStr = req.getParameter("priority");
         String description = trimToNull(req.getParameter("description"));
+        String preconditions = StringUtils.trimToEmpty(req.getParameter("preconditions"));
         String tagsRaw     = req.getParameter("tags");
         String projectScope  = StringUtils.trimToEmpty(req.getParameter("projectScope"));
         String user        = currentUser();
@@ -173,7 +174,8 @@ public final class TestCasesAction implements Action {
 
         String descForStore = description != null ? description : "";
         TestCase created = TestCaseService.get().createTestCase(
-            title, type, priority, descForStore, parseTags(tagsRaw), rawSteps, user, projectScope);
+            title, type, priority, descForStore, preconditions, parseTags(tagsRaw), rawSteps, user,
+            projectScope);
 
         rsp.sendRedirect2(req.getContextPath() + "/jtm/testcases/" + created.getId() + "/");
     }
