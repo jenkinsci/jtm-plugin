@@ -9,9 +9,11 @@ import io.jenkins.plugins.jtm.core.domain.TestCase;
 import io.jenkins.plugins.jtm.core.domain.TestCaseResult;
 import io.jenkins.plugins.jtm.core.domain.TestRun;
 import io.jenkins.plugins.jtm.core.domain.TestStep;
+import io.jenkins.plugins.jtm.core.domain.TestSuite;
 import io.jenkins.plugins.jtm.core.service.QualityGateService;
 import io.jenkins.plugins.jtm.core.service.TestCaseService;
 import io.jenkins.plugins.jtm.core.service.TestRunService;
+import io.jenkins.plugins.jtm.core.service.TestSuiteService;
 import io.jenkins.plugins.jtm.persistence.JtmStore;
 import org.jenkinsci.plugins.workflow.cps.CpsFlowDefinition;
 import org.jenkinsci.plugins.workflow.job.WorkflowJob;
@@ -392,17 +394,32 @@ public class JtmIntegrationTest {
 
     @Test
     public void findPaginated_suiteFilter() {
+        TestSuite suite = TestSuiteService.get().createSuite("Parent", null, "u");
         TestCase inSuite = service.createTestCase("In Suite", TestCase.TestCaseType.AUTOMATED, TestCase.Priority.HIGH, "u");
         service.updateTestCase(inSuite.getId(),
-            inSuite.toBuilder().parentSuiteId("SUITE-0001").build(), "u");
+            inSuite.toBuilder().parentSuiteId(suite.getId()).build(), "u");
         service.createTestCase("No Suite", TestCase.TestCaseType.AUTOMATED, TestCase.Priority.HIGH, "u");
 
         TestCaseService.PagedResult<TestCase> result =
-            service.findPaginated(0, 50, null, null, "SUITE-0001", null);
+            service.findPaginated(0, 50, null, null, suite.getId(), null);
 
         assertThat(result.getTotalCount()).isEqualTo(1);
         assertThat(result.getItems()).hasSize(1);
-        assertThat(result.getItems().get(0).getParentSuiteId()).isEqualTo("SUITE-0001");
+        assertThat(result.getItems().get(0).getParentSuiteId()).isEqualTo(suite.getId());
+    }
+
+    @Test
+    public void findPaginated_suiteFilter_includesAssignedTestCases() {
+        TestSuite suite = TestSuiteService.get().createSuite("Assigned", null, "u");
+        TestCase assigned = service.createTestCase("Assigned", TestCase.TestCaseType.AUTOMATED, TestCase.Priority.HIGH, "u");
+        service.createTestCase("Unassigned", TestCase.TestCaseType.AUTOMATED, TestCase.Priority.HIGH, "u");
+        TestSuiteService.get().assignTestCase(suite.getId(), assigned.getId(), "u");
+
+        TestCaseService.PagedResult<TestCase> result =
+            service.findPaginated(0, 50, null, null, suite.getId(), null);
+
+        assertThat(result.getTotalCount()).isEqualTo(1);
+        assertThat(result.getItems()).extracting(TestCase::getId).containsExactly(assigned.getId());
     }
 
     @Test

@@ -436,10 +436,11 @@ public final class JtmStore {
     public List<TestCase> findTestCasesPaginated(int page, int pageSize,
                                                    String statusFilter, String typeFilter,
                                                    String suiteId, String query) {
+        Set<String> suiteMembers = suiteMemberIds(suiteId);
         testCaseLock.readLock().lock();
         try {
             return testCaseIndex.values().stream()
-                .filter(tc -> matchesTestCaseFilters(tc, statusFilter, typeFilter, suiteId, query))
+                .filter(tc -> matchesTestCaseFilters(tc, statusFilter, typeFilter, suiteId, suiteMembers, query))
                 .sorted(Comparator.comparing(TestCase::getId))
                 .skip((long) page * pageSize)
                 .limit(pageSize)
@@ -450,18 +451,29 @@ public final class JtmStore {
     }
 
     public long countTestCases(String statusFilter, String typeFilter, String suiteId, String query) {
+        Set<String> suiteMembers = suiteMemberIds(suiteId);
         testCaseLock.readLock().lock();
         try {
             return testCaseIndex.values().stream()
-                .filter(tc -> matchesTestCaseFilters(tc, statusFilter, typeFilter, suiteId, query))
+                .filter(tc -> matchesTestCaseFilters(tc, statusFilter, typeFilter, suiteId, suiteMembers, query))
                 .count();
         } finally {
             testCaseLock.readLock().unlock();
         }
     }
 
+    /** IDs of the test cases explicitly assigned to the given suite (via {@code testCaseIds}). */
+    private Set<String> suiteMemberIds(String suiteId) {
+        if (suiteId == null || suiteId.isEmpty()) {
+            return Collections.emptySet();
+        }
+        return findSuiteById(suiteId)
+            .map(s -> (Set<String>) new HashSet<>(s.getTestCaseIds()))
+            .orElse(Collections.emptySet());
+    }
+
     private static boolean matchesTestCaseFilters(TestCase tc, String statusFilter, String typeFilter,
-                                                  String suiteId, String query) {
+                                                  String suiteId, Set<String> suiteMembers, String query) {
         if (statusFilter != null && !statusFilter.isEmpty()
             && !tc.getLastStatus().name().equalsIgnoreCase(statusFilter)) {
             return false;
@@ -471,7 +483,7 @@ public final class JtmStore {
             return false;
         }
         if (suiteId != null && !suiteId.isEmpty()) {
-            if (!Objects.equals(tc.getParentSuiteId(), suiteId)) {
+            if (!Objects.equals(tc.getParentSuiteId(), suiteId) && !suiteMembers.contains(tc.getId())) {
                 return false;
             }
         }
