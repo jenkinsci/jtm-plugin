@@ -2,6 +2,7 @@ package io.jenkins.plugins.jtm.ui.actions;
 
 import hudson.model.Action;
 import io.jenkins.plugins.jtm.security.JtmPermissions;
+import org.kohsuke.stapler.HttpResponses;
 import org.kohsuke.stapler.StaplerRequest2;
 import org.kohsuke.stapler.StaplerResponse2;
 import org.kohsuke.stapler.interceptor.RequirePOST;
@@ -44,7 +45,20 @@ public final class JtmApiAction implements Action {
             case "testcases":
                 return new JtmApiTestcasesAction(root);
             case "testruns":
-                return new JtmApiTestrunsAction(root);
+                JtmApiTestrunsAction testruns = new JtmApiTestrunsAction(root);
+                if ("POST".equals(req.getMethod()) && req.getRestOfPath().isEmpty()) {
+                    // Without a trailing slash Stapler would redirect to ".../testruns/" and the
+                    // client would follow with a GET (405). Handle POST /jtm/api/testruns directly;
+                    // a thrown HttpResponse is rendered as-is, without the slash redirect.
+                    throw new HttpResponses.HttpResponseException() {
+                        @Override
+                        public void generateResponse(StaplerRequest2 rq, StaplerResponse2 rs, Object node)
+                                throws IOException, ServletException {
+                            testruns.doIndex(rq, rs);
+                        }
+                    };
+                }
+                return testruns;
             case "dashboard":
                 return new JtmApiDashboardAction(root);
             case "testcase":
