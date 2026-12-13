@@ -29,7 +29,7 @@
         .jtm-hint-below { font-size: 12px; color: var(--text-color-secondary); margin: 10px 0 0 0; }
         .jtm-muted-small { font-size: 12px; color: var(--text-color-secondary); margin: 0; }
         .jtm-steps-table { margin-top: 4px; }
-        .jtm-detail-meta   { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+        .jtm-detail-meta   { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
         .jtm-id-badge {
           display: inline-block;
           background: var(--panel-header-bg-dark); border: 1px solid var(--medium-grey);
