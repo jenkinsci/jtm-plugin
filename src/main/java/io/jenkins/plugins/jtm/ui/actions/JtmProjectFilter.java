@@ -9,6 +9,7 @@ import java.io.IOException;
 import java.io.UnsupportedEncodingException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.util.Objects;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -71,9 +72,15 @@ public final class JtmProjectFilter {
         }
         try {
             JtmUserPreferredProjectProperty prop = u.getProperty(JtmUserPreferredProjectProperty.class);
+            String stored = prop == null ? null : prop.getPreferredProjectScope();
+            if (Objects.equals(stored, StringUtils.trimToNull(trimmedOrNull))) {
+                // unchanged: current() runs many times per page, so avoid rewriting config.xml
+                return;
+            }
             if (prop == null) {
-                prop = new JtmUserPreferredProjectProperty();
-                u.addProperty(prop);
+                // addProperty persists the user
+                u.addProperty(new JtmUserPreferredProjectProperty(trimmedOrNull));
+                return;
             }
             prop.setPreferredProjectScope(trimmedOrNull);
             u.save();

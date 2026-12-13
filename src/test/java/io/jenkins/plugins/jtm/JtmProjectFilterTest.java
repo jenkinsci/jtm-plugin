@@ -1,6 +1,10 @@
 package io.jenkins.plugins.jtm;
 
+import hudson.ExtensionList;
+import hudson.XmlFile;
+import hudson.model.Saveable;
 import hudson.model.User;
+import hudson.model.listeners.SaveableListener;
 import hudson.security.ACL;
 import hudson.security.ACLContext;
 import io.jenkins.plugins.jtm.security.JtmPermissions;
@@ -12,6 +16,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.jvnet.hudson.test.JenkinsRule;
 import org.jvnet.hudson.test.MockAuthorizationStrategy;
+
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -43,6 +49,38 @@ public class JtmProjectFilterTest {
             // no parameter: the saved preference stays in effect
             wc.goTo("jtm/testcases/");
             assertThat(preference()).isEqualTo("Demo");
+        }
+    }
+
+    @Test
+    public void unchangedProjectParam_doesNotRewriteUserConfig(JenkinsRule j) throws Exception {
+        AtomicInteger userSaves = new AtomicInteger();
+        SaveableListener listener = new SaveableListener() {
+            @Override
+            public void onChange(Saveable o, XmlFile file) {
+                if (o instanceof User && USER.equals(((User) o).getId())) {
+                    userSaves.incrementAndGet();
+                }
+            }
+        };
+        try (JenkinsRule.WebClient wc = login(j)) {
+            ExtensionList.lookup(SaveableListener.class).add(listener);
+            try {
+                wc.goTo("jtm/testcases/?project=Demo");
+                assertThat(preference()).isEqualTo("Demo");
+                assertThat(userSaves.get()).isLessThanOrEqualTo(1);
+
+                userSaves.set(0);
+                wc.goTo("jtm/testcases/?project=Demo");
+                wc.goTo("jtm/runs/?project=Demo");
+                assertThat(userSaves.get()).isZero();
+
+                wc.goTo("jtm/testcases/?project=Other");
+                assertThat(preference()).isEqualTo("Other");
+                assertThat(userSaves.get()).isEqualTo(1);
+            } finally {
+                ExtensionList.lookup(SaveableListener.class).remove(listener);
+            }
         }
     }
 
