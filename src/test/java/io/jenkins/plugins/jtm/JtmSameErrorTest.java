@@ -70,6 +70,22 @@ public class JtmSameErrorTest {
     }
 
     @Test
+    public void clusters_messageStartingWithHash_groupsAndNeverCollidesWithMessagelessFailures() {
+        TestCaseResult noMsg = new TestCaseResult(login.getId(), TestResultStatus.FAILED, 3L);
+        List<TestCaseResult> results = List.of(
+            failed(pay, "#" + login.getId()),
+            failed(refund, "#" + login.getId()),
+            noMsg,
+            failed(cancel, "#" + cancel.getId()));
+        var clusters = SameError.clusters(results);
+        assertThat(clusters.get(pay.getId())).containsExactly(pay.getId(), refund.getId());
+        assertThat(clusters.get(refund.getId())).containsExactly(pay.getId(), refund.getId());
+        assertThat(clusters).doesNotContainKeys(login.getId(), cancel.getId());
+        assertThat(SameError.distinctErrors(results)).isEqualTo(3);
+        assertThat(SameError.groups(results).values()).extracting(List::size).containsExactly(2, 1, 1);
+    }
+
+    @Test
     public void runView_showsGroupsDistinctErrorsAndReportButton(JenkinsRule j) throws Exception {
         String html = IOUtils.toString(new URL(j.getURL() + "jtm/runs/" + run.getId() + "/"), StandardCharsets.UTF_8);
         assertThat(html).contains("data-jtm-distinct-errors=\"\">2</span>");
