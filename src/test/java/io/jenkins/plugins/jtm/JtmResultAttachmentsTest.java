@@ -182,6 +182,32 @@ public class JtmResultAttachmentsTest {
     }
 
     @Test
+    public void restUpsert_keepsTriageOfExistingResult(JenkinsRule j) throws Exception {
+        TestCase tc = TestCaseService.get().createTestCase(
+            "Checkout", TestCase.TestCaseType.AUTOMATED, TestCase.Priority.HIGH, "user");
+        TestRun run = TestRunService.get().createAdHocRun("Upsert triage", "manual", 1, "", "n", List.of(tc.getId()), "u", "");
+        TestCaseResult failed = new TestCaseResult(tc.getId(), TestCaseResult.TestResultStatus.FAILED, 10);
+        failed.setTriageState(TestCaseResult.TriageState.INVESTIGATED);
+        failed.setTriageNote("PSP down");
+        failed.setTriageBy("alice");
+        TestRunService.get().addResult(run.getId(), failed, false);
+
+        JenkinsRule.WebClient wc = j.createWebClient();
+        wc.getOptions().setThrowExceptionOnFailingStatusCode(false);
+        WebRequest req = new WebRequest(new URL(j.getURL() + "jtm/api/testruns"), HttpMethod.POST);
+        req.setAdditionalHeader("Content-Type", "application/json");
+        req.setRequestBody("{\"id\":\"" + run.getId() + "\",\"name\":\"Upsert triage\",\"results\":[{\"testCaseId\":\""
+            + tc.getId() + "\",\"status\":\"FAILED\"}]}");
+        crumb(j, req);
+        assertThat(wc.getPage(req).getWebResponse().getStatusCode()).isEqualTo(201);
+
+        TestCaseResult r = JtmStore.get().findRunById(run.getId()).orElseThrow().getResultFor(tc.getId()).orElseThrow();
+        assertThat(r.getTriageState()).isEqualTo(TestCaseResult.TriageState.INVESTIGATED);
+        assertThat(r.getTriageNote()).isEqualTo("PSP down");
+        assertThat(r.getTriageBy()).isEqualTo("alice");
+    }
+
+    @Test
     public void restUpsert_nullResults_isBadRequest(JenkinsRule j) throws Exception {
         JenkinsRule.WebClient wc = j.createWebClient();
         wc.getOptions().setThrowExceptionOnFailingStatusCode(false);

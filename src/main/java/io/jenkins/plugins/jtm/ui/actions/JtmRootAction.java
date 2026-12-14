@@ -748,7 +748,8 @@ public final class JtmRootAction implements UnprotectedRootAction {
     }
 
     /**
-     * API payloads often omit {@code stepStatuses}; never wipe manual step progress on upsert.
+     * API payloads often omit {@code stepStatuses}; never wipe manual step progress or the
+     * triage on upsert.
      * Attachments come only from uploads and imports: the payload's list is ignored and the
      * stored files are kept. Output is cut to its end like in the imports.
      */
@@ -762,6 +763,10 @@ public final class JtmRootAction implements UnprotectedRootAction {
                 }
                 if (in.getStepComments().isEmpty() && !prev.getStepComments().isEmpty()) {
                     in.setStepComments(new ArrayList<>(prev.getStepComments()));
+                }
+                // like TestRun.addResult: an analysis must not get lost because a result is written again
+                if (prev.hasTriage() && !in.hasTriage()) {
+                    in.copyTriageFrom(prev);
                 }
             });
         }
