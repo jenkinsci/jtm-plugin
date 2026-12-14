@@ -16,6 +16,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -317,7 +318,7 @@ public final class TestRunService {
      * Stores an uploaded screenshot or log with one result of a run (REST API).
      * Only images and text logs, at most {@link JtmAttachmentStore#MAX_FILE_BYTES} per
      * file and {@link JtmAttachmentStore#MAX_FILES_PER_RESULT} per result. With
-     * {@code replace} the result's earlier files are removed first.
+     * {@code replace} the result's earlier files are removed once the new file is accepted.
      *
      * @throws NoSuchElementException if the run or the result does not exist
      * @throws IllegalArgumentException if the file is not accepted (type, size, count)
@@ -344,17 +345,29 @@ public final class TestRunService {
                 throw new IllegalArgumentException("At most " + JtmAttachmentStore.MAX_FILES_PER_RESULT
                     + " attachments per result");
             }
-            if (replace) {
-                JtmAttachmentStore.clearResult(runId, testCaseId);
-            }
             File dir = JtmAttachmentStore.resultDir(runId, testCaseId);
-            Files.createDirectories(dir.toPath());
-            int index = list.size();
-            File target = new File(dir, JtmAttachmentStore.storedName(index, name));
-            while (target.exists()) {
-                target = new File(dir, JtmAttachmentStore.storedName(++index, name));
+            // Copy and check the upload first, next to the result's folder (same file system,
+            // name never served): a rejected upload must not remove the earlier files.
+            File runDir = dir.getParentFile();
+            Files.createDirectories(runDir.toPath());
+            Path tmp = Files.createTempFile(runDir.toPath(), ".upload-", ".tmp");
+            long size;
+            File target;
+            try {
+                size = copyLimited(in, tmp.toFile());
+                if (replace) {
+                    JtmAttachmentStore.clearResult(runId, testCaseId);
+                }
+                Files.createDirectories(dir.toPath());
+                int index = list.size();
+                target = new File(dir, JtmAttachmentStore.storedName(index, name));
+                while (target.exists()) {
+                    target = new File(dir, JtmAttachmentStore.storedName(++index, name));
+                }
+                Files.move(tmp, target.toPath());
+            } finally {
+                Files.deleteIfExists(tmp);
             }
-            long size = copyLimited(in, target);
             added = new ResultAttachment(name, target.getName(), kind, size);
             list.add(added);
             result.setAttachments(list);

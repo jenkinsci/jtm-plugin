@@ -29,6 +29,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /** Screenshots / logs / output via {@code publishJTMResults} and the REST API. */
 @ExtendWith(JtmJenkinsExtension.class)
@@ -112,6 +113,33 @@ public class JtmResultAttachmentsTest {
         // without a crumb: refused
         WebRequest noCrumb = new WebRequest(new URL(url), HttpMethod.POST);
         assertThat(wc.getPage(noCrumb).getWebResponse().getStatusCode()).isEqualTo(403);
+    }
+
+    @Test
+    public void rejectedReplaceUpload_keepsEarlierFiles(JenkinsRule j) throws Exception {
+        TestCase tc = TestCaseService.get().createTestCase(
+            "Profile", TestCase.TestCaseType.AUTOMATED, TestCase.Priority.HIGH, "user");
+        TestRun run = TestRunService.get().createAdHocRun("Replace run", "manual", 1, "", "n", List.of(tc.getId()), "u", "");
+        TestRunService.get().addResult(run.getId(),
+            new TestCaseResult(tc.getId(), TestCaseResult.TestResultStatus.FAILED, 10), false);
+        TestRunService.get().addAttachment(run.getId(), tc.getId(), "old.log",
+            new java.io.ByteArrayInputStream("o".getBytes(StandardCharsets.UTF_8)), false, "u");
+
+        assertThatThrownBy(() -> TestRunService.get().addAttachment(run.getId(), tc.getId(), "empty.log",
+            new java.io.ByteArrayInputStream(new byte[0]), true, "u"))
+            .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("Empty");
+        byte[] tooLarge = new byte[(int) JtmAttachmentStore.MAX_FILE_BYTES + 1];
+        assertThatThrownBy(() -> TestRunService.get().addAttachment(run.getId(), tc.getId(), "big.log",
+            new java.io.ByteArrayInputStream(tooLarge), true, "u"))
+            .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("larger");
+
+        TestCaseResult r = JtmStore.get().findRunById(run.getId()).orElseThrow().getResultFor(tc.getId()).orElseThrow();
+        assertThat(r.getAttachments()).extracting(ResultAttachment::getFile).containsExactly("0-old.log");
+        assertThat(JtmAttachmentStore.find(run.getId(), tc.getId(), "0-old.log")).isFile();
+        // no leftovers from the rejected uploads
+        assertThat(JtmAttachmentStore.resultDir(run.getId(), tc.getId()).list()).containsExactly("0-old.log");
+        assertThat(JtmAttachmentStore.resultDir(run.getId(), tc.getId()).getParentFile().list())
+            .containsExactly(tc.getId());
     }
 
     @Test
