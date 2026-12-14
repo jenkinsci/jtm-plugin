@@ -53,29 +53,41 @@ public final class TestCasesAction implements Action {
         List<TestCase> cases = TestCaseService.get().findAll(projectScope);
         StaplerRequest2 req = Stapler.getCurrentRequest2();
         if (req != null) {
-            String q = StringUtils.trimToEmpty(req.getParameter("q")).toLowerCase(Locale.ROOT);
-            String fType = StringUtils.trimToEmpty(req.getParameter("type")).toUpperCase(Locale.ROOT);
-            List<TestCase> filtered = new ArrayList<>();
-            for (TestCase tc : cases) {
-                if (!q.isEmpty()) {
-                    String haystack = (tc.getId() + " " + tc.getTitle() + " " + String.join(" ", tc.getTags()))
-                        .toLowerCase(Locale.ROOT);
-                    if (!haystack.contains(q)) {
-                        continue;
-                    }
-                }
-                if (!fType.isEmpty() && (tc.getType() == null || !fType.equals(tc.getType().name()))) {
-                    continue;
-                }
-                filtered.add(tc);
-            }
-            cases = filtered;
+            cases = filter(cases, req.getParameter("q"), req.getParameter("type"), req.getParameter("status"));
         }
         if (linkedTestCaseIds == null || !java.util.Objects.equals(linkedScopeProject, projectScope)) {
             linkedTestCaseIds = JtmStore.get().findLinkedTestCaseIds(projectScope);
             linkedScopeProject = projectScope;
         }
         return cases;
+    }
+
+    /**
+     * Applies the list filters from the query string: {@code q} (ID, title, tags),
+     * {@code type} and {@code status} (last execution status). Blank values are ignored.
+     */
+    static List<TestCase> filter(List<TestCase> cases, String query, String type, String status) {
+        String q = StringUtils.trimToEmpty(query).toLowerCase(Locale.ROOT);
+        String fType = StringUtils.trimToEmpty(type).toUpperCase(Locale.ROOT);
+        String fStatus = StringUtils.trimToEmpty(status).toUpperCase(Locale.ROOT);
+        List<TestCase> filtered = new ArrayList<>();
+        for (TestCase tc : cases) {
+            if (!q.isEmpty()) {
+                String haystack = (tc.getId() + " " + tc.getTitle() + " " + String.join(" ", tc.getTags()))
+                    .toLowerCase(Locale.ROOT);
+                if (!haystack.contains(q)) {
+                    continue;
+                }
+            }
+            if (!fType.isEmpty() && (tc.getType() == null || !fType.equals(tc.getType().name()))) {
+                continue;
+            }
+            if (!fStatus.isEmpty() && (tc.getLastStatus() == null || !fStatus.equals(tc.getLastStatus().name()))) {
+                continue;
+            }
+            filtered.add(tc);
+        }
+        return filtered;
     }
 
     public int getTestCasesCount() {

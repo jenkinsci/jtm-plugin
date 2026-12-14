@@ -23,12 +23,13 @@
 
       <j:set var="fq" value="${request.getParameter('q')}"/>
       <j:set var="fType" value="${request.getParameter('type')}"/>
+      <j:set var="fStatus" value="${request.getParameter('status')}"/>
 
       <header class="jtm-tc-hero">
         <div class="jtm-tc-hero__text">
           <p class="jtm-tc-hero__eyebrow">Catalog</p>
           <h1 class="jtm-tc-hero__title">Test cases</h1>
-          <p class="jtm-tc-hero__lead">Search, filter by type and project, and open or edit cases.</p>
+          <p class="jtm-tc-hero__lead">Search, filter by type, last status and project, and open or edit cases.</p>
         </div>
         <div class="jtm-tc-hero__aside">
           <div class="jtm-tc-hero__pill">
@@ -77,6 +78,45 @@
                 <j:choose>
                   <j:when test="${fType == 'EXPLORATORY'}"><option value="EXPLORATORY" selected="selected">Exploratory</option></j:when>
                   <j:otherwise><option value="EXPLORATORY">Exploratory</option></j:otherwise>
+                </j:choose>
+              </select>
+              </div>
+            </div>
+            <div class="jtm-tc-filter__field">
+              <label for="jtm-tc-status">Last status</label>
+              <div class="jenkins-select">
+              <select name="status" id="jtm-tc-status" class="jenkins-select__input jtm-tc-select">
+                <j:choose>
+                  <j:when test="${fStatus == null || fStatus == ''}">
+                    <option value="" selected="selected">All statuses</option>
+                  </j:when>
+                  <j:otherwise>
+                    <option value="">All statuses</option>
+                  </j:otherwise>
+                </j:choose>
+                <j:choose>
+                  <j:when test="${fStatus == 'PASSED'}"><option value="PASSED" selected="selected">Passed</option></j:when>
+                  <j:otherwise><option value="PASSED">Passed</option></j:otherwise>
+                </j:choose>
+                <j:choose>
+                  <j:when test="${fStatus == 'FAILED'}"><option value="FAILED" selected="selected">Failed</option></j:when>
+                  <j:otherwise><option value="FAILED">Failed</option></j:otherwise>
+                </j:choose>
+                <j:choose>
+                  <j:when test="${fStatus == 'BLOCKED'}"><option value="BLOCKED" selected="selected">Blocked</option></j:when>
+                  <j:otherwise><option value="BLOCKED">Blocked</option></j:otherwise>
+                </j:choose>
+                <j:choose>
+                  <j:when test="${fStatus == 'SKIPPED'}"><option value="SKIPPED" selected="selected">Skipped</option></j:when>
+                  <j:otherwise><option value="SKIPPED">Skipped</option></j:otherwise>
+                </j:choose>
+                <j:choose>
+                  <j:when test="${fStatus == 'FALSE_POSITIVE'}"><option value="FALSE_POSITIVE" selected="selected">False positive</option></j:when>
+                  <j:otherwise><option value="FALSE_POSITIVE">False positive</option></j:otherwise>
+                </j:choose>
+                <j:choose>
+                  <j:when test="${fStatus == 'PENDING'}"><option value="PENDING" selected="selected">Pending</option></j:when>
+                  <j:otherwise><option value="PENDING">Pending</option></j:otherwise>
                 </j:choose>
               </select>
               </div>
