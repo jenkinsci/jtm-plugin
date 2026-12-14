@@ -123,11 +123,15 @@ public final class EnforceQualityGateStep extends Step implements Serializable {
                 step.minPassRate, step.maxFailures,
                 step.blockOnBlocked, step.blockOnCritical);
 
-            // Evaluate
-            QualityGateService.QualityGateResult result =
-                QualityGateService.get().evaluate(
+            // Evaluate; an unknown run id is a configuration error, not a crash
+            QualityGateService.QualityGateResult result;
+            try {
+                result = QualityGateService.get().evaluate(
                     runId, step.minPassRate, step.maxFailures,
                     step.blockOnBlocked, step.blockOnCritical);
+            } catch (IllegalArgumentException e) {
+                throw new AbortException("Quality Gate cannot be evaluated: " + e.getMessage());
+            }
 
             // Print detailed results
             listener.getLogger().println(logPrefix + " ──────────────────────────────────");
