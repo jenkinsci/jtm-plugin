@@ -37,4 +37,23 @@ public class JUnitXmlImportParserTest {
         assertThat(JUnitXmlImportParser.toCaseId("pkg.Foo", "testMethod"))
             .startsWith("AUTO-");
     }
+
+    @Test
+    public void toCaseId_keepsShortIdsUnchanged() {
+        assertThat(JUnitXmlImportParser.toCaseId("pkg.Foo", "test Method"))
+            .isEqualTo("AUTO-pkg.Foo_test_Method");
+    }
+
+    @Test
+    public void toCaseId_longClassnamesStayDistinctAndBounded() {
+        String cls = "com.example.shop.backend.payment.integration.PaymentServiceIntegrationTest";
+        String a = JUnitXmlImportParser.toCaseId(cls, "refundIsRejectedWhenAmountExceedsCapture");
+        String b = JUnitXmlImportParser.toCaseId(cls, "refundIsAcceptedWhenAmountMatchesCapture");
+        assertThat(a).isNotEqualTo(b);
+        assertThat(a).hasSize("AUTO-".length() + 80).endsWith("refundIsRejectedWhenAmountExceedsCapture");
+        assertThat(JUnitXmlImportParser.toCaseId(cls, "refundIsRejectedWhenAmountExceedsCapture")).isEqualTo(a);
+        // Same sanitized tail, different full key
+        assertThat(JUnitXmlImportParser.toCaseId("a." + cls, "x y"))
+            .isNotEqualTo(JUnitXmlImportParser.toCaseId("b." + cls, "x y"));
+    }
 }

@@ -334,7 +334,7 @@ All fields except `title` are optional. A complete example is [e2e/fixtures/jtm-
 
 ### XML (JUnit) format
 
-Uploading a JUnit XML report on the import page creates one `AUTOMATED` test case per `<testcase>` — handy to register an existing automated suite in the catalog. The ID and title are taken from the testcase `name` if it looks like a JTM ID (`TC-…`), otherwise an ID `AUTO-<classname>_<name>` is generated. No results are recorded by this import; to record results use the [JUnit post-build step](#import-junit-xml-results).
+Uploading a JUnit XML report on the import page creates one `AUTOMATED` test case per `<testcase>` — handy to register an existing automated suite in the catalog. The ID and title are taken from the testcase `name` if it looks like a JTM ID (`TC-…`), otherwise an ID `AUTO-<classname>_<name>` is generated (if that is longer than 80 characters, its end is kept and prefixed with a short hash of the full name). No results are recorded by this import; to record results use the [JUnit post-build step](#import-junit-xml-results).
 
 ## Test runs
 
