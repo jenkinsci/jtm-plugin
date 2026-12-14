@@ -30,7 +30,16 @@ public final class SameError {
         return sig.isEmpty() ? null : sig;
     }
 
-    /** Failures grouped by signature, in result order; key {@code #id} for a failure without message. */
+    /** Key prefix of a group of failures with this error message. */
+    private static final String MESSAGE_KEY = "=";
+    /** Key prefix of a failure without message – a group of its own. */
+    private static final String NO_MESSAGE_KEY = "#";
+
+    /**
+     * Failures grouped by signature, in result order; key {@code =signature} for a
+     * message, {@code #id} for a failure without message (the prefixes keep a
+     * message like {@code #TC-1} apart from the failure of TC-1 without message).
+     */
     public static Map<String, List<TestCaseResult>> groups(List<TestCaseResult> results) {
         Map<String, List<TestCaseResult>> bySig = new LinkedHashMap<>();
         for (TestCaseResult r : results) {
@@ -38,7 +47,8 @@ public final class SameError {
                 continue;
             }
             String sig = signature(r);
-            bySig.computeIfAbsent(sig != null ? sig : "#" + r.getTestCaseId(), k -> new ArrayList<>()).add(r);
+            String key = sig != null ? MESSAGE_KEY + sig : NO_MESSAGE_KEY + r.getTestCaseId();
+            bySig.computeIfAbsent(key, k -> new ArrayList<>()).add(r);
         }
         return bySig;
     }
@@ -47,7 +57,7 @@ public final class SameError {
     public static Map<String, List<String>> clusters(List<TestCaseResult> results) {
         Map<String, List<String>> out = new LinkedHashMap<>();
         for (Map.Entry<String, List<TestCaseResult>> g : groups(results).entrySet()) {
-            if (g.getKey().startsWith("#") || g.getValue().size() < 2) {
+            if (g.getKey().startsWith(NO_MESSAGE_KEY) || g.getValue().size() < 2) {
                 continue;
             }
             List<String> ids = new ArrayList<>();
