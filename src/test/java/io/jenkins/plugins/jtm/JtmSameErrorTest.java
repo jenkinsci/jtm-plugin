@@ -107,6 +107,30 @@ public class JtmSameErrorTest {
     }
 
     @Test
+    public void applyToSameError_withoutNote_keepsTheOtherNotes() {
+        runs.setTriage(run.getId(), refund.getId(), TriageState.INVESTIGATED, "PSP sandbox down", "bob");
+        runs.setTriage(run.getId(), pay.getId(), TriageState.INVESTIGATED, null, "alice");
+        List<TestCaseResult> changed = runs.setTriageSameError(run.getId(), pay.getId(), "alice");
+        assertThat(changed).hasSize(2);
+
+        TestCaseResult r = result(refund);
+        assertThat(r.getTriageStateOrDefault()).isEqualTo(TriageState.INVESTIGATED);
+        assertThat(r.getTriageNote()).isEqualTo("PSP sandbox down");
+        assertThat(r.getTriageBy()).isEqualTo("alice");
+    }
+
+    @Test
+    public void applyToSameError_sourceWithoutMessage_changesTheSource() {
+        TestCaseResult noMsg = new TestCaseResult(login.getId(), TestResultStatus.FAILED, 3L);
+        runs.addResult(run.getId(), noMsg, false);
+        runs.setTriage(run.getId(), login.getId(), TriageState.INVESTIGATED, "flaky", "alice");
+        List<TestCaseResult> changed = runs.setTriageSameError(run.getId(), login.getId(), "bob");
+        assertThat(changed).extracting(TestCaseResult::getTestCaseId).containsExactly(login.getId());
+        assertThat(result(login).getTriageBy()).isEqualTo("bob");
+        assertThat(result(pay).getTriageStateOrDefault()).isEqualTo(TriageState.NOT_INVESTIGATED);
+    }
+
+    @Test
     public void report_listsEachCauseOnceWithItsAnalysis(JenkinsRule j) throws Exception {
         runs.setTriage(run.getId(), cancel.getId(), TriageState.INVESTIGATED, "gateway timeout", "bob");
         JenkinsRule.WebClient wc = j.createWebClient();
