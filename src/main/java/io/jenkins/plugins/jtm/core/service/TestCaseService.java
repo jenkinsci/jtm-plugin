@@ -10,6 +10,7 @@ import org.apache.commons.lang3.StringUtils;
 
 import java.time.Instant;
 import java.util.*;
+import java.util.function.Predicate;
 import java.util.logging.Logger;
 
 /**
@@ -269,33 +270,50 @@ public final class TestCaseService {
     // ── Update ─────────────────────────────────────────────────────────────────
 
     public TestCase updateTestCase(String id, TestCase updated, String updatedByUser) {
-        validateTitle(updated.getTitle());
+        return updateTestCase(id, updated, null, updatedByUser);
+    }
+
+    /**
+     * Updates the design-time fields of a test case from {@code updated}.
+     *
+     * @param fields JSON property names (as in {@link TestCase}) that the caller actually sent;
+     *               only these are taken from {@code updated}, all others keep their current value.
+     *               {@code null} applies every field. A {@code null} type, priority, risk or
+     *               lifecycle status never overwrites the current value.
+     */
+    public TestCase updateTestCase(String id, TestCase updated, Set<String> fields, String updatedByUser) {
+        Predicate<String> sent = f -> fields == null || fields.contains(f);
+        if (sent.test("title")) {
+            validateTitle(updated.getTitle());
+        }
         TestCase existing;
         TestCase newVersion;
         synchronized (TestCaseLocks.lockFor(id)) {
             existing = getByIdOrThrow(id);
             JtmPermissions.checkEditTestCase(existing);
 
-            newVersion = existing.toBuilder()
-                .title(updated.getTitle().trim())
-                .description(updated.getDescription())
-                .preconditions(updated.getPreconditions())
-                .expectedResult(updated.getExpectedResult())
-                .steps(updated.getSteps())
-                .type(updated.getType())
-                .priority(updated.getPriority())
-                .risk(updated.getRisk())
-                .tags(updated.getTags())
-                .lifecycleStatus(updated.getLifecycleStatus())
-                .linkedJob(updated.getLinkedJob())
-                .requirementId(updated.getRequirementId())
-                .jiraTicket(updated.getJiraTicket())
-                .projectScope(updated.getProjectScope())
-                .parentSuiteId(updated.getParentSuiteId())
+            TestCase.Builder b = existing.toBuilder()
                 .version(existing.getVersion() + 1)
                 .updatedAt(Instant.now())
-                .updatedBy(updatedByUser)
-                .build();
+                .updatedBy(updatedByUser);
+            if (sent.test("title")) b.title(updated.getTitle().trim());
+            if (sent.test("description")) b.description(updated.getDescription());
+            if (sent.test("preconditions")) b.preconditions(updated.getPreconditions());
+            if (sent.test("expectedResult")) b.expectedResult(updated.getExpectedResult());
+            if (sent.test("steps")) b.steps(updated.getSteps());
+            if (sent.test("type") && updated.getType() != null) b.type(updated.getType());
+            if (sent.test("priority") && updated.getPriority() != null) b.priority(updated.getPriority());
+            if (sent.test("risk") && updated.getRisk() != null) b.risk(updated.getRisk());
+            if (sent.test("tags")) b.tags(updated.getTags());
+            if (sent.test("lifecycleStatus") && updated.getLifecycleStatus() != null) {
+                b.lifecycleStatus(updated.getLifecycleStatus());
+            }
+            if (sent.test("linkedJob")) b.linkedJob(updated.getLinkedJob());
+            if (sent.test("requirementId")) b.requirementId(updated.getRequirementId());
+            if (sent.test("jiraTicket")) b.jiraTicket(updated.getJiraTicket());
+            if (sent.test("projectKey")) b.projectScope(updated.getProjectScope());
+            if (sent.test("parentSuiteId")) b.parentSuiteId(updated.getParentSuiteId());
+            newVersion = b.build();
 
             store.saveTestCase(newVersion);
         }

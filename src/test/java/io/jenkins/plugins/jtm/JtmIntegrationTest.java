@@ -301,6 +301,53 @@ public class JtmIntegrationTest {
     }
 
     @Test
+    public void api_testcaseUpdate_keepsFieldsMissingFromBody(JenkinsRule j) throws Exception {
+        TestSuite suite = TestSuiteService.get().createSuite("Update Suite", null, "u");
+        TestCase tc = service.createTestCase(
+            "Partial Update", TestCase.TestCaseType.AUTOMATED, TestCase.Priority.HIGH, "u");
+        TestStep step = new TestStep();
+        step.setOrderIndex(1);
+        step.setAction("Open page");
+        step.setExpectedResult("Page visible");
+        service.updateTestCase(tc.getId(), tc.toBuilder()
+            .risk(TestCase.Risk.HIGH)
+            .lifecycleStatus(TestCase.LifecycleStatus.READY)
+            .description("Original description")
+            .steps(List.of(step))
+            .tags(List.of("smoke"))
+            .requirementId("REQ-1")
+            .projectScope("ALPHA")
+            .parentSuiteId(suite.getId())
+            .build(), "u");
+
+        CrumbIssuer issuer = j.jenkins.getCrumbIssuer();
+        assertThat(issuer).isNotNull();
+        JenkinsRule.WebClient wc = j.createWebClient();
+        wc.getOptions().setThrowExceptionOnFailingStatusCode(false);
+
+        WebRequest req = new WebRequest(
+            new URL(j.getURL() + "jtm/api/testcase/" + tc.getId() + "/update"), HttpMethod.POST);
+        req.setAdditionalHeader("Content-Type", "application/json");
+        req.setAdditionalHeader(issuer.getCrumbRequestField(), issuer.getCrumb());
+        req.setRequestBody("{\"title\":\"Renamed\",\"priority\":\"LOW\",\"risk\":null}");
+
+        WebResponse rsp = wc.loadWebResponse(req);
+        assertThat(rsp.getStatusCode()).isEqualTo(200);
+        TestCase updated = service.findById(tc.getId()).orElseThrow();
+        assertThat(updated.getTitle()).isEqualTo("Renamed");
+        assertThat(updated.getPriority()).isEqualTo(TestCase.Priority.LOW);
+        assertThat(updated.getType()).isEqualTo(TestCase.TestCaseType.AUTOMATED);
+        assertThat(updated.getRisk()).isEqualTo(TestCase.Risk.HIGH);
+        assertThat(updated.getLifecycleStatus()).isEqualTo(TestCase.LifecycleStatus.READY);
+        assertThat(updated.getDescription()).isEqualTo("Original description");
+        assertThat(updated.getSteps()).extracting(TestStep::getAction).containsExactly("Open page");
+        assertThat(updated.getTags()).containsExactly("smoke");
+        assertThat(updated.getRequirementId()).isEqualTo("REQ-1");
+        assertThat(updated.getProjectScope()).isEqualTo("ALPHA");
+        assertThat(updated.getParentSuiteId()).isEqualTo(suite.getId());
+    }
+
+    @Test
     public void ui_testCasesFilter_type_manual_onlyShowsManual(JenkinsRule j) throws Exception {
         service.createTestCase("Manual Only Case", TestCase.TestCaseType.MANUAL, TestCase.Priority.MEDIUM, "u");
         service.createTestCase("Automated Should Be Hidden", TestCase.TestCaseType.AUTOMATED, TestCase.Priority.MEDIUM, "u");

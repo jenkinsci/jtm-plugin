@@ -698,7 +698,7 @@ All endpoints live under `https://<your-jenkins>/jtm/api/` and exchange JSON. Au
 | `GET` | `/jtm/api/testcases/` | View | List test cases. Query parameters: `page` (from 0), `pageSize` (default 50), `type`, `status`, `suite`, `q` (text). Returns `items`, `totalCount`, `page`, `totalPages`, `hasNext`, … |
 | `GET` | `/jtm/api/testcase/{id}/` | View | One test case. |
 | `POST` | `/jtm/api/testcases/create` | Edit | Create a test case (test case JSON, see below). Returns `201`. |
-| `POST` | `/jtm/api/testcase/{id}/update` | Edit | Update a test case. |
+| `POST` | `/jtm/api/testcase/{id}/update` | Edit | Update a test case; fields missing from the body keep their current value. |
 | `POST` | `/jtm/api/testcase/{id}/delete` | Edit | Delete a test case. |
 | `POST` | `/jtm/api/testcase/{id}/status` | Execute | Set the last status of the test case `{id}`: `{"status": "PASSED", "buildNumber": 42}`. An `id` in the body is optional and must match the URL; the change is always recorded for the authenticated user. |
 | `POST` | `/jtm/api/testruns` | Execute | Create or update (same `id`) a test run (test run JSON, see below). `/jtm/api/testruns/create` is an alias. |

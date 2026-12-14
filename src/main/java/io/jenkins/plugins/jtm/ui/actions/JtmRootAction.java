@@ -1,5 +1,6 @@
 package io.jenkins.plugins.jtm.ui.actions;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
@@ -617,10 +618,16 @@ public final class JtmRootAction implements UnprotectedRootAction {
     void serveApiTestcaseUpdate(String id, StaplerRequest2 req, StaplerResponse2 rsp)
         throws IOException, ServletException {
         try {
-            byte[] body = req.getInputStream().readAllBytes();
-            TestCase update = JSON.readValue(body, TestCase.class);
+            JsonNode body = JSON.readTree(req.getInputStream());
+            if (body == null || !body.isObject()) {
+                sendError(rsp, 400, "Request body must be a JSON object");
+                return;
+            }
+            Set<String> sentFields = new HashSet<>();
+            body.fieldNames().forEachRemaining(sentFields::add);
+            TestCase update = JSON.treeToValue(body, TestCase.class);
             String user = getApiUser(req);
-            TestCase updated = TestCaseService.get().updateTestCase(id, update, user);
+            TestCase updated = TestCaseService.get().updateTestCase(id, update, sentFields, user);
             sendJson(rsp, 200, updated);
         } catch (NoSuchElementException e) {
             sendError(rsp, 404, e.getMessage());
