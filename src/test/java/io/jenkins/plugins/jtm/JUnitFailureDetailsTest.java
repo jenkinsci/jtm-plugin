@@ -35,6 +35,28 @@ public class JUnitFailureDetailsTest {
     }
 
     @Test
+    public void casesWithTheSameId_keepTheWorstResult() throws Exception {
+        var parsed = parse("<testcase classname=\"P\" name=\"TC-0042\" time=\"1\"/>"
+            + "<testcase classname=\"P\" name=\"TC-0042\" time=\"2\"><failure>Error: boom</failure>"
+            + "<system-out>[[ATTACHMENT|a.png]]</system-out></testcase>"
+            + "<testcase classname=\"P\" name=\"other\"/>"
+            + "<testcase classname=\"P\" name=\"TC-0042\" time=\"3\"><failure>Error: later</failure>"
+            + "<system-out>[[ATTACHMENT|b.png]]</system-out></testcase>"
+            + "<testcase classname=\"P\" name=\"TC-0042\"/>");
+        parsed.mergeCasesWithSameTestCaseId();
+        assertThat(parsed.getCases()).hasSize(2);
+        var c = parsed.getCases().get(0);
+        TestCaseResult r = c.getResult();
+        assertThat(r.getTestCaseId()).isEqualTo("TC-0042");
+        assertThat(r.getStatus()).isEqualTo(TestCaseResult.TestResultStatus.FAILED);
+        assertThat(r.getErrorMessage()).isEqualTo("Error: boom");
+        assertThat(r.getDurationMs()).isEqualTo(6000);
+        assertThat(r.getComment()).isEqualTo("4 JUnit testcases with this id: 2 passed, 2 failed");
+        assertThat(c.getAttachmentPaths()).containsExactly("a.png", "b.png");
+        assertThat(parsed.getCases().get(1).getDisplayTitle()).isEqualTo("other");
+    }
+
+    @Test
     public void sameCauseInTwoTests_getsTheSameMessage() throws Exception {
         String frame = "\tat com.shop.%s(%s.java:%d)\n";
         var cases = parse(

@@ -101,4 +101,32 @@ public class JtmImportAttachmentsTest {
         TestRunService.get().deleteRun(run.getId(), "u");
         assertThat(dir).doesNotExist();
     }
+
+    @Test
+    public void casesWithTheSameId_laterPassDoesNotHideFailureOrItsAttachments(JenkinsRule j) throws Exception {
+        FreeStyleProject p = j.createFreeStyleProject("param");
+        p.getBuildersList().add(new TestBuilder() {
+            @Override
+            public boolean perform(AbstractBuild<?, ?> build, Launcher launcher, BuildListener listener)
+                    throws InterruptedException, java.io.IOException {
+                FilePath ws = build.getWorkspace();
+                ws.child("shot.png").write().write(PNG);
+                ws.child("junit.xml").write("<?xml version=\"1.0\"?><testsuite name=\"s\">"
+                    + "<testcase classname=\"P\" name=\"TC-PARAM-1\"><failure>Error: boom</failure>"
+                    + "<system-out>[[ATTACHMENT|shot.png]]</system-out></testcase>"
+                    + "<testcase classname=\"P\" name=\"TC-PARAM-1\"/></testsuite>", "UTF-8");
+                return true;
+            }
+        });
+        p.getPublishersList().add(new JtmImportJUnitRecorder("junit.xml", "", "", "", true));
+        j.assertBuildStatusSuccess(p.scheduleBuild2(0));
+
+        TestRun run = JtmStore.get().findRecentRuns(5).stream().filter(r -> "param".equals(r.getJobName())).findFirst().orElseThrow();
+        assertThat(run.getResults()).hasSize(1);
+        TestCaseResult r = run.getResultFor("TC-PARAM-1").orElseThrow();
+        assertThat(r.getStatus()).isEqualTo(TestCaseResult.TestResultStatus.FAILED);
+        assertThat(r.getErrorMessage()).isEqualTo("Error: boom");
+        assertThat(r.getAttachments()).extracting(ResultAttachment::getName).containsExactly("shot.png");
+        assertThat(new File(JtmAttachmentStore.resultDir(run.getId(), "TC-PARAM-1"), r.getAttachments().get(0).getFile())).isFile();
+    }
 }

@@ -6,8 +6,12 @@ import org.apache.commons.lang3.StringUtils;
 import javax.xml.parsers.DocumentBuilderFactory;
 import java.io.InputStream;
 import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -71,8 +75,66 @@ public final class JUnitXmlImportParser {
         private final String projectScope;
 
         public ParseResult(List<ImportedCase> cases, String projectScope) {
-            this.cases = cases;
+            this.cases = new ArrayList<>(cases);
             this.projectScope = projectScope;
+        }
+
+        /**
+         * Folds cases that share a test case id (e.g. parametrized tests named {@code TC-…})
+         * into one, as a run holds one result per test case: the worst result is kept
+         * (failed before error before passed before skipped, the first of equals), with
+         * the summed duration, the attachments of all and a comment counting the statuses.
+         * Call after test case ids were assigned.
+         */
+        public void mergeCasesWithSameTestCaseId() {
+            Map<String, List<ImportedCase>> byId = new LinkedHashMap<>();
+            for (ImportedCase c : cases) {
+                byId.computeIfAbsent(c.getResult().getTestCaseId(), k -> new ArrayList<>()).add(c);
+            }
+            if (byId.size() == cases.size()) {
+                return;
+            }
+            List<ImportedCase> merged = new ArrayList<>(byId.size());
+            for (List<ImportedCase> same : byId.values()) {
+                ImportedCase kept = same.get(0);
+                for (ImportedCase c : same) {
+                    if (rank(c.getResult().getStatus()) < rank(kept.getResult().getStatus())) {
+                        kept = c;
+                    }
+                }
+                if (same.size() > 1) {
+                    long duration = 0;
+                    Map<TestCaseResult.TestResultStatus, Integer> counts = new EnumMap<>(TestCaseResult.TestResultStatus.class);
+                    for (ImportedCase c : same) {
+                        duration += c.getResult().getDurationMs();
+                        counts.merge(c.getResult().getStatus(), 1, Integer::sum);
+                        if (c != kept) {
+                            for (String a : c.getAttachmentPaths()) {
+                                if (!kept.attachmentPaths.contains(a)) {
+                                    kept.attachmentPaths.add(a);
+                                }
+                            }
+                        }
+                    }
+                    kept.getResult().setDurationMs(duration);
+                    List<String> parts = new ArrayList<>();
+                    counts.forEach((status, n) -> parts.add(n + " " + status.name().toLowerCase(Locale.ROOT)));
+                    kept.getResult().setComment(same.size() + " JUnit testcases with this id: " + String.join(", ", parts));
+                }
+                merged.add(kept);
+            }
+            cases.clear();
+            cases.addAll(merged);
+        }
+
+        private static int rank(TestCaseResult.TestResultStatus status) {
+            switch (status) {
+                case FAILED:  return 0;
+                case BLOCKED: return 1;
+                case PASSED:  return 2;
+                case SKIPPED: return 3;
+                default:      return 4;
+            }
         }
 
         public String getProjectScope() {
