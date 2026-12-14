@@ -67,8 +67,10 @@ public final class SameError {
         return groups(results).size();
     }
 
+    /** Ids of all failures with the same error as {@code source}, always including the source itself. */
     static Set<String> idsLike(List<TestCaseResult> results, TestCaseResult source) {
         Set<String> ids = new HashSet<>();
+        ids.add(source.getTestCaseId());
         String sig = signature(source);
         if (sig == null) {
             return ids;

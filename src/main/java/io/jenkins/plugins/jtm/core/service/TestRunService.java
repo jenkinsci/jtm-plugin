@@ -429,7 +429,8 @@ public final class TestRunService {
     /**
      * Applies state and note of one failure to every failure of the run with the
      * same error ({@link SameError}). An open failure with a note counts as
-     * investigated. Never changes a result status. Returns the changed results
+     * investigated. Without a note on the source, existing notes are kept.
+     * Never changes a result status. Returns the changed results
      * (including the source).
      */
     public List<TestCaseResult> setTriageSameError(String runId, String testCaseId, String user) {
@@ -455,7 +456,9 @@ public final class TestRunService {
                     continue;
                 }
                 r.setTriageState(state);
-                r.setTriageNote(note);
+                if (note != null && !note.isBlank()) {
+                    r.setTriageNote(note); // without a note, keep the existing ones
+                }
                 r.setTriageBy(user);
                 r.setTriageAt(now);
                 changed.add(r);
