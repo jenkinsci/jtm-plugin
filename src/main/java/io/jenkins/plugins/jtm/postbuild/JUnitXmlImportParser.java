@@ -23,6 +23,8 @@ public final class JUnitXmlImportParser {
     static final int MAX_OUTPUT_CHARS = 64 * 1024;
     private static final int MAX_MESSAGE_CHARS = 2000;
     private static final int MAX_MESSAGE_LINES = 20;
+    /** Longest {@code AUTO-} id body; longer keys are shortened to this length. */
+    private static final int MAX_AUTO_ID_CHARS = 80;
     /** JUnit attachments convention, also written by Playwright's JUnit reporter. */
     private static final Pattern ATTACHMENT = Pattern.compile("\\[\\[ATTACHMENT\\|([^\\]\\r\\n]+)\\]\\]");
     /** "at com.x.Y.z(Y.java:12)", "at Object.<anonymous> (/w/x.spec.ts:3:5)". */
@@ -189,10 +191,27 @@ public final class JUnitXmlImportParser {
             key = "unknown-testcase";
         }
         String base = key.replaceAll("[^A-Za-z0-9._-]+", "_");
-        if (base.length() > 80) {
-            base = base.substring(0, 80);
+        if (base.length() > MAX_AUTO_ID_CHARS) {
+            // Keep the end (the method name tells cases apart) plus a hash of the full key,
+            // so long classnames sharing a prefix (or a sanitized tail) do not collide.
+            String hash = shortHash(key);
+            base = hash + "_" + base.substring(base.length() - (MAX_AUTO_ID_CHARS - hash.length() - 1));
         }
         return "AUTO-" + base;
+    }
+
+    private static String shortHash(String s) {
+        try {
+            byte[] d = java.security.MessageDigest.getInstance("SHA-256")
+                .digest(s.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < 5; i++) {
+                sb.append(String.format("%02x", d[i]));
+            }
+            return sb.toString();
+        } catch (java.security.NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     private static TestCaseResult.TestResultStatus statusFromCaseElement(org.w3c.dom.Element el) {
