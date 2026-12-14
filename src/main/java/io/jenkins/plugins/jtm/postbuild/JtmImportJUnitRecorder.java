@@ -166,6 +166,9 @@ public final class JtmImportJUnitRecorder extends Notifier implements SimpleBuil
             );
             c.getResult().setTestCaseId(newId);
         }
+        // One result per test case: a later PASSED must not hide a FAILED with the same id,
+        // nor its attachments be replaced by the next case's.
+        parsed.mergeCasesWithSameTestCaseId();
 
         for (JUnitXmlImportParser.ImportedCase c : parsed.getCases()) {
             TestCaseResult r = c.getResult();
