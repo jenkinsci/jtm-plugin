@@ -153,6 +153,17 @@ public class JtmQualityGateTest {
     }
 
     @Test
+    public void step_unknownRun_abortsWithoutStackTrace(JenkinsRule j) throws Exception {
+        WorkflowRun b = j.assertBuildStatus(Result.FAILURE,
+            pipeline(j, "gate-unknown", "enforceQualityGate runId: 'RUN-DOES-NOT-EXIST'")
+                .scheduleBuild2(0));
+
+        j.assertLogContains("TestRun not found: RUN-DOES-NOT-EXIST", b);
+        j.assertLogNotContains("java.lang.IllegalArgumentException", b);
+        j.assertLogNotContains("\tat ", b);
+    }
+
+    @Test
     public void step_failingRun_dashboardLinkPointsToRunPage(JenkinsRule j) throws Exception {
         TestRun run = saveRun(result(newId(), TestCaseResult.TestResultStatus.FAILED));
         WorkflowRun b = j.assertBuildStatus(Result.FAILURE,
