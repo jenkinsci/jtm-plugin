@@ -27,6 +27,11 @@ import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -143,6 +148,47 @@ public class JtmStepResultPostTest {
         assertThat(res.getStepStatuses()).containsExactly(
             TestStep.StepStatus.NOT_RUN,
             TestStep.StepStatus.PASSED);
+    }
+
+    /** Two testers (tabs) saving different steps of the same case at once: no step change is lost. */
+    @Test
+    public void setStepStatus_parallelPosts_keepEveryStep(JenkinsRule j) throws Exception {
+        int stepCount = 12;
+        List<TestStep> steps = new ArrayList<>();
+        for (int i = 0; i < stepCount; i++) {
+            steps.add(new TestStep(i, "Step " + i, "e" + i));
+        }
+        TestCase tc = service.createTestCase(
+            "Case for parallel steps", TestCase.TestCaseType.MANUAL, TestCase.Priority.MEDIUM,
+            "", List.of(), steps, "u");
+        TestRun run = runService.createAdHocRun(
+            "Run parallel", "manual", 1, "", "n", List.of(tc.getId()), "u", "");
+
+        ExecutorService pool = Executors.newFixedThreadPool(stepCount);
+        try {
+            CountDownLatch start = new CountDownLatch(1);
+            List<Future<Integer>> codes = new ArrayList<>();
+            for (int i = 0; i < stepCount; i++) {
+                String idx = String.valueOf(i);
+                codes.add(pool.submit(() -> {
+                    start.await();
+                    return post(j, run.getId(), "setStepStatus",
+                        new NameValuePair("testCaseId", tc.getId()),
+                        new NameValuePair("stepIndex", idx),
+                        new NameValuePair("stepStatus", "PASSED")).getStatusCode();
+                }));
+            }
+            start.countDown();
+            for (Future<Integer> code : codes) {
+                assertThat(code.get(60, TimeUnit.SECONDS)).isEqualTo(200);
+            }
+        } finally {
+            pool.shutdownNow();
+        }
+
+        TestCaseResult res = store.findRunById(run.getId()).orElseThrow().getResultFor(tc.getId()).orElseThrow();
+        assertThat(res.getStepStatuses()).hasSize(stepCount).containsOnly(TestStep.StepStatus.PASSED);
+        assertThat(res.getStatus()).isEqualTo(TestCaseResult.TestResultStatus.PASSED);
     }
 
     /** A manual status change must keep the imported error details and attachments. */

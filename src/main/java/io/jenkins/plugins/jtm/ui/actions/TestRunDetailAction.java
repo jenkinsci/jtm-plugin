@@ -246,32 +246,39 @@ public final class TestRunDetailAction implements Action {
             rsp.sendRedirect2(req.getContextPath() + "/jtm/runs/" + runId + "/");
             return;
         }
+        TestCaseResult.TestResultStatus st;
         try {
-            TestCaseResult.TestResultStatus st =
-                TestCaseResult.TestResultStatus.valueOf(statusStr.trim().toUpperCase(Locale.ROOT));
-            TestCaseResult result = new TestCaseResult(caseId, st, 0L);
-            result.setExecutedBy(runDetailCurrentUser());
-            Optional<TestCaseResult> prev = latestRun.getResultFor(caseId);
-            if (prev.isPresent()) {
-                result.copyExecutionDetailsFrom(prev.get());
-                result.setStepStatuses(new ArrayList<>(prev.get().getStepStatuses()));
-                result.setStepComments(new ArrayList<>(prev.get().getStepComments()));
-            }
-            String rawAssign = req.getParameter("assignedTo");
-            if (rawAssign != null) {
-                result.setAssignedTo(trimToNull(rawAssign));
-            } else if (prev.isPresent()) {
-                result.setAssignedTo(prev.get().getAssignedTo());
-            }
-            if (req.getParameterMap().containsKey("caseComment")) {
-                result.setComment(StringUtils.defaultString(req.getParameter("caseComment")));
-            } else if (prev.isPresent()) {
-                result.setComment(prev.get().getComment());
-            }
-            TestRunService.get().addResult(runId, result, true);
+            st = TestCaseResult.TestResultStatus.valueOf(statusStr.trim().toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException ignored) {
             // invalid enum
+            rsp.sendRedirect2(req.getContextPath() + "/jtm/runs/" + runId + "/");
+            return;
         }
+        String user = runDetailCurrentUser();
+        String rawAssign = req.getParameter("assignedTo");
+        String caseComment = req.getParameterMap().containsKey("caseComment")
+            ? StringUtils.defaultString(req.getParameter("caseComment")) : null;
+        // Read, change and write under the run lock so parallel requests cannot lose an update.
+        TestRunService.get().updateResult(runId, caseId, prev -> {
+            TestCaseResult result = new TestCaseResult(caseId, st, 0L);
+            result.setExecutedBy(user);
+            if (prev != null) {
+                result.copyExecutionDetailsFrom(prev);
+                result.setStepStatuses(new ArrayList<>(prev.getStepStatuses()));
+                result.setStepComments(new ArrayList<>(prev.getStepComments()));
+            }
+            if (rawAssign != null) {
+                result.setAssignedTo(trimToNull(rawAssign));
+            } else if (prev != null) {
+                result.setAssignedTo(prev.getAssignedTo());
+            }
+            if (caseComment != null) {
+                result.setComment(caseComment);
+            } else if (prev != null) {
+                result.setComment(prev.getComment());
+            }
+            return result;
+        }, true);
         rsp.sendRedirect2(req.getContextPath() + "/jtm/runs/" + runId + "/");
     }
 
@@ -644,18 +651,21 @@ public final class TestRunDetailAction implements Action {
         }
 
         TestCaseResult.TestResultStatus overall = aggregateStepStatus(stepStatuses);
-        TestCaseResult result = new TestCaseResult(caseId, overall, 0L);
-        result.setExecutedBy(runDetailCurrentUser());
-        result.setStepStatuses(stepStatuses);
-        Optional<TestCaseResult> prev = latestRun.getResultFor(caseId);
-        result.setStepComments(mergeStepCommentsFromRequest(req, stepStatuses.size(), prev));
-        prev.ifPresent(p -> {
-            result.copyExecutionDetailsFrom(p);
-            result.setComment(p.getComment());
-        });
-        // When steps are set in a run, the step assignment should jump to the current user.
-        result.setAssignedTo(runDetailCurrentUser());
-        TestRunService.get().addResult(runId, result, true);
+        String user = runDetailCurrentUser();
+        // Read, change and write under the run lock so parallel requests cannot lose an update.
+        TestRunService.get().updateResult(runId, caseId, prev -> {
+            TestCaseResult result = new TestCaseResult(caseId, overall, 0L);
+            result.setExecutedBy(user);
+            result.setStepStatuses(stepStatuses);
+            result.setStepComments(mergeStepCommentsFromRequest(req, stepStatuses.size(), prev));
+            if (prev != null) {
+                result.copyExecutionDetailsFrom(prev);
+                result.setComment(prev.getComment());
+            }
+            // When steps are set in a run, the step assignment should jump to the current user.
+            result.setAssignedTo(user);
+            return result;
+        }, true);
         boolean ajax = "1".equals(req.getParameter("ajax"))
             || "XMLHttpRequest".equalsIgnoreCase(req.getHeader("X-Requested-With"));
         if (ajax) {
@@ -699,44 +709,44 @@ public final class TestRunDetailAction implements Action {
             st = TestStep.StepStatus.NOT_RUN;
         }
 
-        Optional<TestCaseResult> prevOpt = latestRun.getResultFor(caseId);
-        List<TestStep.StepStatus> statuses = prevOpt
-            .map(r -> new ArrayList<>(r.getStepStatuses()))
-            .orElseGet(ArrayList::new);
+        TestStep.StepStatus newStatus = st;
         int minLen = TestCaseService.get().findById(caseId).map(tc -> tc.getSteps().size()).orElse(0);
-        int targetSize = Math.max(Math.max(statuses.size(), minLen), idx + 1);
-        while (statuses.size() < targetSize) {
-            statuses.add(TestStep.StepStatus.NOT_RUN);
-        }
-        statuses.set(idx, st);
+        String stepComment = req.getParameterMap().containsKey("stepComment")
+            ? StringUtils.defaultString(req.getParameter("stepComment")) : null;
+        String user = runDetailCurrentUser();
+        // Read, change and write under the run lock so a parallel change of another step
+        // (second tab, second tester) is not overwritten with a stale snapshot.
+        TestCaseResult stored = TestRunService.get().updateResult(runId, caseId, prev -> {
+            List<TestStep.StepStatus> statuses = prev != null
+                ? new ArrayList<>(prev.getStepStatuses()) : new ArrayList<>();
+            int targetSize = Math.max(Math.max(statuses.size(), minLen), idx + 1);
+            while (statuses.size() < targetSize) {
+                statuses.add(TestStep.StepStatus.NOT_RUN);
+            }
+            statuses.set(idx, newStatus);
 
-        List<String> comments = prevOpt
-            .map(r -> new ArrayList<>(r.getStepComments()))
-            .orElseGet(ArrayList::new);
-        while (comments.size() < targetSize) {
-            comments.add("");
-        }
-        if (req.getParameterMap().containsKey("stepComment")) {
-            comments.set(idx, StringUtils.defaultString(req.getParameter("stepComment")));
-        }
+            List<String> comments = prev != null
+                ? new ArrayList<>(prev.getStepComments()) : new ArrayList<>();
+            while (comments.size() < targetSize) {
+                comments.add("");
+            }
+            if (stepComment != null) {
+                comments.set(idx, stepComment);
+            }
 
-        TestCaseResult.TestResultStatus overall = aggregateStepStatus(statuses);
-        TestCaseResult result = new TestCaseResult(caseId, overall, 0L);
-        result.setExecutedBy(runDetailCurrentUser());
-        result.setStepStatuses(statuses);
-        result.setStepComments(comments);
-        prevOpt.ifPresent(p -> {
-            result.copyExecutionDetailsFrom(p);
-            result.setComment(p.getComment());
-        });
-        // When steps are set in a run, the step assignment should jump to the current user.
-        result.setAssignedTo(runDetailCurrentUser());
-        // Same path as other result updates (persist + optional test-case sync).
-        TestRunService.get().addResult(runId, result, true);
-        List<TestStep.StepStatus> saved = TestRunService.get().getByIdOrThrow(runId)
-            .getResultFor(caseId)
-            .map(TestCaseResult::getStepStatuses)
-            .orElseGet(ArrayList::new);
+            TestCaseResult result = new TestCaseResult(caseId, aggregateStepStatus(statuses), 0L);
+            result.setExecutedBy(user);
+            result.setStepStatuses(statuses);
+            result.setStepComments(comments);
+            if (prev != null) {
+                result.copyExecutionDetailsFrom(prev);
+                result.setComment(prev.getComment());
+            }
+            // When steps are set in a run, the step assignment should jump to the current user.
+            result.setAssignedTo(user);
+            return result;
+        }, true);
+        List<TestStep.StepStatus> saved = stored != null ? stored.getStepStatuses() : List.of();
         boolean persisted = idx < saved.size() && saved.get(idx) == st;
         String at = (idx >= 0 && idx < saved.size() && saved.get(idx) != null)
             ? saved.get(idx).name() : "NONE";
@@ -787,8 +797,8 @@ public final class TestRunDetailAction implements Action {
     }
 
     private static List<String> mergeStepCommentsFromRequest(
-        StaplerRequest2 req, int size, Optional<TestCaseResult> prev) {
-        List<String> old = prev.map(TestCaseResult::getStepComments).orElse(List.of());
+        StaplerRequest2 req, int size, TestCaseResult prev) {
+        List<String> old = prev != null ? prev.getStepComments() : List.of();
         List<String> out = new ArrayList<>(size);
         for (int i = 0; i < size; i++) {
             String key = "stepComment_" + i;

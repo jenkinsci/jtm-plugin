@@ -24,6 +24,7 @@ import java.util.Locale;
 import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.UnaryOperator;
 import java.util.logging.Logger;
 
 /**
@@ -240,6 +241,28 @@ public final class TestRunService {
             }
 
             return run;
+        }
+    }
+
+    /**
+     * Read-modify-write of one result under the run lock: {@code change} gets the
+     * current result of {@code testCaseId} ({@code null} if there is none) and
+     * returns the result to store, or {@code null} to store nothing. Parallel
+     * changes to the same result (two tabs, two testers) therefore build on each
+     * other instead of overwriting each other with stale snapshots.
+     *
+     * @return the stored result, or {@code null} if {@code change} returned {@code null}
+     */
+    public TestCaseResult updateResult(String runId, String testCaseId,
+                                       UnaryOperator<TestCaseResult> change, boolean updateTestCase) {
+        JtmPermissions.checkPermission(JtmPermissions.TEST_EXECUTE);
+        synchronized (lockForRun(runId)) {
+            TestCaseResult prev = getByIdOrThrow(runId).getResultFor(testCaseId).orElse(null);
+            TestCaseResult result = change.apply(prev);
+            if (result == null) {
+                return null;
+            }
+            return addResult(runId, result, updateTestCase).getResultFor(testCaseId).orElse(result);
         }
     }
 
