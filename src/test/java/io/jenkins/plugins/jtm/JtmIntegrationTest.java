@@ -23,7 +23,9 @@ import org.htmlunit.FormEncodingType;
 import org.htmlunit.HttpMethod;
 import org.htmlunit.WebResponse;
 import org.htmlunit.WebRequest;
+import org.htmlunit.html.HtmlElement;
 import org.htmlunit.html.HtmlPage;
+import org.htmlunit.html.HtmlSelect;
 import org.htmlunit.util.NameValuePair;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -389,6 +391,69 @@ public class JtmIntegrationTest {
         assertThat(run.getBuildNumber()).isEqualTo(7);
         assertThat(run.getName()).isEqualTo("Manual smoke");
         assertThat(run.getStatus()).isEqualTo(TestRun.RunStatus.PARTIAL);
+    }
+
+    @Test
+    public void ui_newRunPage_pickerHidesCasesOfOtherProjects(JenkinsRule j) throws Exception {
+        service.createTestCaseWithFixedId("TC-PA-1", "Alpha case", TestCase.TestCaseType.MANUAL,
+            TestCase.Priority.MEDIUM, "u", "alpha");
+        service.createTestCaseWithFixedId("TC-PB-1", "Beta case", TestCase.TestCaseType.MANUAL,
+            TestCase.Priority.MEDIUM, "u", "beta");
+
+        JenkinsRule.WebClient wc = j.createWebClient();
+        HtmlPage page = wc.goTo("jtm/runs/newrun?project=alpha");
+        wc.waitForBackgroundJavaScript(2000);
+
+        HtmlElement alphaRow = pickerRow(page, "TC-PA-1");
+        HtmlElement betaRow = pickerRow(page, "TC-PB-1");
+        assertThat(alphaRow.getAttribute("data-jtm-project")).isEqualTo("alpha");
+        assertThat(betaRow.getAttribute("data-jtm-project")).isEqualTo("beta");
+        assertThat(alphaRow.isDisplayed()).isTrue();
+        assertThat(betaRow.isDisplayed()).isFalse();
+
+        HtmlSelect projectSel = page.getHtmlElementById("projectScope");
+        projectSel.setSelectedAttribute("beta", true);
+        wc.waitForBackgroundJavaScript(2000);
+        assertThat(alphaRow.isDisplayed()).isFalse();
+        assertThat(betaRow.isDisplayed()).isTrue();
+
+        projectSel.setSelectedAttribute("", true);
+        wc.waitForBackgroundJavaScript(2000);
+        assertThat(alphaRow.isDisplayed()).isTrue();
+        assertThat(betaRow.isDisplayed()).isTrue();
+    }
+
+    private static HtmlElement pickerRow(HtmlPage page, String testCaseId) {
+        return page.<HtmlElement>getByXPath(
+                "//label[contains(@class,'jtm-newrun-pick__row')][.//input[@value='" + testCaseId + "']]")
+            .get(0);
+    }
+
+    @Test
+    public void ui_saverun_dropsLinkedCasesOfOtherProjects(JenkinsRule j) throws Exception {
+        service.createTestCaseWithFixedId("TC-SA-1", "Alpha case", TestCase.TestCaseType.MANUAL,
+            TestCase.Priority.MEDIUM, "u", "alpha");
+        service.createTestCaseWithFixedId("TC-SB-1", "Beta case", TestCase.TestCaseType.MANUAL,
+            TestCase.Priority.MEDIUM, "u", "beta");
+
+        CrumbIssuer issuer = j.jenkins.getCrumbIssuer();
+        assertThat(issuer).isNotNull();
+        JenkinsRule.WebClient wc = j.createWebClient();
+        WebRequest req = new WebRequest(new URL(j.getURL() + "jtm/saverun"), HttpMethod.POST);
+        req.setEncodingType(FormEncodingType.URL_ENCODED);
+        List<NameValuePair> pairs = new ArrayList<>();
+        pairs.add(new NameValuePair("jobName", "ui-job"));
+        pairs.add(new NameValuePair("projectScope", "alpha"));
+        pairs.add(new NameValuePair("linkedTestCaseId", "TC-SA-1"));
+        pairs.add(new NameValuePair("linkedTestCaseId", "TC-SB-1"));
+        pairs.add(new NameValuePair(issuer.getCrumbRequestField(), issuer.getCrumb()));
+        req.setRequestParameters(pairs);
+
+        wc.getPage(req);
+
+        TestRun run = store.findRecentRuns(1).get(0);
+        assertThat(run.getProjectScope()).isEqualTo("alpha");
+        assertThat(run.getLinkedTestCaseIds()).containsExactly("TC-SA-1");
     }
 
     @Test

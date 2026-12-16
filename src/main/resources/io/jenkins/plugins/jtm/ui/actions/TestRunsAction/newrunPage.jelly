@@ -95,7 +95,7 @@
             </div>
             <div class="jtm-newrun-pick">
               <j:forEach var="tc" items="${it.testCasesForPicker}">
-                <label class="jtm-newrun-pick__row" data-jtm-type="${tc.type.name()}">
+                <label class="jtm-newrun-pick__row" data-jtm-type="${tc.type.name()}" data-jtm-project="${tc.projectScope}">
                   <input type="checkbox" name="linkedTestCaseId" value="${tc.id}"/>
                   <span class="jtm-newrun-mono">${tc.id}</span>
                   <span class="jtm-newrun-pick__title">${tc.title}</span>

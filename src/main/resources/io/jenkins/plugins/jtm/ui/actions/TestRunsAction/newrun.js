@@ -4,8 +4,12 @@
   const initNewRun = () => {
     const all = document.getElementById("jtm-newrun-linked-all");
     const filterSel = document.getElementById("jtm-newrun-type-filter");
+    const projectSel = document.getElementById("projectScope");
 
-    function rowVisible(row, mode) {
+    function rowVisible(row, mode, project) {
+      if (project && (row.getAttribute("data-jtm-project") || "").trim() !== project) {
+        return false;
+      }
       const t = (row.getAttribute("data-jtm-type") || "").toUpperCase();
       if (mode === "manual") {
         return t === "MANUAL" || t === "EXPLORATORY";
@@ -18,9 +22,10 @@
 
     function applyTypeFilter() {
       const mode = filterSel && filterSel.value ? filterSel.value : "all";
+      const project = projectSel && projectSel.value ? projectSel.value.trim() : "";
       const rows = document.querySelectorAll(".jtm-newrun-pick__row");
       rows.forEach((row) => {
-        const show = rowVisible(row, mode);
+        const show = rowVisible(row, mode, project);
         row.style.display = show ? "" : "none";
         if (!show) {
           const cb = row.querySelector('input[type="checkbox"]');
@@ -37,6 +42,10 @@
     if (filterSel) {
       filterSel.addEventListener("change", applyTypeFilter);
     }
+    if (projectSel) {
+      projectSel.addEventListener("change", applyTypeFilter);
+    }
+    applyTypeFilter();
 
     if (all) {
       all.addEventListener("change", () => {
