@@ -132,6 +132,17 @@ try {
   check(await walkUntil((i) => i.state !== 'playing'), 'walking into the exit portal starts a transition');
   check(await until((i) => i.state === 'playing' && i.level === 'Run Archive'), 'back in the run archive');
 
+  // East side door → corridor with the next five (older) runs, west door back
+  await teleport(9, -1, -Math.PI / 2);
+  check(await walkUntil((i) => i.state !== 'playing'), 'walking through the east door starts a transition');
+  check(await until((i) => i.state === 'playing' && i.level === 'Run Archive · runs 6–10'), 'east door leads to the corridor with runs 6–10');
+  check(await goTo('shop-backend-main-410'), 'next corridor has a gate for run #410');
+  await shot('04-corridor');
+  await teleport(-9, -1, Math.PI / 2);
+  check(await walkUntil((i) => i.state !== 'playing'), 'walking through the west door starts a transition');
+  check(await until((i) => i.state === 'playing' && i.level === 'Run Archive'), 'west door leads back to the newest runs');
+  check((await info()).x > 6, 'arrives at the east door it came through');
+
   // Gate of the fourth newest run (#412, gate x = 4)
   await teleport(4, -3.5, 0);
   await page.waitForTimeout(300);

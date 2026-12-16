@@ -93,9 +93,9 @@ Run Archive (entry level)                 Test Run (one per run)
                                                  ┌─────┐
 ┌──[◊]─[◊]─[◊]─[◊]─[◊]──┐               ┌────────┤  s  ├────────┐  one sector per test group,
 │  gates: 5 newest runs │               │ sector ▭  p  ▭ sector │  most failures nearest the hub
-│ [console] all runs,   │  walk into    ├────────┤  i  ├────────┤
-│  search + filter      │ ── a gate ──▶ │ sector ▭  n  ▭ sector │  sector: failure stations along
-└───────────────────────┘               └────────┤  e  ├────────┘  an aisle, console + LED rack
+│ [console] all runs,   ╞═ door: next   ├────────┤  i  ├────────┤
+│  search + filter      │  5 older runs │ sector ▭  n  ▭ sector │  sector: failure stations along
+└───────────────────────┘ ── a gate ──▶ └────────┤  e  ├────────┘  an aisle, console + LED rack
                           ◀── portal ──   ┌──────┘ ▭▭  └──────┐
                                           │ [index] CENTRAL HUB │  status wall, run index console
                                           └────────[◊]──────────┘
@@ -103,8 +103,12 @@ Run Archive (entry level)                 Test Run (one per run)
 
 The run archive is a level of its own: a test run is chosen there, not
 preloaded. The five most recent runs are gates you can walk through (one step
-to the run you usually want). The console opens a searchable list of all runs,
-so the archive scales to any number of runs without longer walks.
+to the run you usually want). A door in the east wall leads to a further
+corridor with the next five older runs (runs 6–10, then 11–15, …), a door in
+its west wall back to the newer ones; each corridor is built on its own, so the
+cost stays the same for any number of runs. Back from a run, you arrive in front
+of its gate in its corridor. The console opens a searchable list of all runs,
+so no run is more than one list away.
 
 Inside a run, each test group (suite) is a **sector**. Only failures get a
 station of their own; passed / skipped / pending results are aggregated into an

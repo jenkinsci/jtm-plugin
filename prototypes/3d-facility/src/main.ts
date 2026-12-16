@@ -8,7 +8,8 @@ import { JtmTriageBackend, TriageSync } from './data/triageSync';
 import { distinctErrors, sameErrorClusters, triageReport } from './data/analysis';
 import { formatDuration } from './data/format';
 import { Interactor } from './interaction/Interactor';
-import { buildLobbyLevel } from './levels/LobbyLevel';
+import { buildLobbyLevel, type LobbyCallbacks } from './levels/LobbyLevel';
+import { pageLabel } from './levels/lobbyPages';
 import { buildRunLevel, type RunLevel } from './levels/RunLevel';
 import { shortName } from './levels/RunLevel';
 import { PlayerController } from './player/PlayerController';
@@ -135,14 +136,26 @@ async function transition(label: string, build: () => Promise<Level>): Promise<v
   else showPause();
 }
 
+const lobbyCallbacks: LobbyCallbacks = {
+  enterRun: (id) => void enterRun(id),
+  openRunSelector,
+  enterCorridor: (page, from) => void enterCorridor(page, from),
+};
+
 function enterArchive(fromRunId?: string): Promise<void> {
   return transition('RUN ARCHIVE', async () => {
     runs = await source.listRuns();
     currentRun = undefined;
     runLevel = undefined;
     hud.setContext({ kind: 'archive', runCount: runs.length });
-    return buildLobbyLevel(runs, { enterRun, openRunSelector }, fromRunId);
+    return buildLobbyLevel(runs, lobbyCallbacks, { fromRunId });
   });
+}
+
+/** Side door of the run archive: the next corridor with older / newer runs (same run list). */
+function enterCorridor(page: number, fromPage: number): Promise<void> {
+  return transition(`RUN ARCHIVE · ${pageLabel(page, runs.length).toUpperCase()}`, async () =>
+    buildLobbyLevel(runs, lobbyCallbacks, { page, fromPage }));
 }
 
 function enterRun(id: string): Promise<void> {
@@ -679,7 +692,7 @@ async function boot(): Promise<void> {
     return;
   }
   hud.setContext({ kind: 'archive', runCount: runs.length });
-  swapLevel(buildLobbyLevel(runs, { enterRun, openRunSelector }));
+  swapLevel(buildLobbyLevel(runs, lobbyCallbacks));
   setState('menu');
   if (startRunId && params.get('data') !== 'sample') {
     // Opened from a JTM run: straight into that run (ends on the pause screen)
@@ -703,7 +716,7 @@ Object.assign(window, {
     engine, player, source,
     get level() { return level; },
     get state() { return state; },
-    enterRun, enterArchive, triage, sync,
+    enterRun, enterArchive, enterCorridor, triage, sync,
     /** Target of N and the test shown in diagnostics (smoke test). */
     get next() { return nextTarget(); },
     get shown() { return diagnostics.current?.testCaseId; },
