@@ -61,7 +61,8 @@ public class TestRunsAction implements Action {
 
     /**
      * For newrun.jelly — test cases to link to a new run.
-     * Always lists all cases (findAll(null)); do not apply the UI project filter here.
+     * Lists all cases (findAll(null)) because the project is chosen on the page itself;
+     * each row carries its project scope and newrun.js hides cases of other projects.
      */
     public List<TestCase> getTestCasesForPicker() {
         JtmPermissions.checkPermission(JtmPermissions.TEST_EXECUTE);
@@ -224,7 +225,7 @@ public class TestRunsAction implements Action {
         String[] rawLinked = req.getParameterValues("linkedTestCaseId");
         if (rawLinked != null) {
             for (String s : rawLinked) {
-                if (s != null && !s.isBlank()) {
+                if (s != null && !s.isBlank() && belongsToProject(s.trim(), projectScope)) {
                     linked.add(s.trim());
                 }
             }
@@ -233,6 +234,19 @@ public class TestRunsAction implements Action {
         TestRun run = TestRunService.get().createAdHocRun(
             name, job, buildNum, branchRaw != null ? branchRaw : "", notes, linked, user, projectScope);
         rsp.sendRedirect2(req.getContextPath() + "/jtm/runs/" + run.getId() + "/");
+    }
+
+    /**
+     * A run scoped to a project may only link test cases of that project.
+     * Unscoped runs (blank project) accept any case.
+     */
+    private static boolean belongsToProject(String testCaseId, String projectScope) {
+        if (projectScope == null || projectScope.isBlank()) {
+            return true;
+        }
+        return JtmStore.get().findTestCaseById(testCaseId)
+            .map(tc -> projectScope.trim().equals(StringUtils.trimToEmpty(tc.getProjectScope())))
+            .orElse(false);
     }
 
     private static String trimRunParam(String s) {

@@ -540,6 +540,7 @@ public final class TestRunDetailAction implements Action {
 
         @GET
         public void doIndex(StaplerRequest2 req, StaplerResponse2 rsp) throws IOException {
+            JtmPermissions.checkPermission(JtmPermissions.TEST_VIEW);
             rsp.setStatus(200);
             rsp.setContentType(JtmAttachmentStore.contentType(file.getName()));
             rsp.setHeader("X-Content-Type-Options", "nosniff");
