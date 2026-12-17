@@ -85,6 +85,29 @@
     cell.innerHTML = '<span class="jtm-badge jtm-res--' + status + '">' + status + "</span>";
   }
 
+  /**
+   * The analysis fields of a FAILED / BLOCKED result are rendered on the server.
+   * When a row becomes (or stops being) a failure, reload the page so they appear
+   * (or disappear) at once. Returns true if the page is reloading.
+   */
+  function reloadIfAnalysisChanged(row, status) {
+    if (!status) {
+      return false;
+    }
+    const failure = status === "FAILED" || status === "BLOCKED";
+    const shown = row.querySelector(".jtm-case-triage") !== null;
+    if (failure === shown) {
+      return false;
+    }
+    const caseId = row.getAttribute("data-case-id");
+    const steps = row.querySelector("details.jtm-step-details");
+    if (caseId && steps && steps.open) {
+      localStorage.setItem("jtm-open-step-case", caseId);
+    }
+    window.location.reload();
+    return true;
+  }
+
   function postAutosaveForm(form) {
     const method = (form.method || "POST").toUpperCase();
     return fetch(form.action, {
@@ -125,6 +148,9 @@
                 return;
               }
               const overall = aggregateRowStatus(row);
+              if (reloadIfAnalysisChanged(row, overall)) {
+                return;
+              }
               setCurrentBadge(row, overall);
               const rs = row.querySelector('form[data-form-kind="result"] select[name="resultStatus"]');
               if (rs && overall && rs.value !== overall) {
@@ -161,7 +187,11 @@
             }
           } else if (form.dataset.formKind === "result") {
             const selected = form.querySelector('select[name="resultStatus"]');
-            setCurrentBadge(row, selected ? selected.value : null);
+            const status = selected ? selected.value : null;
+            if (reloadIfAnalysisChanged(row, status)) {
+              return;
+            }
+            setCurrentBadge(row, status);
           }
         }).catch(() => {
           form.dataset.saving = "0";
