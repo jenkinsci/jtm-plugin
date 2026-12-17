@@ -28,6 +28,52 @@ public class JUnitXmlImportParserTest {
     }
 
     @Test
+    public void qualifyTitlesSharedByClasses_prefixesClassOnlyWhereNameIsAmbiguous() throws Exception {
+        String xml = "<testsuites>"
+            + "<testsuite name=\"A\"><testcase classname=\"shop.CartIT\" name=\"addsItem\"/>"
+            + "<testcase classname=\"shop.CartIT\" name=\"removesItem\"/>"
+            + "<testcase classname=\"shop.CartIT\" name=\"TC-7\"/></testsuite>"
+            + "<testsuite name=\"B\"><testcase classname=\"shop.WishlistIT\" name=\"AddsItem\"/>"
+            + "<testcase classname=\"shop.WishlistIT\" name=\"TC-7\"/></testsuite>"
+            + "</testsuites>";
+        JUnitXmlImportParser.ParseResult pr = JUnitXmlImportParser.parse(
+            new java.io.ByteArrayInputStream(xml.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+
+        pr.qualifyTitlesSharedByClasses(c -> "Webshop", c -> false);
+
+        assertThat(pr.getCases()).extracting(JUnitXmlImportParser.ImportedCase::getDisplayTitle)
+            .containsExactly("shop.CartIT.addsItem", "removesItem", "TC-7", "shop.WishlistIT.AddsItem", "TC-7");
+    }
+
+    @Test
+    public void qualifyTitlesSharedByClasses_keepsSameNameInDifferentProjects() throws Exception {
+        String xml = "<testsuites>"
+            + "<testsuite name=\"A\"><testcase classname=\"shop.CartIT\" name=\"addsItem\"/></testsuite>"
+            + "<testsuite name=\"B\"><testcase classname=\"shop.WishlistIT\" name=\"addsItem\"/></testsuite>"
+            + "</testsuites>";
+        JUnitXmlImportParser.ParseResult pr = JUnitXmlImportParser.parse(
+            new java.io.ByteArrayInputStream(xml.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+
+        pr.qualifyTitlesSharedByClasses(JUnitXmlImportParser.ImportedCase::getProjectScope, c -> false);
+
+        assertThat(pr.getCases()).extracting(JUnitXmlImportParser.ImportedCase::getDisplayTitle)
+            .containsExactly("addsItem", "addsItem");
+    }
+
+    @Test
+    public void qualifyTitlesSharedByClasses_qualifiesUniqueNameWhenAlreadyQualified() throws Exception {
+        String xml = "<testsuite name=\"A\"><testcase classname=\"shop.WishlistIT\" name=\"addsItem\"/>"
+            + "<testcase classname=\"shop.WishlistIT\" name=\"removesItem\"/></testsuite>";
+        JUnitXmlImportParser.ParseResult pr = JUnitXmlImportParser.parse(
+            new java.io.ByteArrayInputStream(xml.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+
+        pr.qualifyTitlesSharedByClasses(c -> "Webshop", c -> "addsItem".equals(c.getDisplayTitle()));
+
+        assertThat(pr.getCases()).extracting(JUnitXmlImportParser.ImportedCase::getDisplayTitle)
+            .containsExactly("shop.WishlistIT.addsItem", "removesItem");
+    }
+
+    @Test
     public void toCaseId_prefersJtmStyleIdInName() {
         assertThat(JUnitXmlImportParser.toCaseId("any.Class", "TC-ABC-1")).isEqualTo("TC-ABC-1");
     }

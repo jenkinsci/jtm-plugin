@@ -500,7 +500,7 @@ Both can be followed by the [quality gate](#pipeline-step-enforcequalitygate).
 
 | Field | Description |
 |-------|-------------|
-| **JUnit XML file** | Workspace-relative path, e.g. `target/surefire-reports/TEST-shop.xml`. Wildcards (`*`, `?`) are allowed; then the **first** matching file is used. |
+| **JUnit XML file** | Workspace-relative path, e.g. `target/surefire-reports/TEST-shop.xml`. Wildcards (`*`, `?`, `**`) are allowed; then **all** matching files are imported into the same run. |
 | **Target run ID** | Optional. Add the results to an existing run (e.g. `RUN-0042`) instead of creating a new one. |
 | **New run name** | Optional. Defaults to `JUnit Import — <job> #<build>`. |
 | **Project scope** | Optional project for the import: used for the new run, for created test cases and for matching test cases by title. If empty, the `name` attribute of `<testsuite>` is used instead (see below). |
@@ -555,18 +555,18 @@ How JTM reads it:
 | `<testcase>` with `<skipped/>` | `SKIPPED` |
 | `<testcase>` without any of these | `PASSED` |
 | `time` (seconds) | duration in ms |
-| `name` | test case title (when a test case is created) |
+| `name` | test case title (when a test case is created); `classname.name` if the same `name` occurs in several classes of the project (see below) |
 | `name` of the enclosing `<testsuite>` | project of the created test cases and of the new run, **only if *Project scope* is empty** |
 
 **Matching results to test cases:**
 
 1. If the testcase `name` is a JTM ID (`TC-` followed by letters, digits, `.`, `_` or `-`, e.g. `TC-005`), the result belongs to exactly that test case. This is the most reliable way — make your test framework report the JTM ID as the test name (e.g. `@DisplayName("TC-005")` in JUnit 5).
-2. Otherwise JTM looks for an existing test case with the **same title** (= testcase `name`, case-insensitive) **in the same project** (= *Project scope*, or testsuite `name` if empty) and reuses it. Re-running the same suite therefore does not create duplicates.
+2. Otherwise JTM looks for an existing test case with the **same title** (= testcase `name`, case-insensitive) **in the same project** (= *Project scope*, or testsuite `name` if empty) and reuses it. Re-running the same suite therefore does not create duplicates. If the same `name` occurs in several classes (e.g. `addsItem()` in `shop.CartIT` and `shop.WishlistIT`), the title is `classname.name` (`shop.CartIT.addsItem`), so each class keeps its own test case. Once a name has such titles in a project, later imports keep using `classname.name` for it, even if they contain only one of the classes.
 3. Otherwise a new ID `TC-NNNN` is assigned. With *Create missing test cases* enabled, the test case is created; without it, the result is stored in the run only.
 
 **Screenshots and logs of failures:** a line `[[ATTACHMENT|path]]` in the output of a failed test — written by Playwright's JUnit reporter and by the JUnit Attachments convention — makes JTM copy that file into the run. The path may be relative to the JUnit file, relative to the workspace, or absolute inside the workspace. Kept are images (`.png`, `.jpg`, `.gif`, `.webp`) and text logs (`.txt`, `.log`) inside the workspace, up to 10 MB per file, 10 per result and 100 MB per import; other files (e.g. `trace.zip`, videos) are skipped. The run page shows them under *Details* below the error, next to the stack trace and the output. They are stored under `$JENKINS_HOME/jtm/attachments/` and deleted with the run. For Playwright use `reporter: [['junit', { outputFile: 'results/junit.xml' }]]` and `use: { screenshot: 'only-on-failure' }`.
 
-The build console shows a summary, e.g. `[JTM] importJUnit Imported 4 results into run RUN-0013 (created cases: 2, attachments: 3)`. If the file is missing or not valid XML, the build is marked **UNSTABLE**.
+The build console shows a summary, e.g. `[JTM] importJUnit Imported 4 results from 2 file(s) into run RUN-0013 (created cases: 2, attachments: 3)`. If no file matches or a file is not valid XML, the build is marked **UNSTABLE** (the results of the other files are still imported).
 
 ### Pipeline step `publishJTMResults`
 

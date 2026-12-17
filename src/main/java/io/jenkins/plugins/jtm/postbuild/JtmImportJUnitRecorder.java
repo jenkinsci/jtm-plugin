@@ -31,10 +31,16 @@ import java.io.InputStream;
 import java.io.Serializable;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.IdentityHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * Freestyle/Post-build action: import JUnit XML into a JTM run.
@@ -106,45 +112,68 @@ public final class JtmImportJUnitRecorder extends Notifier implements SimpleBuil
             return true;
         }
 
-        FilePath xml = resolveJUnitFile(workspace, resolvedJunitFile);
-        if (xml == null) {
-            listener.error(logPrefix + " JUnit file not found: " + resolvedJunitFile);
-            build.setResult(Result.UNSTABLE);
-            return true;
-        }
+        List<FilePath> xmlFiles;
         try {
-            if (!xml.exists()) {
-                listener.error(logPrefix + " JUnit file not found: " + resolvedJunitFile);
-                build.setResult(Result.UNSTABLE);
-                return true;
-            }
+            xmlFiles = resolveJUnitFiles(workspace, resolvedJunitFile);
         } catch (Exception e) {
+            if (e instanceof InterruptedException) {
+                Thread.currentThread().interrupt();
+            }
             listener.error(logPrefix + " Could not access JUnit file: " + e.getMessage());
             build.setResult(Result.UNSTABLE);
             return true;
         }
-
-        JUnitXmlImportParser.ParseResult parsed;
-        try (InputStream in = xml.read()) {
-            parsed = JUnitXmlImportParser.parse(in);
-        } catch (Exception e) {
-            listener.error(logPrefix + " Could not parse JUnit XML: " + e.getMessage());
+        if (xmlFiles.isEmpty()) {
+            listener.error(logPrefix + " JUnit file not found: " + resolvedJunitFile);
             build.setResult(Result.UNSTABLE);
             return true;
         }
+
+        // Every matching file is imported into the same run; attachment paths stay relative to their own file.
+        List<JUnitXmlImportParser.ImportedCase> allCases = new ArrayList<>();
+        Map<JUnitXmlImportParser.ImportedCase, FilePath> xmlDirByCase = new IdentityHashMap<>();
+        String suiteProjectScope = "";
+        for (FilePath xml : xmlFiles) {
+            JUnitXmlImportParser.ParseResult fileResult;
+            try (InputStream in = xml.read()) {
+                fileResult = JUnitXmlImportParser.parse(in);
+            } catch (Exception e) {
+                listener.error(logPrefix + " Could not parse JUnit XML " + xml.getName() + ": " + e.getMessage());
+                build.setResult(Result.UNSTABLE);
+                continue;
+            }
+            for (JUnitXmlImportParser.ImportedCase c : fileResult.getCases()) {
+                allCases.add(c);
+                xmlDirByCase.put(c, xml.getParent());
+            }
+            if (StringUtils.isBlank(suiteProjectScope)) {
+                suiteProjectScope = StringUtils.trimToEmpty(fileResult.getProjectScope());
+            }
+        }
+        JUnitXmlImportParser.ParseResult parsed = new JUnitXmlImportParser.ParseResult(allCases, suiteProjectScope);
 
         if (parsed.getResults().isEmpty()) {
             listener.getLogger().println(logPrefix + " No testcase entries found in " + resolvedJunitFile);
             return true;
         }
-
         TestCaseService testCaseService = TestCaseService.get();
+        Map<String, String> existingByTitleAndProject = buildExistingByTitleAndProject(testCaseService);
+        Set<String> qualifiedNamesByProject = buildQualifiedNamesByProject(testCaseService);
+        // classname.name once a name was qualified in the project, whatever classes this import holds.
+        parsed.qualifyTitlesSharedByClasses(
+            c -> effectiveProjectScope(resolvedProjectScope, c.getProjectScope()),
+            c -> {
+                String project = effectiveProjectScope(resolvedProjectScope, c.getProjectScope());
+                return existingByTitleAndProject.containsKey(
+                        compositeTitleKey(c.getClassname() + "." + c.getDisplayTitle(), project))
+                    || qualifiedNamesByProject.contains(compositeTitleKey(c.getDisplayTitle(), project));
+            });
+
         int createdCases = 0;
         // When JUnit doesn't provide a JTM id (no "TC-..." in testcase name), we generate
         // continuous ids (TC-0001, TC-0002, ...) instead of deriving the id from the name.
         // Also, titles come from the junit testcase "name" directly (no "Auto from JUnit: " prefix).
         Map<String, String> sequentialIdsByCaseIdentifier = new java.util.LinkedHashMap<>();
-        Map<String, String> existingByTitleAndProject = buildExistingByTitleAndProject(testCaseService);
         for (JUnitXmlImportParser.ImportedCase c : parsed.getCases()) {
             if (c.isExplicitIdProvided()) {
                 continue;
@@ -214,7 +243,7 @@ public final class JtmImportJUnitRecorder extends Notifier implements SimpleBuil
         for (JUnitXmlImportParser.ImportedCase c : parsed.getCases()) {
             TestCaseResult r = c.getResult();
             if (!c.getAttachmentPaths().isEmpty() && StringUtils.isNotBlank(r.getTestCaseId())) {
-                r.setAttachments(copier.copy(xml.getParent(), targetRun.getId(), r.getTestCaseId(),
+                r.setAttachments(copier.copy(xmlDirByCase.get(c), targetRun.getId(), r.getTestCaseId(),
                     c.getAttachmentPaths()));
                 attached += r.getAttachments().size();
             }
@@ -222,7 +251,7 @@ public final class JtmImportJUnitRecorder extends Notifier implements SimpleBuil
         }
 
         listener.getLogger().println(logPrefix + " Imported " + parsed.getResults().size()
-            + " results into run " + targetRun.getId() + " (created cases: " + createdCases
+            + " results from " + xmlFiles.size() + " file(s) into run " + targetRun.getId() + " (created cases: " + createdCases
             + (attached > 0 ? ", attachments: " + attached : "") + ")");
         return true;
     }
@@ -239,22 +268,16 @@ public final class JtmImportJUnitRecorder extends Notifier implements SimpleBuil
         }
     }
 
-    private FilePath resolveJUnitFile(FilePath workspace, String resolvedJunitFile) {
-        try {
-            if (resolvedJunitFile.contains("*") || resolvedJunitFile.contains("?")) {
-                FilePath[] matches = workspace.list(resolvedJunitFile);
-                if (matches.length == 0) {
-                    return null;
-                }
-                return matches[0];
-            }
-            return workspace.child(resolvedJunitFile);
-        } catch (IOException e) {
-            return null;
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            return null;
+    /** All files matching a pattern with {@code *} / {@code ?} (sorted by path), else the one named file if it exists. */
+    private List<FilePath> resolveJUnitFiles(FilePath workspace, String resolvedJunitFile)
+        throws IOException, InterruptedException {
+        if (resolvedJunitFile.contains("*") || resolvedJunitFile.contains("?")) {
+            List<FilePath> matches = new ArrayList<>(Arrays.asList(workspace.list(resolvedJunitFile)));
+            matches.sort(Comparator.comparing(FilePath::getRemote));
+            return matches;
         }
+        FilePath file = workspace.child(resolvedJunitFile);
+        return file.exists() ? List.of(file) : List.of();
     }
 
     private Map<String, String> buildExistingByTitleAndProject(TestCaseService testCaseService) {
@@ -263,6 +286,25 @@ public final class JtmImportJUnitRecorder extends Notifier implements SimpleBuil
             byTitleProject.putIfAbsent(compositeTitleKey(tc.getTitle(), tc.getProjectScope()), tc.getId());
         }
         return byTitleProject;
+    }
+
+    /**
+     * Title keys of the names that existing test cases carry qualified as {@code classname.name}:
+     * for {@code shop.CartIT.addsItem} the keys of {@code CartIT.addsItem} and {@code addsItem}
+     * (a classname has no spaces; the name may contain dots).
+     */
+    private Set<String> buildQualifiedNamesByProject(TestCaseService testCaseService) {
+        Set<String> names = new HashSet<>();
+        for (TestCase tc : testCaseService.findAll()) {
+            String title = StringUtils.trimToEmpty(tc.getTitle());
+            for (int dot = title.indexOf('.'); dot > 0 && dot < title.length() - 1; dot = title.indexOf('.', dot + 1)) {
+                if (StringUtils.containsWhitespace(title.substring(0, dot))) {
+                    break;
+                }
+                names.add(compositeTitleKey(title.substring(dot + 1), tc.getProjectScope()));
+            }
+        }
+        return names;
     }
 
     private String compositeTitleKey(String title, String projectScope) {

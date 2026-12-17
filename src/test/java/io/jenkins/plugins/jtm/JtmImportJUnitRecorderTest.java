@@ -167,6 +167,123 @@ public class JtmImportJUnitRecorderTest {
             .noneMatch(tc -> "Unknown case without id".equals(tc.getTitle()));
     }
 
+    private static TestBuilder writeJUnitFiles(String... namesAndXml) {
+        return new TestBuilder() {
+            @Override
+            public boolean perform(AbstractBuild<?, ?> build, Launcher launcher, BuildListener listener)
+                throws InterruptedException, java.io.IOException {
+                FilePath ws = build.getWorkspace();
+                assertThat(ws).isNotNull();
+                for (int i = 0; i < namesAndXml.length; i += 2) {
+                    ws.child("target/surefire-reports/" + namesAndXml[i]).write(namesAndXml[i + 1], StandardCharsets.UTF_8.name());
+                }
+                return true;
+            }
+        };
+    }
+
+    private static String suite(String classname, String... testcaseNames) {
+        StringBuilder xml = new StringBuilder("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<testsuite name=\"Webshop\">\n");
+        for (String name : testcaseNames) {
+            xml.append("  <testcase classname=\"").append(classname).append("\" name=\"").append(name).append("\" time=\"0.1\"/>\n");
+        }
+        return xml.append("</testsuite>\n").toString();
+    }
+
+    @Test
+    public void postBuild_glob_importsEveryMatchingFile(JenkinsRule j) throws Exception {
+        FreeStyleProject p = j.createFreeStyleProject("jtm-import-glob");
+        p.getBuildersList().add(writeJUnitFiles(
+            "TEST-shop.CartIT.xml", suite("shop.CartIT", "Cart keeps items after login"),
+            "TEST-shop.SearchIT.xml", suite("shop.SearchIT", "Search finds products")));
+        p.getPublishersList().add(new JtmImportJUnitRecorder(
+            "target/surefire-reports/*.xml", "", "", "", true));
+
+        j.assertBuildStatusSuccess(p.scheduleBuild2(0));
+
+        TestRun run = store.findRecentRuns(20).stream()
+            .filter(r -> "jtm-import-glob".equals(r.getJobName()))
+            .findFirst()
+            .orElseThrow();
+        assertThat(run.getResults()).hasSize(2);
+        assertThat(service.findAll())
+            .extracting(TestCase::getTitle)
+            .contains("Cart keeps items after login", "Search finds products");
+    }
+
+    @Test
+    public void postBuild_sameMethodNameInTwoClasses_createsOneTestCaseEach(JenkinsRule j) throws Exception {
+        FreeStyleProject p = j.createFreeStyleProject("jtm-import-same-method");
+        p.getBuildersList().add(writeJUnitFiles(
+            "TEST-shop.CartIT.xml", suite("shop.CartIT", "addsItem", "removesItem"),
+            "TEST-shop.WishlistIT.xml", suite("shop.WishlistIT", "addsItem")));
+        p.getPublishersList().add(new JtmImportJUnitRecorder(
+            "target/surefire-reports/*.xml", "", "", "Wishlist", true));
+
+        j.assertBuildStatusSuccess(p.scheduleBuild2(0));
+        j.assertBuildStatusSuccess(p.scheduleBuild2(0));
+
+        List<TestCase> created = service.findAll().stream()
+            .filter(tc -> "Wishlist".equals(tc.getProjectScope()))
+            .toList();
+        assertThat(created)
+            .extracting(TestCase::getTitle)
+            .containsExactlyInAnyOrder("shop.CartIT.addsItem", "shop.WishlistIT.addsItem", "removesItem");
+
+        TestRun latest = store.findRecentRuns(20).stream()
+            .filter(r -> "jtm-import-same-method".equals(r.getJobName()))
+            .findFirst()
+            .orElseThrow();
+        assertThat(latest.getResults())
+            .extracting(TestCaseResult::getTestCaseId)
+            .containsExactlyInAnyOrderElementsOf(created.stream().map(TestCase::getId).toList());
+    }
+
+    @Test
+    public void postBuild_sameMethodName_laterImportOfOneClassReusesItsTestCase(JenkinsRule j) throws Exception {
+        FreeStyleProject both = j.createFreeStyleProject("jtm-import-both-classes");
+        both.getBuildersList().add(writeJUnitFiles(
+            "TEST-shop.CartIT.xml", suite("shop.CartIT", "addsItem"),
+            "TEST-shop.WishlistIT.xml", suite("shop.WishlistIT", "addsItem")));
+        both.getPublishersList().add(new JtmImportJUnitRecorder(
+            "target/surefire-reports/*.xml", "", "", "Favourites", true));
+        j.assertBuildStatusSuccess(both.scheduleBuild2(0));
+
+        // Only one class reported, e.g. -Dtest=WishlistIT.
+        FreeStyleProject one = j.createFreeStyleProject("jtm-import-one-class");
+        one.getBuildersList().add(writeJUnitFiles(
+            "TEST-shop.WishlistIT.xml", suite("shop.WishlistIT", "addsItem")));
+        one.getPublishersList().add(new JtmImportJUnitRecorder(
+            "target/surefire-reports/TEST-shop.WishlistIT.xml", "", "", "Favourites", true));
+        j.assertBuildStatusSuccess(one.scheduleBuild2(0));
+
+        // A new class with the same method name, imported alone.
+        FreeStyleProject other = j.createFreeStyleProject("jtm-import-new-class");
+        other.getBuildersList().add(writeJUnitFiles(
+            "TEST-shop.CompareIT.xml", suite("shop.CompareIT", "addsItem")));
+        other.getPublishersList().add(new JtmImportJUnitRecorder(
+            "target/surefire-reports/TEST-shop.CompareIT.xml", "", "", "Favourites", true));
+        j.assertBuildStatusSuccess(other.scheduleBuild2(0));
+
+        List<TestCase> cases = service.findAll().stream()
+            .filter(tc -> "Favourites".equals(tc.getProjectScope()))
+            .toList();
+        assertThat(cases)
+            .extracting(TestCase::getTitle)
+            .containsExactlyInAnyOrder("shop.CartIT.addsItem", "shop.WishlistIT.addsItem", "shop.CompareIT.addsItem");
+
+        String wishlistId = cases.stream()
+            .filter(tc -> "shop.WishlistIT.addsItem".equals(tc.getTitle()))
+            .findFirst().orElseThrow().getId();
+        TestRun oneRun = store.findRecentRuns(20).stream()
+            .filter(r -> "jtm-import-one-class".equals(r.getJobName()))
+            .findFirst()
+            .orElseThrow();
+        assertThat(oneRun.getResults())
+            .extracting(TestCaseResult::getTestCaseId)
+            .containsExactly(wishlistId);
+    }
+
     @Test
     public void postBuild_missingFile_marksUnstable(JenkinsRule j) throws Exception {
         FreeStyleProject p = j.createFreeStyleProject("jtm-import-missing");
