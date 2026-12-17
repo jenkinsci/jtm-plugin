@@ -763,6 +763,70 @@ public class JtmIntegrationTest {
             .isEqualTo(TestCase.TestCaseStatus.PASSED);
     }
 
+    private TestRun publishAndGetRun(JenkinsRule j, String jobName, String json, String stepArgs)
+            throws Exception {
+        WorkflowJob job = j.createProject(WorkflowJob.class, jobName);
+        job.setDefinition(new CpsFlowDefinition(
+            "node { writeFile file: 'results.json', text: '" + json
+                + "'; publishJTMResults resultsFile: 'results.json'" + stepArgs + " }", true));
+        WorkflowRun build = j.assertBuildStatusSuccess(job.scheduleBuild2(0));
+        String runId = build.getAction(io.jenkins.plugins.jtm.pipeline.JtmPublishedRunAction.class)
+            .getLastPublishedRunId();
+        return runService.getByIdOrThrow(runId);
+    }
+
+    @Test
+    public void pipelineStep_publishJTMResults_projectScopeParameter_setsRunAndCreatedCaseProject(JenkinsRule j)
+            throws Exception {
+        String json = "{\"projectScope\":\"FromFile\",\"results\":[{\"testCaseId\":\"TC-9101\",\"status\":\"PASSED\"}]}";
+        TestRun run = publishAndGetRun(j, "jtm-publish-project-param", json,
+            ", projectScope: ' Webshop ', createMissingTestCases: true");
+
+        assertThat(run.getProjectScope()).isEqualTo("Webshop");
+        assertThat(service.getByIdOrThrow("TC-9101").getProjectScope()).isEqualTo("Webshop");
+        assertThat(JtmStore.get().countRunsForProject("Webshop")).isEqualTo(1L);
+    }
+
+    @Test
+    public void pipelineStep_publishJTMResults_projectScopeFromResultsFile(JenkinsRule j) throws Exception {
+        String json = "{\"projectScope\":\"Billing\",\"results\":[{\"testCaseId\":\"TC-9102\",\"status\":\"FAILED\"}]}";
+        TestRun run = publishAndGetRun(j, "jtm-publish-project-file", json, "");
+
+        assertThat(run.getProjectScope()).isEqualTo("Billing");
+    }
+
+    @Test
+    public void pipelineStep_publishJTMResults_projectScopeTakenFromTestCases(JenkinsRule j) throws Exception {
+        TestCase a = service.createTestCase("Proj A", TestCase.TestCaseType.AUTOMATED, TestCase.Priority.HIGH,
+            "", List.of(), List.of(), "user", "Shop");
+        TestCase b = service.createTestCase("Proj B", TestCase.TestCaseType.AUTOMATED, TestCase.Priority.HIGH,
+            "", List.of(), List.of(), "user", "Shop");
+        TestCase none = service.createTestCase(
+            "No project", TestCase.TestCaseType.AUTOMATED, TestCase.Priority.HIGH, "user");
+        String json = "{\"results\":["
+            + "{\"testCaseId\":\"" + a.getId() + "\",\"status\":\"PASSED\"},"
+            + "{\"testCaseId\":\"" + b.getId() + "\",\"status\":\"PASSED\"},"
+            + "{\"testCaseId\":\"" + none.getId() + "\",\"status\":\"PASSED\"}]}";
+        TestRun run = publishAndGetRun(j, "jtm-publish-project-infer", json, "");
+
+        assertThat(run.getProjectScope()).isEqualTo("Shop");
+    }
+
+    @Test
+    public void pipelineStep_publishJTMResults_testCasesOfDifferentProjects_leaveRunWithoutProject(JenkinsRule j)
+            throws Exception {
+        TestCase a = service.createTestCase("Mixed A", TestCase.TestCaseType.AUTOMATED, TestCase.Priority.HIGH,
+            "", List.of(), List.of(), "user", "Shop");
+        TestCase b = service.createTestCase("Mixed B", TestCase.TestCaseType.AUTOMATED, TestCase.Priority.HIGH,
+            "", List.of(), List.of(), "user", "Billing");
+        String json = "{\"results\":["
+            + "{\"testCaseId\":\"" + a.getId() + "\",\"status\":\"PASSED\"},"
+            + "{\"testCaseId\":\"" + b.getId() + "\",\"status\":\"PASSED\"}]}";
+        TestRun run = publishAndGetRun(j, "jtm-publish-project-mixed", json, "");
+
+        assertThat(run.getProjectScope()).isEmpty();
+    }
+
     @Test
     public void pipelineStep_publishJTMResults_turkishLocale_parsesLowercaseStatus(JenkinsRule j) throws Exception {
         TestCase tc = service.createTestCase(

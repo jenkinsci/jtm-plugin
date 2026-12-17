@@ -582,6 +582,7 @@ env.JTM_RUN_ID = publishJTMResults(resultsFile: 'build/jtm-results.json')
 | `updateTestCases` | `true` | Update *last status*, last build and flaky score of the test cases. |
 | `createMissingTestCases` | `false` | Create an `AUTOMATED` test case titled `Auto: <id>` for unknown IDs. |
 | `failOnParseError` | `false` | Fail the step if the file is missing or invalid (otherwise only a log message, returns `null`). |
+| `projectScope` | — | Project of the run and of test cases created by `createMissingTestCases`. See [Project of the run](#project-of-the-run). |
 
 #### Results file format
 
@@ -592,6 +593,7 @@ env.JTM_RUN_ID = publishJTMResults(resultsFile: 'build/jtm-results.json')
   "branch": "release/2.4",
   "commitId": "9f3c2a1",
   "environment": "staging",
+  "projectScope": "Webshop",
   "results": [
     { "testCaseId": "TC-001", "status": "PASSED", "durationMs": 1840 },
     { "testCaseId": "TC-005", "status": "FAILED", "durationMs": 3120,
@@ -609,6 +611,7 @@ env.JTM_RUN_ID = publishJTMResults(resultsFile: 'build/jtm-results.json')
 | `runName` | no | Display name. Default: `<job> #<build>`. |
 | `release`, `environment`, `commitId` | no | Stored with the run. |
 | `branch` | no | Default `unknown`. |
+| `projectScope` | no | Project of the run, used when the step has no `projectScope` parameter. |
 | `results[].testCaseId` | **yes** | JTM test case ID. Entries without it are ignored. |
 | `results[].status` | **yes** | `PASSED`, `FAILED`, `BLOCKED`, `SKIPPED`, `FALSE_POSITIVE`, `PENDING` (case-insensitive). Unknown values are recorded as `FAILED`. |
 | `results[].durationMs` | no | Duration in milliseconds. |
@@ -618,7 +621,15 @@ env.JTM_RUN_ID = publishJTMResults(resultsFile: 'build/jtm-results.json')
 
 Job name and build number are taken from the Jenkins build. Results for IDs that do not exist as test cases are still stored in the run.
 
-> ℹ️ Runs published with `publishJTMResults` currently have **no project**. They appear when *All projects* is selected.
+#### Project of the run
+
+The run is assigned to a project in this order:
+
+1. the step parameter `projectScope`,
+2. the field `projectScope` in the results file,
+3. the project of the referenced test cases, if all of them that have a project share the same one.
+
+Otherwise the run has no project and appears only when *All projects* is selected.
 
 The console output summarises what happened:
 
@@ -775,7 +786,7 @@ Check the file extension (`.csv`, `.json`, `.xml`, `.txt`), UTF-8 encoding, comm
 Duplicates appear when the test name or the project (*Project scope*, or `<testsuite name>` if that is empty) changes between builds. Set *Project scope* and use JTM IDs (`TC-…`) as test names for a stable mapping.
 
 **My pipeline run doesn't show up in the run list.**
-Select *All projects* — runs from `publishJTMResults` have no project.
+Select *All projects*, or give the run a project: pass `projectScope:` to `publishJTMResults` (see [Project of the run](#project-of-the-run)).
 
 **The quality gate fails with "No JTM run id found".**
 Call `publishJTMResults` earlier in the same build, set `JTM_RUN_ID`, or pass `runId:` explicitly.

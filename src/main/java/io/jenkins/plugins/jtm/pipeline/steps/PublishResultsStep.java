@@ -37,6 +37,7 @@ import java.util.*;
  *   "branch":     "release/3.1",
  *   "commitId":   "abc123",
  *   "environment": "staging",
+ *   "projectScope": "Webshop",     // optional, the step parameter wins
  *   "results": [
  *     {
  *       "testCaseId":  "TC-0001",
@@ -65,7 +66,8 @@ import java.util.*;
  * publishJTMResults(
  *   resultsFile:       'build/jtm-results.json',
  *   updateTestCases:   true,
- *   failOnParseError:  true
+ *   failOnParseError:  true,
+ *   projectScope:      'Webshop'
  * )
  * }</pre>
  *
@@ -79,6 +81,7 @@ public final class PublishResultsStep extends Step implements Serializable {
     private boolean updateTestCases = true;
     private boolean failOnParseError = false;
     private boolean createMissingTestCases = false;
+    private String projectScope = "";
 
     @DataBoundConstructor
     public PublishResultsStep(String resultsFile) {
@@ -103,7 +106,14 @@ public final class PublishResultsStep extends Step implements Serializable {
         this.createMissingTestCases = createMissingTestCases;
     }
 
+    /** Project of the run (and of auto-created test cases); blank to take it from the file or the test cases. */
+    @DataBoundSetter
+    public void setProjectScope(String projectScope) {
+        this.projectScope = projectScope != null ? projectScope.trim() : "";
+    }
+
     public String getResultsFile() { return resultsFile; }
+    public String getProjectScope() { return projectScope; }
     public boolean isUpdateTestCases() { return updateTestCases; }
     public boolean isFailOnParseError() { return failOnParseError; }
     public boolean isCreateMissingTestCases() { return createMissingTestCases; }
@@ -175,9 +185,12 @@ public final class PublishResultsStep extends Step implements Serializable {
             run.setTriggeredBy("pipeline:" + build.getParent().getName());
             run.setStartedAt(Instant.now());
 
+            TestCaseService service = TestCaseService.get();
+            String projectScope = resolveProjectScope(step.projectScope, payload, service);
+            run.setProjectScope(projectScope);
+
             int updated = 0, created = 0, notFound = 0, attached = 0;
             WorkspaceAttachments copier = new WorkspaceAttachments(workspace, listener.getLogger(), logPrefix);
-            TestCaseService service = TestCaseService.get();
 
             if (payload.results != null) {
                 for (ResultsPayload.ResultEntry entry : payload.results) {
@@ -231,7 +244,7 @@ public final class PublishResultsStep extends Step implements Serializable {
                                     TestCase.TestCaseType.AUTOMATED,
                                     TestCase.Priority.MEDIUM,
                                     "pipeline",
-                                    ""
+                                    projectScope
                                 );
                                 TestCase.TestCaseStatus tcStatus = mapToTcStatus(status);
                                 service.updateStatus(entry.testCaseId, tcStatus,
@@ -263,6 +276,9 @@ public final class PublishResultsStep extends Step implements Serializable {
             listener.getLogger().printf(
                 "%s ✓ Published %d results to run %s%n", logPrefix,
                 run.getTotalCount(), run.getId());
+            if (!projectScope.isEmpty()) {
+                listener.getLogger().printf("%s   Project: %s%n", logPrefix, projectScope);
+            }
             listener.getLogger().printf(Locale.ROOT,
                 "%s   Pass Rate: %.1f%% | Passed: %d | Failed: %d | Blocked: %d%n",
                 logPrefix, run.getPassRate(), run.getPassedCount(),
@@ -275,6 +291,30 @@ public final class PublishResultsStep extends Step implements Serializable {
             }
 
             return run.getId();
+        }
+
+        /**
+         * The step parameter wins, then {@code projectScope} from the results file; otherwise the
+         * project shared by all referenced test cases that have one (blank if they disagree).
+         */
+        static String resolveProjectScope(String configured, ResultsPayload payload, TestCaseService service) {
+            if (configured != null && !configured.isBlank()) {
+                return configured.trim();
+            }
+            if (payload.projectScope != null && !payload.projectScope.isBlank()) {
+                return payload.projectScope.trim();
+            }
+            Set<String> scopes = new HashSet<>();
+            if (payload.results != null) {
+                for (ResultsPayload.ResultEntry entry : payload.results) {
+                    if (entry.testCaseId == null) continue;
+                    service.findById(entry.testCaseId)
+                        .map(tc -> tc.getProjectScope().trim())
+                        .filter(s -> !s.isEmpty())
+                        .ifPresent(scopes::add);
+                }
+            }
+            return scopes.size() == 1 ? scopes.iterator().next() : "";
         }
 
         private TestCase.TestCaseStatus mapToTcStatus(TestCaseResult.TestResultStatus s) {
@@ -298,6 +338,7 @@ public final class PublishResultsStep extends Step implements Serializable {
         public String branch;
         public String commitId;
         public String environment;
+        public String projectScope;
         public List<ResultEntry> results;
 
         public static final class ResultEntry implements Serializable {
