@@ -74,6 +74,16 @@
     return allPassed ? "PASSED" : "PENDING";
   }
 
+  /** Readable badge texts; values and CSS classes stay the enum names. */
+  const STATUS_LABELS = {
+    PASSED: "Passed",
+    FAILED: "Failed",
+    BLOCKED: "Blocked",
+    SKIPPED: "Skipped",
+    PENDING: "Pending",
+    FALSE_POSITIVE: "False positive",
+  };
+
   function setCurrentBadge(row, status) {
     if (!status) {
       return;
@@ -82,7 +92,7 @@
     if (!cell) {
       return;
     }
-    cell.innerHTML = '<span class="jtm-badge jtm-res--' + status + '">' + status + "</span>";
+    cell.innerHTML = '<span class="jtm-badge jtm-badge--label jtm-res--' + status + '">' + (STATUS_LABELS[status] || status) + "</span>";
   }
 
   /**

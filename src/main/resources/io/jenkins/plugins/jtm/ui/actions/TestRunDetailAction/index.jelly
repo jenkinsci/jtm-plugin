@@ -150,10 +150,10 @@
                   </td>
                   <td data-label="Current">
                     <j:if test="${row.pending}">
-                      <span class="jtm-badge jtm-res--PENDING">PENDING</span>
+                      <span class="jtm-badge jtm-badge--label jtm-res--PENDING">Pending</span>
                     </j:if>
                     <j:if test="${!row.pending}">
-                      <span class="jtm-badge jtm-res--${row.result.status}">${row.result.status}</span>
+                      <span class="jtm-badge jtm-badge--label jtm-res--${row.result.status}">${row.result.status.label}</span>
                     </j:if>
                   </td>
                   <td data-label="Set result / assignee">
@@ -363,7 +363,7 @@
                   <td>
                     <a href="${rootURL}/jtm/testcases/${r.testCaseId}/" class="jtm-mono">${r.testCaseId}</a>
                   </td>
-                  <td><span class="jtm-badge jtm-res--${r.status}">${r.status}</span></td>
+                  <td><span class="jtm-badge jtm-badge--label jtm-res--${r.status}">${r.status.label}</span></td>
                   <td>${r.durationFormatted}</td>
                   <td class="jtm-small">
                     ${r.comment}

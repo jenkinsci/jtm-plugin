@@ -31,6 +31,16 @@ public class TestCaseResultTest {
     }
 
     @Test
+    public void statusLabel_isReadable() {
+        assertThat(TestCaseResult.TestResultStatus.PASSED.getLabel()).isEqualTo("Passed");
+        assertThat(TestCaseResult.TestResultStatus.FAILED.getLabel()).isEqualTo("Failed");
+        assertThat(TestCaseResult.TestResultStatus.BLOCKED.getLabel()).isEqualTo("Blocked");
+        assertThat(TestCaseResult.TestResultStatus.SKIPPED.getLabel()).isEqualTo("Skipped");
+        assertThat(TestCaseResult.TestResultStatus.PENDING.getLabel()).isEqualTo("Pending");
+        assertThat(TestCaseResult.TestResultStatus.FALSE_POSITIVE.getLabel()).isEqualTo("False positive");
+    }
+
+    @Test
     public void durationFormatted_coversAllRanges() {
         TestCaseResult r = new TestCaseResult("TC-1", TestCaseResult.TestResultStatus.PASSED, 999);
         assertThat(r.getDurationFormatted()).isEqualTo("999ms");
