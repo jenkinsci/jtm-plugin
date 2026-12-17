@@ -3,6 +3,9 @@
   <f:entry title="Results file" field="resultsFile" description="Workspace-relative path to the JTM JSON results file. Per result it may name screenshots and logs (attachments: workspace paths) and the test output (systemOut, systemErr); they are shown under Details in the run.">
     <f:textbox clazz="required"/>
   </f:entry>
+  <f:entry title="Project scope" field="projectScope" description="Project of the run and of created test cases. If empty: projectScope from the results file, otherwise the project shared by the referenced test cases.">
+    <f:textbox/>
+  </f:entry>
   <f:entry title="Update test cases" field="updateTestCases" description="Update matching test case statuses from each result.">
     <f:checkbox/>
   </f:entry>
