@@ -7,12 +7,16 @@ import javax.xml.parsers.DocumentBuilderFactory;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -40,19 +44,22 @@ public final class JUnitXmlImportParser {
 
     public static final class ImportedCase {
         private final String caseIdentifier;
-        private final String displayTitle; // "name" from junit testcase (keeps spaces/umlauts)
+        private final String classname;
+        private String displayTitle; // "name" from junit testcase (keeps spaces/umlauts)
         private final String projectScope;
         private final boolean explicitIdProvided;
         private final TestCaseResult result;
         private final List<String> attachmentPaths;
 
         private ImportedCase(String caseIdentifier,
+                              String classname,
                               String displayTitle,
                               String projectScope,
                               boolean explicitIdProvided,
                               TestCaseResult result,
                               List<String> attachmentPaths) {
             this.caseIdentifier = caseIdentifier;
+            this.classname = classname;
             this.displayTitle = displayTitle;
             this.projectScope = projectScope;
             this.explicitIdProvided = explicitIdProvided;
@@ -64,6 +71,7 @@ public final class JUnitXmlImportParser {
         public List<String> getAttachmentPaths() { return attachmentPaths; }
 
         public String getCaseIdentifier() { return caseIdentifier; }
+        public String getClassname() { return classname; }
         public String getDisplayTitle() { return displayTitle; }
         public String getProjectScope() { return projectScope; }
         public boolean isExplicitIdProvided() { return explicitIdProvided; }
@@ -125,6 +133,35 @@ public final class JUnitXmlImportParser {
             }
             cases.clear();
             cases.addAll(merged);
+        }
+
+        /**
+         * Titles are the JUnit testcase names, by which cases without a {@code TC-…} name are
+         * matched. Where one name occurs in several classes of the same project, those cases are
+         * titled {@code classname.name} instead, so each class gets its own test case; so are
+         * cases for which {@code alreadyQualified} holds (e.g. the project already has such titles),
+         * so that a title does not depend on which other classes are in the import.
+         * Call before matching by title; {@code projectScopeOf} gives the effective project of a case.
+         */
+        public void qualifyTitlesSharedByClasses(Function<ImportedCase, String> projectScopeOf,
+                                                 Predicate<ImportedCase> alreadyQualified) {
+            Map<String, Set<String>> classesByTitle = new HashMap<>();
+            for (ImportedCase c : cases) {
+                if (!c.isExplicitIdProvided()) {
+                    classesByTitle.computeIfAbsent(titleKey(c, projectScopeOf), k -> new HashSet<>()).add(c.getClassname());
+                }
+            }
+            for (ImportedCase c : cases) {
+                if (!c.isExplicitIdProvided() && StringUtils.isNotEmpty(c.getClassname())
+                    && (classesByTitle.get(titleKey(c, projectScopeOf)).size() > 1 || alreadyQualified.test(c))) {
+                    c.displayTitle = c.getClassname() + "." + c.displayTitle;
+                }
+            }
+        }
+
+        private static String titleKey(ImportedCase c, Function<ImportedCase, String> projectScopeOf) {
+            return StringUtils.trimToEmpty(projectScopeOf.apply(c)).toLowerCase(Locale.ROOT)
+                + "::" + StringUtils.trimToEmpty(c.getDisplayTitle()).toLowerCase(Locale.ROOT);
         }
 
         private static int rank(TestCaseResult.TestResultStatus status) {
@@ -220,7 +257,7 @@ public final class JUnitXmlImportParser {
                     }
                 }
             }
-            cases.add(new ImportedCase(caseIdentifier, name, projectScope, explicitId, r, attachments));
+            cases.add(new ImportedCase(caseIdentifier, classname, name, projectScope, explicitId, r, attachments));
         }
         return new ParseResult(cases, fallbackProjectScope);
     }
