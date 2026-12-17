@@ -470,7 +470,7 @@ test.describe('JTM UI', () => {
     const matrix = page.locator('.jtm-linked-matrix table.jenkins-table');
     const firstRow = matrix.locator('tbody tr').first();
     await firstRow.locator('select[name="resultStatus"]').selectOption('PASSED');
-    await expect(matrix.locator('tbody tr').first().locator('td').nth(1)).toContainText('PASSED');
+    await expect(matrix.locator('tbody tr').first().locator('td').nth(1)).toContainText('Passed');
   });
 
   test('run detail: save step status persists after reload', async ({ page }) => {
@@ -521,7 +521,7 @@ test.describe('JTM UI', () => {
     expect(stepSaveJson.ok, `setStepStatus JSON: ${stepSaveBody}`).toBe(true);
     expect(stepSaveJson.savedCount ?? 0, `setStepStatus JSON: ${stepSaveBody}`).toBeGreaterThan(0);
     await expect(stepSelect).toHaveValue('PASSED');
-    await expect(caseRow.locator('td').nth(1)).toContainText('PASSED');
+    await expect(caseRow.locator('td').nth(1)).toContainText('Passed');
     await caseRow.locator('details.jtm-step-details summary').click();
     await expect(caseRow.locator('details.jtm-step-details select[name="stepStatus"]').first()).toHaveValue(
       'PASSED'
@@ -634,7 +634,7 @@ test.describe('JTM UI', () => {
     const resultBadge = (caseId: string) => caseRow(caseId).locator('td').nth(1).locator('.jtm-badge');
 
     // The result select autosaves via fetch; wait for that POST so the reload sees the saved state.
-    const setResult = async (caseId: string, status: string) => {
+    const setResult = async (caseId: string, status: string, label: string) => {
       const [saveResp] = await Promise.all([
         page.waitForResponse(
           (r) =>
@@ -646,15 +646,22 @@ test.describe('JTM UI', () => {
         caseRow(caseId).locator('select[name="resultStatus"]').selectOption(status),
       ]);
       expect(saveResp.status(), `addResult ${caseId}=${status} HTTP ${saveResp.status()}`).toBeLessThan(400);
-      await expect(resultBadge(caseId)).toHaveText(status);
+      await expect(resultBadge(caseId)).toHaveText(label);
+      await expect(resultBadge(caseId)).toHaveClass(new RegExp(`jtm-res--${status}`));
+      expect(await resultBadge(caseId).innerText()).toBe(label);
     };
-    await setResult(failedCaseId, 'FAILED');
-    await setResult(passedCaseId, 'PASSED');
+    await setResult(failedCaseId, 'FAILED', 'Failed');
+    await setResult(passedCaseId, 'PASSED', 'Passed');
 
     await page.reload({ waitUntil: 'load' });
-    // Badges show the stored status name (CSS renders it uppercase as well).
-    await expect(resultBadge(failedCaseId)).toHaveText('FAILED');
-    await expect(resultBadge(passedCaseId)).toHaveText('PASSED');
+    // Badges show the readable label; the CSS class keeps the stored status name.
+    await expect(resultBadge(failedCaseId)).toHaveText('Failed');
+    await expect(resultBadge(failedCaseId)).toHaveClass(/jtm-res--FAILED/);
+    await expect(resultBadge(passedCaseId)).toHaveText('Passed');
+    await expect(resultBadge(passedCaseId)).toHaveClass(/jtm-res--PASSED/);
+    // Rendered text (after CSS text-transform), not just the DOM text.
+    expect(await resultBadge(failedCaseId).innerText()).toBe('Failed');
+    expect(await resultBadge(passedCaseId).innerText()).toBe('Passed');
     await expect(caseRow(failedCaseId).locator('select[name="resultStatus"]')).toHaveValue('FAILED');
     await expect(caseRow(passedCaseId).locator('select[name="resultStatus"]')).toHaveValue('PASSED');
 

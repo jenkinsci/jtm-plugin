@@ -91,7 +91,17 @@ public final class TestCaseResult implements Serializable {
     @JsonProperty("attachments")
     private List<ResultAttachment> attachments;
 
-    public enum TestResultStatus { PASSED, FAILED, BLOCKED, SKIPPED, FALSE_POSITIVE, PENDING }
+    public enum TestResultStatus {
+        PASSED("Passed"), FAILED("Failed"), BLOCKED("Blocked"), SKIPPED("Skipped"),
+        FALSE_POSITIVE("False positive"), PENDING("Pending");
+
+        private final String label;
+
+        TestResultStatus(String label) { this.label = label; }
+
+        /** Readable text for views; stored values, forms and JSON keep the enum name. */
+        public String getLabel() { return label; }
+    }
 
     /**
      * Investigation progress of a failed result. There is no "resolved": a
